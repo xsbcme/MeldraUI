@@ -1,0 +1,79 @@
+# @PRODUCT@ 客户交付与运行
+
+**中文** | [English](Delivery.en.md)
+
+产品版本：@VERSION@。来源署名：@MAINTAINER@。
+
+## 交付内容
+
+@DESCRIPTION@
+
+| 目录 | 用途 |
+|---|---|
+| products/@PRODUCT@/include、src | 产品公开 API 与完整实现；源码修改从这里开始 |
+| products/@PRODUCT@/samples | 无窗口 API 示例、可复用组合模板 |
+| products/@PRODUCT@/examples | 随包选择的可视演示内容 |
+| products/@PRODUCT@/docs、skills | 双语参数/用法、独立 AI 使用资料 |
+| shared | 布局、输入/显示/绘制数据、Runtime 和无视觉机制 |
+| engines、third_party | 当前 UI 引擎及固定依赖源码/原始许可 |
+| integration、support/demo | 随包选择的可选接入及演示宿主 |
+| cmake | 包内构建和版本所需逻辑 |
+
+保留 shared 和引擎实现是为了独立构建；只复制产品头文件无法链接。源码包不包含另一个产品实现、私有 Git 历史、AGENTS.md、研发日志或本机缓存。API 私有目录 internal/detail 是实现的一部分，不能删除。
+
+## 两种构建模式
+
+在包根执行：
+
+```bat
+Build.cmd Release Demo
+RunDemo.cmd Dx11 Release
+Build.cmd Release Ui
+```
+
+Demo 只适用于包含演示的包；Ui 打开公开 Sample/Recipes，关闭演示和平台/图形接入。两种模式分别使用 build/customer-demo 与 build/customer-ui，避免配置互相污染。支持 Debug 配置。脚本需要 cmake 在 PATH，固定使用 VS2022 x64。
+
+Ui 模式完成后：
+
+```powershell
+.\build\customer-ui\bin\Release\@PRODUCT@.Sample.exe
+.\build\customer-ui\bin\Release\@PRODUCT@.Recipes.exe
+```
+
+这两个程序输出绘制数据检查结果并退出，不弹出菜单。可视菜单使用 RunDemo.cmd。本包演示后端只有：@BACKENDS@；不因附带四种提交器就增加产品未实现的演示。
+
+也可直接使用 CMake：
+
+```powershell
+cmake -S . -B build/manual-ui -DMELDRA_UI_BUILD_DEMOS=OFF -DMELDRA_UI_BUILD_INTEGRATIONS=OFF -DMELDRA_UI_BUILD_SAMPLES=ON
+cmake --build build/manual-ui --config Release
+```
+
+带演示的包支持 MELDRA_UI_BUILD_DEMOS 开关；仅需要正式 Win32/提交适配时，关闭演示并开启 MELDRA_UI_BUILD_INTEGRATIONS。MELDRA_UI_DEMO_VULKAN 控制演示中的 Vulkan，单独接入时用 MELDRA_UI_RENDERER_VULKAN。不需要 Vulkan 时显式关闭相应选项。
+
+## 接入你自己的程序
+
+```cmake
+set(MELDRA_UI_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
+set(MELDRA_UI_BUILD_INTEGRATIONS OFF CACHE BOOL "" FORCE)
+add_subdirectory(path/to/source-package product-source)
+target_link_libraries(MyApplication PRIVATE @TARGET@)
+```
+
+客户拥有业务数据、窗口、设备、交换链、GPU 同步与 Present。Runtime 拥有 UI 会话和帧。普通代码不包含 imgui.h，也不调用原生帧函数；切换图形提交器不修改产品组件 API。
+
+每帧先转发输入、更新当前系统 DPI/客户区，再 BeginFrame → 产品绘制 → End → 应用 hostEffects → 提交 RenderFrame → Present。Context、MenuState 和业务值跨帧保存；所有容器和样式 RAII 先退出，再 End。尺寸为 96 DPI LU，自动换算一次。
+
+主题通过 GetTheme/SetTheme 修改，在当前实例 StyleScope 外替换。基础组件、Card/Form、Popover/Dialog 分别组合，禁止为测量重复绘制控件。具体参数和边界读产品 API/用法，不推测其他产品的同名 API。
+
+## AI 与后续更新
+
+将 products/@PRODUCT@/skills/@SKILL@ 整个目录复制到 AI 工具支持的 Skill 目录，明确调用 `$@SKILL@`，并给出本源码包的实际位置。references 保留参数和约定，assets 提供可编译模板；Skill 不包含库实现，版本不匹配时以实际公开头为准。
+
+资料只描述当前源码版本。保留原始 ZIP 与校验值，升级前备份自己的修改；使用条件以实际项目许可证及依赖声明为准。
+
+## 校验与故障定位
+
+逐文件摘要见 source-manifest.json；根 delivery.json 记录产品版本和包类型。首次先运行 DX11 演示，必要时直接运行对应 exe --warp 验证 DX11 软件路径。反馈时附产品版本、编译配置、所用后端、系统 DPI/客户区、错误和最小复现；不要发送凭据或无关客户源码。
+
+源码和依赖已随包提供，构建无需自动下载；编译工具链、Windows SDK 与图形驱动需在客户电脑安装。自动编译/运行验证不代表所有驱动、多屏混合 DPI 或其他平台均已验收。

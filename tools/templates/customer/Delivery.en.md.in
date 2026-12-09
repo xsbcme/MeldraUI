@@ -1,0 +1,79 @@
+# @PRODUCT@ customer delivery and running
+
+[中文](Delivery.md) | **English**
+
+Version: @VERSION@. Source attribution: @MAINTAINER@.
+
+## Contents
+
+@DESCRIPTION@
+
+| Directory | Purpose |
+|---|---|
+| products/@PRODUCT@/include, src | Public API and implementation; start product changes here |
+| products/@PRODUCT@/samples | Headless clients and composition recipes |
+| products/@PRODUCT@/examples | Visual example content selected for this package |
+| products/@PRODUCT@/docs, skills | Bilingual API/usage and independent AI usage material |
+| shared | Layout, input/display/render data, Runtime, nonvisual mechanisms |
+| engines, third_party | Current UI engine and pinned dependencies/original licenses |
+| integration, support/demo | Selected optional adapters and example hosts |
+| cmake | Package-local build and version logic |
+
+Shared modules and engine implementation are required for independent builds; copying product headers alone is insufficient. The package contains no foreign product implementation, private Git history, AGENTS.md, development logs or machine caches. internal/detail directories are required implementation, not disposable private notes.
+
+## Build modes
+
+Run from the package root:
+
+```bat
+Build.cmd Release Demo
+RunDemo.cmd Dx11 Release
+Build.cmd Release Ui
+```
+
+Demo requires bundled examples. Ui enables public Sample/Recipes and disables examples/platform/graphics adapters. Separate build/customer-demo and build/customer-ui directories avoid mixing settings. Debug is also supported. Scripts require cmake on PATH and use VS2022 x64.
+
+After a Ui build:
+
+```powershell
+.\build\customer-ui\bin\Release\@PRODUCT@.Sample.exe
+.\build\customer-ui\bin\Release\@PRODUCT@.Recipes.exe
+```
+
+These programs report render-data checks and exit without displaying a menu. Use RunDemo.cmd for a visible menu. Included example backends are only @BACKENDS@; shipping four submitters does not create unsupported product examples.
+
+Direct CMake usage is also available:
+
+```powershell
+cmake -S . -B build/manual-ui -DMELDRA_UI_BUILD_DEMOS=OFF -DMELDRA_UI_BUILD_INTEGRATIONS=OFF -DMELDRA_UI_BUILD_SAMPLES=ON
+cmake --build build/manual-ui --config Release
+```
+
+A package with examples supports MELDRA_UI_BUILD_DEMOS. To build only official Win32/submitter adapters, disable examples and enable MELDRA_UI_BUILD_INTEGRATIONS. MELDRA_UI_DEMO_VULKAN controls Vulkan within examples; standalone adapters use MELDRA_UI_RENDERER_VULKAN. Explicitly disable the applicable option when Vulkan is unnecessary.
+
+## Application integration
+
+```cmake
+set(MELDRA_UI_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
+set(MELDRA_UI_BUILD_INTEGRATIONS OFF CACHE BOOL "" FORCE)
+add_subdirectory(path/to/source-package product-source)
+target_link_libraries(MyApplication PRIVATE @TARGET@)
+```
+
+The application owns business state, windows, devices, swap chains, GPU synchronization and Present. Runtime owns UI sessions and frames. Normal clients neither include imgui.h nor call native frame functions. A graphics submitter change does not change component APIs.
+
+Each frame forwards input and updates current system DPI/client dimensions, then BeginFrame → product drawing → End → hostEffects → RenderFrame submission → Present. Retain Context, MenuState and values across frames. Exit container/style RAII scopes before End. Dimensions are 96-DPI LU with a single automatic conversion.
+
+Modify themes with GetTheme/SetTheme outside the instance's active StyleScopes. Compose basic widgets, Card/Form and Popover/Dialog separately. Never redraw controls for measurement. Read actual product API/usage instead of guessing another product's similarly named interface.
+
+## AI and updates
+
+Copy the entire products/@PRODUCT@/skills/@SKILL@ directory to an AI tool's supported skills location. Invoke `$@SKILL@` and provide the source-package path. references supplies parameters/contracts and assets contains compilable templates; the skill is not the implementation. Actual public headers take precedence when versions differ.
+
+These materials describe this source version only. Keep the original ZIP and checksum, back up modifications before upgrading, and consult actual project and dependency license files.
+
+## Verification and troubleshooting
+
+source-manifest.json records file hashes; delivery.json records version/package type. Try DX11 first; the executable's --warp option can check its software path if needed. Reports should include version, configuration, backend, system DPI/client dimensions, error and a minimal reproduction. Do not send credentials or unrelated customer code.
+
+Source/dependencies are bundled without build-time automatic downloads. Install the compiler, Windows SDK and drivers separately. Automated build/run checks do not establish acceptance on every driver, mixed-DPI setup or other platform.

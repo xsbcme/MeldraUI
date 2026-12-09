@@ -1,0 +1,19 @@
+# @PRODUCT@ @VERSION@
+
+**中文** | [English](README.en.md)
+
+@DESCRIPTION@
+
+使用 C++20、CMake 3.24+，链接 `@TARGET@`，通过本产品公开头文件绘制菜单。业务数据由调用方持有，Runtime 管理 UI 会话；客户程序管理窗口和图形提交。src/internal/detail 属于完整实现，可用于编译和定制。
+
+- [编译、运行与接入](../../Delivery.md)
+- [接入与生命周期](docs/Integration.md)
+- [控件参数、重载和默认值](docs/api/index.md)
+- [组合用法与模板](docs/Usage.md)
+- [AI 构建菜单指南](../../AI-Guide.md)
+- [本产品使用技能](skills/@SKILL@/SKILL.md)
+- [布局与盒模型](../../docs/Box-Model.md)
+- [容器与滚动](../../docs/Containers.md)
+- [源码状态](../../SOURCE-STATUS.md)
+
+Context、菜单位置和业务值跨帧保存，使用稳定 ID、LU 尺寸和系统当前显示参数。技能资料列出本产品实际支持的 API，assets 提供可编译起点；选择渲染后端不会改变控件参数。

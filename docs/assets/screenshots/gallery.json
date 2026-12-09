@@ -1,0 +1,335 @@
+{
+  "capturedOn": "2026-12-01",
+  "platform": "Windows x64",
+  "backend": "DX11",
+  "configuration": "Release",
+  "windowDpi": 96,
+  "captureSize": [
+    1024,
+    744
+  ],
+  "source": "Actual demo window captures, cropped without changing rendered UI pixels.",
+  "groups": [
+    {
+      "id": "design",
+      "title": {
+        "zh": "设计与布局",
+        "en": "Design and layout"
+      }
+    },
+    {
+      "id": "basic",
+      "title": {
+        "zh": "基础组件",
+        "en": "Basic components"
+      }
+    },
+    {
+      "id": "form",
+      "title": {
+        "zh": "表单与数据",
+        "en": "Forms and data"
+      }
+    },
+    {
+      "id": "navigation",
+      "title": {
+        "zh": "导航",
+        "en": "Navigation"
+      }
+    },
+    {
+      "id": "feedback",
+      "title": {
+        "zh": "反馈与浮层",
+        "en": "Feedback and overlays"
+      }
+    },
+    {
+      "id": "composition",
+      "title": {
+        "zh": "组合演示",
+        "en": "Composition"
+      }
+    },
+    {
+      "id": "interaction",
+      "title": {
+        "zh": "展开交互状态",
+        "en": "Open interaction states"
+      }
+    },
+    {
+      "id": "slate",
+      "title": {
+        "zh": "独立产品验证",
+        "en": "Independent product sample"
+      }
+    }
+  ],
+  "captures": [
+    {
+      "file": "violet-style.png",
+      "product": "VioletUI",
+      "page": 0,
+      "group": "design",
+      "title": {
+        "zh": "样式标准",
+        "en": "Design tokens"
+      },
+      "description": {
+        "zh": "色板、语义与实际组件预览",
+        "en": "Palette, semantic roles and live components"
+      },
+      "hero": true
+    },
+    {
+      "file": "violet-layout.png",
+      "product": "VioletUI",
+      "page": 1,
+      "group": "design",
+      "title": {
+        "zh": "弹性布局与盒模型",
+        "en": "Layout and box model"
+      },
+      "description": {
+        "zh": "嵌套、间距、伸展与整体移动",
+        "en": "Nesting, spacing, flex sizing and menu movement"
+      }
+    },
+    {
+      "file": "violet-containers.png",
+      "product": "VioletUI",
+      "page": 2,
+      "group": "design",
+      "title": {
+        "zh": "内容容器",
+        "en": "Content containers"
+      },
+      "description": {
+        "zh": "尺寸检测、覆盖滚动条与固定头尾",
+        "en": "Size measurement, overlay scrollbars and fixed slots"
+      },
+      "featured": true
+    },
+    {
+      "file": "violet-actions.png",
+      "product": "VioletUI",
+      "page": 3,
+      "group": "basic",
+      "title": {
+        "zh": "按钮与图标",
+        "en": "Actions and icons"
+      },
+      "description": {
+        "zh": "按钮状态、图标和独立关闭入口",
+        "en": "Button states, icons and independent close actions"
+      }
+    },
+    {
+      "file": "violet-display.png",
+      "product": "VioletUI",
+      "page": 4,
+      "group": "basic",
+      "title": {
+        "zh": "文字与展示",
+        "en": "Text and display"
+      },
+      "description": {
+        "zh": "Text、Avatar 与只读信息组合",
+        "en": "Text, avatars and read-only composition"
+      }
+    },
+    {
+      "file": "violet-inputs.png",
+      "product": "VioletUI",
+      "page": 5,
+      "group": "form",
+      "title": {
+        "zh": "文本与数值输入",
+        "en": "Text and number inputs"
+      },
+      "description": {
+        "zh": "输入、密码、只读与多行编辑",
+        "en": "Text, passwords, read-only fields and multiline editing"
+      }
+    },
+    {
+      "file": "violet-selection.png",
+      "product": "VioletUI",
+      "page": 6,
+      "group": "form",
+      "title": {
+        "zh": "数据选择",
+        "en": "Selection controls"
+      },
+      "description": {
+        "zh": "开关、多选、单选与下拉选择",
+        "en": "Switches, checkboxes, radio buttons and selects"
+      }
+    },
+    {
+      "file": "violet-colors.png",
+      "product": "VioletUI",
+      "page": 7,
+      "group": "form",
+      "title": {
+        "zh": "颜色面板",
+        "en": "Color panels"
+      },
+      "description": {
+        "zh": "HSV 选色、透明度与通道输入",
+        "en": "HSV selection, alpha and channel inputs"
+      },
+      "featured": true
+    },
+    {
+      "file": "violet-forms.png",
+      "product": "VioletUI",
+      "page": 8,
+      "group": "form",
+      "title": {
+        "zh": "表单组合",
+        "en": "Form composition"
+      },
+      "description": {
+        "zh": "Form/FormItem、嵌套与禁用联动",
+        "en": "Form/FormItem, nesting and disabled scopes"
+      }
+    },
+    {
+      "file": "violet-navigation.png",
+      "product": "VioletUI",
+      "page": 9,
+      "group": "navigation",
+      "title": {
+        "zh": "菜单与标签",
+        "en": "Menus and tabs"
+      },
+      "description": {
+        "zh": "横纵导航、命令菜单与标签页",
+        "en": "Horizontal and vertical navigation, commands and tabs"
+      }
+    },
+    {
+      "file": "violet-pagination.png",
+      "product": "VioletUI",
+      "page": 10,
+      "group": "navigation",
+      "title": {
+        "zh": "分页",
+        "en": "Pagination"
+      },
+      "description": {
+        "zh": "条数、跳页与窄宽自动简约",
+        "en": "Page size, direct navigation and automatic compact mode"
+      },
+      "featured": true
+    },
+    {
+      "file": "violet-feedback.png",
+      "product": "VioletUI",
+      "page": 11,
+      "group": "feedback",
+      "title": {
+        "zh": "页面状态",
+        "en": "Page feedback"
+      },
+      "description": {
+        "zh": "进度、加载、空状态与提示",
+        "en": "Progress, loading, empty states and alerts"
+      }
+    },
+    {
+      "file": "violet-popovers.png",
+      "product": "VioletUI",
+      "page": 12,
+      "group": "feedback",
+      "title": {
+        "zh": "提示与气泡",
+        "en": "Tooltips and popovers"
+      },
+      "description": {
+        "zh": "自定义内容、嵌套和颜色入口",
+        "en": "Custom content, nesting and a color entry point"
+      }
+    },
+    {
+      "file": "violet-overlays.png",
+      "product": "VioletUI",
+      "page": 13,
+      "group": "feedback",
+      "title": {
+        "zh": "消息与弹窗",
+        "en": "Messages and dialogs"
+      },
+      "description": {
+        "zh": "消息 API、居中弹窗与确认框",
+        "en": "Message API, centered dialogs and confirmation"
+      }
+    },
+    {
+      "file": "violet-workspace.png",
+      "product": "VioletUI",
+      "page": 14,
+      "group": "composition",
+      "title": {
+        "zh": "组合工作空间",
+        "en": "Composed workspace"
+      },
+      "description": {
+        "zh": "真实表单、状态联动与实时预览",
+        "en": "Forms, coordinated state and a live preview"
+      }
+    },
+    {
+      "file": "violet-popover-color.png",
+      "product": "VioletUI",
+      "page": 12,
+      "group": "interaction",
+      "title": {
+        "zh": "气泡中的颜色选择器",
+        "en": "Color picker in a popover"
+      },
+      "description": {
+        "zh": "Popover 与 ColorPicker 组合的展开状态",
+        "en": "An open composition of Popover and ColorPicker"
+      },
+      "featured": true
+    },
+    {
+      "file": "violet-dialog.png",
+      "product": "VioletUI",
+      "page": 13,
+      "group": "interaction",
+      "title": {
+        "zh": "可拖动居中弹窗",
+        "en": "Centered draggable dialog"
+      },
+      "description": {
+        "zh": "固定头尾、滚动正文与操作区",
+        "en": "Fixed header and footer, scrolling content and actions"
+      },
+      "featured": true
+    },
+    {
+      "file": "slate-components.png",
+      "product": "SlateUI",
+      "page": 0,
+      "group": "slate",
+      "title": {
+        "zh": "SlateUI · 独立浅色样例",
+        "en": "SlateUI · independent light sample"
+      },
+      "description": {
+        "zh": "少量独立组件的架构验证，非完整第二组件库",
+        "en": "A small architecture sample, not a second full component library"
+      },
+      "featured": true,
+      "captureSize": [
+        824,
+        564
+      ]
+    }
+  ]
+}

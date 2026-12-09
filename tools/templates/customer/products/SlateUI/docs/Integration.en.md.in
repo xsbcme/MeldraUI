@@ -1,0 +1,54 @@
+# Integrating SlateUI
+
+[中文](Integration.md) | **English**
+
+SlateUI @VERSION@ provides five independent light-style components: Button, Input, Select, Card and Menu. See [API](api/index.en.md) for parameters and [Usage](Usage.en.md) for composition.
+
+## Build and frame
+
+Use C++20/CMake 3.24+. Disable MELDRA_UI_BUILD_DEMOS and MELDRA_UI_BUILD_INTEGRATIONS for UI-only builds. Link SlateUI::SlateUI; public headers expose no ImGui types.
+
+```cmake
+add_subdirectory(path/to/package slate-source)
+target_link_libraries(MyApplication PRIVATE SlateUI::SlateUI)
+```
+
+The following fragment assumes metrics, deltaSeconds and input from the host. Initialize Runtime, Context and MenuState once; repeat only the frame block.
+
+```cpp
+#include <slate_ui/Menu.h>
+#include <slate_ui/widgets/Button.h>
+
+meldra::Runtime runtime;
+slate_ui::Context ui(runtime);
+slate_ui::MenuState state;
+constexpr slate_ui::Page pages[] = {{"main", "Main"}};
+
+auto frame = runtime.BeginFrame({metrics, deltaSeconds});
+slate_ui::DrawMenu(ui, "main", pages, state, metrics,
+    [&](auto& context, int) {
+        slate_ui::Button(context, "save", "Save");
+    });
+auto output = frame.End();
+// Apply hostEffects, submit output, then Present from the host.
+```
+
+Runtime outlives Context and adapters. Access serially on the UI thread. End each FrameScope once after exiting container/style scopes; an unfinished exceptional frame cancels automatically.
+
+## Input, resources and display
+
+Forward actual pointer, buttons, wheel, keys, UTF-8 text and focus through Runtime.Input() before BeginFrame. Do not discard input based on previous capture state. Apply capture intent, cursor and IME information from output.hostEffects after End.
+
+Register fonts outside frames with runtime.AddFont and pass the handle to Context; Runtime copies the bytes. Chinese needs an appropriate customer-provided font. Images use Runtime-local CPU RGBA8 ImageHandle, never cast GPU pointers. Canvas/Drawing/ItemRef last one frame; RenderFrame owns retainable mesh/texture snapshots.
+
+Theme uses neutral Color/Rgba8 and LU. Copy GetTheme, edit and SetTheme outside the instance's StyleScopes. DrawMenu owns its StyleScope; standalone components need one plus a container. Input requires writable zero-terminated buffers; Select uses caller-owned optional<int>. Card accepts LU, keeps its title fixed and scrolls overflowing content.
+
+Current system DPI preserves readable sizes; resolution changes available space without another scale multiplier. Border-box layout uses Spec.box for margin/border/padding and Node.box for four rectangles. Use LayoutAnchor::Border for positioned nested subtrees; do not double-count insets. See [box model](../../../docs/Box-Model.en.md) and [containers](../../../docs/Containers.en.md).
+
+## Graphics and examples
+
+Packages with adapters can disable examples, enable MELDRA_UI_BUILD_INTEGRATIONS and link MeldraUI.Platform.Win32 plus one MeldraUI.Renderer.Dx9/Dx11/Dx12/Vulkan target. The host owns windows, devices, swap chains, GPU synchronization and Present. Wait for relevant GPU use before ResetResources/destruction; exact constructor contracts are in the chosen adapter's public headers.
+
+A custom renderer may consume neutral RenderFrame, upload texture versions and submit meshes/clips/offsets without accessing engine objects. The current UI engine is Dear ImGui; switching graphics submission does not change component APIs.
+
+This product has a DX11 visual example. Sample/Recipes are headless. Follow the root [Delivery guide](../../../Delivery.en.md) for selected backends and commands.

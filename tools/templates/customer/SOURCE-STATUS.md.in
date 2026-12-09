@@ -1,0 +1,7 @@
+# @PRODUCT@ @VERSION@ 源码状态
+
+**中文** | [English](SOURCE-STATUS.en.md)
+
+来源署名：@MAINTAINER@。
+
+项目自有代码采用 [MIT 许可证](LICENSE)。本文记录源码状态，正式许可条款以随附 LICENSE 为准。第三方代码和字体保留原始许可及其独立权利。分发前检查当前源码提交和实际许可文件。

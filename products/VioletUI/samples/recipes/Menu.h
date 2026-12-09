@@ -1,0 +1,72 @@
+#pragma once
+#include "Overlays.h"
+#include "Pagination.h"
+#include "Settings.h"
+#include "Table.h"
+#include "Tabs.h"
+#include <violet_ui/Menu.h>
+#include <violet_ui/containers/Card.h>
+
+namespace violet_ui_examples
+{
+struct MenuState
+{
+    violet_ui::MenuState menu;
+    SettingsState settings;
+    OverlayState overlays;
+    PaginationState pagination;
+    TabsState tabs;
+    TableState table;
+};
+
+// Change a copy outside any StyleScope; the application chooses when to apply the configuration.
+inline void ConfigureAppearance(violet_ui::Context &ui)
+{
+    auto theme = ui.GetTheme();
+    theme.palette.primary = meldra::Rgba8(135, 145, 250, 255);
+    theme.spacing.md = 12;
+    ui.SetTheme(theme);
+}
+
+inline void DrawMenu(violet_ui::Context &ui, MenuState &state, const meldra::display::DisplayMetrics &display)
+{
+    constexpr violet_ui::Page pages[]{{"settings", "Settings", "Caller-owned form values"},
+                                      {"overlays", "Overlays", "Color popover and confirmation"},
+                                      {"pagination", "Pagination", "Caller-owned page and total"},
+                                      {"tabs", "Tabs", "Fixed header with independently scrolling content"},
+                                      {"table", "Table", "Stable keys, custom cells and caller-owned pagination"}};
+    violet_ui::DrawMenu(
+        ui, "usage-menu", pages, state.menu, display,
+        [&](violet_ui::Context &context, int page) {
+            if (page == 4)
+            {
+                DrawTable(context, state.table);
+                return;
+            }
+            if (page == 3)
+            {
+                DrawTabs(context, state.tabs);
+                return;
+            }
+            const auto available = context.Runtime().Draw().AvailablePx();
+            const auto &scale = context.Scale();
+            const meldra::Vec2 size{scale.Lu(available.x), scale.Lu(available.y)};
+            violet_ui::Card(context, "page-card", pages[page].title, size, [&] {
+                switch (page)
+                {
+                case 0:
+                    DrawSettings(context, state.settings);
+                    break;
+                case 1:
+                    DrawOverlayTriggers(context, state.overlays);
+                    break;
+                case 2:
+                    DrawPagination(context, state.pagination);
+                    break;
+                }
+            });
+        },
+        {.footerText = "VioletUI usage recipes", .pageScroll = false},
+        [&](violet_ui::Context &context) { DrawOverlays(context, state.overlays); });
+}
+} // namespace violet_ui_examples

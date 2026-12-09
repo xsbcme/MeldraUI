@@ -1,0 +1,35 @@
+# SlateUI 架构验证接入
+
+**中文** | [English](Integration.en.md)
+
+SlateUI 0.3.0 是独立浅色产品的小型架构验证，当前只提供 Button、Input、Select、Card 和菜单，不代表完整第二组件库。不链接 VioletUI，也不从其源码继承组件。
+
+C++20/CMake 3.24，链接 SlateUI::SlateUI 即可。产品公开头不传播 ImGui，Context 显式借用 meldra::Runtime；Runtime 拥有 UI 会话、输入、字体、图片和帧，客户拥有窗口、设备、提交和 Present。
+
+```cpp
+#include <slate_ui/Menu.h>
+#include <slate_ui/widgets/Button.h>
+
+meldra::Runtime runtime;
+slate_ui::Context ui(runtime);
+slate_ui::MenuState state;
+constexpr slate_ui::Page pages[]={{"main","Main"}};
+// 系统自动提供 metrics 和 deltaSeconds，输入事件写入 runtime.Input()。
+auto frame=runtime.BeginFrame({metrics,deltaSeconds});
+slate_ui::DrawMenu(ui,"main",pages,state,metrics,[&](auto &context,int){
+    slate_ui::Button(context,"save","Save");
+});
+auto output=frame.End(); // 交给客户提交器，或所附可选 adapter。
+```
+
+Runtime 必须先于 Context 创建、后于其销毁；仅 UI 线程使用，FrameScope.End 一次，异常自动取消。字体在帧外 runtime.AddFont 注册，构造 Context 时传 FontHandle；中文需注册包含中文字形的字体。图片采用 CPU RGBA8 ImageHandle。Canvas/Drawing/ItemRef 仅本帧有效，RenderFrame 拥有快照可保留。
+
+Theme 使用 meldra::Color/Rgba8 和 LU 尺寸，在本实例 StyleScope 外 SetTheme。ID 与文案独立，Input 使用可写零结尾缓冲区，Select 使用调用方 optional<int>；Card 尺寸为 LU、标题固定、正文独立滚动。系统 DPI 自动适配，分辨率变化只改变空间。
+
+MELDRA_UI_BUILD_SAMPLES=ON 编译不依赖图形设备的 SlateUI.Sample。默认源码包只带 UI，--with-integrations 带正式 Win32/DX9/DX11/DX12/Vulkan 接入，--with-demos 再带 SlateUI 的 DX11 比较演示；不存在其他产品。
+
+可选接入与资源同步契约见包内[架构](../../../docs/Architecture.md)；客户自己提供设备、窗口和 Present。提交器 ResetResources/销毁前先等待相关 GPU 提交完成。当前只有 ImGui UI 引擎，完全移除它需要实现私有引擎契约并替换所选提交器的私有实现。
+
+## 公共盒模型
+
+布局使用统一 border-box 语义；Spec.box 提供 margin/border/padding，Node.box 提供四层已排布矩形。Measure 返回包含 margin 的外占位，Arrange 接收外占位。旧 Spec.padding 迁为 Spec.box.padding，旧 Node.rect 迁为 Node.box.border。嵌套 DrawLayout 使用 LayoutAnchor::Border 防止外边距重复，完整契约及可组合示例见包内[盒模型](../../../docs/Box-Model.md)。组件内部已计入的边距不在外部叶节点重复添加。

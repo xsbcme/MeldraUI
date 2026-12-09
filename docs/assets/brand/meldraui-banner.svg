@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="440" viewBox="0 0 1440 440" role="img" aria-labelledby="title description">
+  <title id="title">MeldraUI</title>
+  <desc id="description">Composable C++ UI. Independent styles. Shared foundations.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1"><stop stop-color="#0c1020"/><stop offset="1" stop-color="#171329"/></linearGradient>
+    <linearGradient id="accent" x2="1" y2="1"><stop stop-color="#baa6ff"/><stop offset="1" stop-color="#7970ee"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#6553b9" stop-opacity=".3"/><stop offset="1" stop-color="#6553b9" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#b3a7ec" stroke-opacity=".045"/></pattern>
+  </defs>
+  <rect width="1440" height="440" rx="24" fill="url(#background)"/>
+  <rect width="1440" height="440" rx="24" fill="url(#grid)"/>
+  <ellipse cx="1140" cy="210" rx="360" ry="290" fill="url(#glow)"/>
+  <path d="M24 1 H1416" stroke="#a58aff" stroke-opacity=".25"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="72" y="69" fill="#aea2d8" font-size="13" letter-spacing="4">COMPOSABLE C++ UI</text>
+    <text x="66" y="173" fill="#f4f1ff" font-size="80" font-weight="700" letter-spacing="-4">Meldra<tspan fill="url(#accent)">UI</tspan></text>
+    <text x="72" y="228" fill="#d2cce4" font-size="25">Independent styles. Shared foundations.</text>
+    <text x="73" y="270" fill="#8f89a6" font-size="16">Compose the interface. Keep your own renderer.</text>
+    <g transform="translate(72 325)" font-size="12" letter-spacing="1">
+      <rect width="80" height="32" rx="16" fill="#242038" stroke="#39304f"/><text x="40" y="21" text-anchor="middle" fill="#d7ccff">C++20</text>
+      <rect x="92" width="164" height="32" rx="16" fill="#242038" stroke="#39304f"/><text x="174" y="21" text-anchor="middle" fill="#d7ccff">PRODUCT OWNED UI</text>
+      <rect x="268" width="188" height="32" rx="16" fill="#242038" stroke="#39304f"/><text x="362" y="21" text-anchor="middle" fill="#d7ccff">DX9 / DX11 / DX12 / VK</text>
+    </g>
+    <g transform="translate(930 74)">
+      <rect x="70" y="-12" width="294" height="248" rx="20" fill="#151b2a" stroke="#52667a" stroke-opacity=".6" transform="rotate(10 217 112)"/>
+      <rect x="22" y="20" width="294" height="248" rx="20" fill="#1b1a2d" stroke="#6e5da0" stroke-opacity=".8" transform="rotate(-5 169 144)"/>
+      <rect y="38" width="294" height="248" rx="20" fill="#201e35" stroke="#9480d4"/>
+      <circle cx="25" cy="63" r="4" fill="#aa94ee"/><circle cx="40" cy="63" r="4" fill="#746487"/><circle cx="55" cy="63" r="4" fill="#4d455f"/>
+      <path d="M1 84 H293" stroke="#443956"/>
+      <path d="M66 217 V125 L118 183 L170 125 V217" fill="none" stroke="url(#accent)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M195 125 V217 H235" fill="none" stroke="#8ed7d6" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+      <text x="147" y="261" text-anchor="middle" fill="#9f96b7" font-size="11" letter-spacing="3">STYLE / LAYOUT / RUNTIME</text>
+    </g>
+    <text x="1368" y="405" text-anchor="end" fill="#746a91" font-size="10" letter-spacing="3">MELDRAUI / SOURCE WORKSPACE</text>
+  </g>
+</svg>

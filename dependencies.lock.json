@@ -1,0 +1,24 @@
+{
+  "imgui": {
+    "path": "third_party/imgui",
+    "commit": "3912b3d9a9c1b3f17431aebafd86d2f40ee6e59c",
+    "version": "1.92.5-docking"
+  },
+  "vulkan-headers": {
+    "path": "third_party/vulkan-headers",
+    "commit": "1d9bcc9af77d93ba355b15994b9f82a130e9df3a",
+    "archiveSha256": "a99524ad2fe7defded00b27f3bd4b84eaeb11f78c611f016eb51daa526a1bad2"
+  },
+  "volk": {
+    "path": "third_party/volk",
+    "commit": "59d26900f53c7621a8ba8ab0e3f18d3bd883fa9a",
+    "archiveSha256": "9f51d3cec07b899a9f87150c3276d5495a607fc38f16048e935cd9287eedbc76"
+  },
+  "font": {
+    "path": "products/VioletUI/assets/NotoSansSC-Regular.otf",
+    "repository": "notofonts/noto-cjk",
+    "commit": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
+    "file": "NotoSansSC-Regular.otf",
+    "sha256": "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9"
+  }
+}

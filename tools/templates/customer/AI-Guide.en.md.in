@@ -1,0 +1,59 @@
+# Build @PRODUCT@ menus with AI
+
+[中文](AI-Guide.md) | **English**
+
+The package includes the [`@SKILL@` skill](products/@PRODUCT@/skills/@SKILL@/SKILL.md) for @PRODUCT@ @VERSION@: component inventory, exact declarations/defaults, state/lifetime contracts and compilable menu recipes. The C++ source package is still required; the skill does not create a window or replace the library.
+
+## Prepare the inputs
+
+1. Extract the source package without changing its structure. Give your AI access to your application and this package.
+2. If your AI tool supports local skills, copy the whole `products/@PRODUCT@/skills/@SKILL@` directory into its supported skills location, preserving SKILL.md, references, assets and agents. Consult that tool's instructions for its installation path.
+3. Without skill installation, ask the AI to read the bundled SKILL.md and follow its reference/asset links as needed. Do not flatten the directory or paste every reference into one prompt.
+4. Supply the actual package/application locations, graphics backend and existing business data/interfaces.
+
+## Reusable request
+
+Replace the paths and requirements below with your own. Paths are placeholders.
+
+```text
+Use $@SKILL@ to implement a C++ menu.
+@PRODUCT@ @VERSION@ source package: <my extracted package path>.
+Application: <my application path>.
+Read products/@PRODUCT@/skills/@SKILL@/SKILL.md first,
+load relevant references and start with assets/recipes/Menu.h and Settings.h.
+
+Pages: General, Display, About.
+General: a name input, mode select and Save button, grouped in cards.
+Keep business values in persistent application state; Save reports an intent.
+Use current system DPI and available space without a manual scale setting.
+Backend: start with the bundled DX11 example, then integrate my window.
+
+Check that this product supports the requested components. Explain missing
+features and propose composition; do not invent APIs or call ImGui directly.
+Implement CMake integration, menu source and persistent state, build them,
+and identify the executable entry point.
+```
+
+VioletUI also supports forms, switches, sliders, a color picker in a popover, confirmation dialogs, messages and pagination. SlateUI currently offers only Button, Input, Select, Card and Menu; additional components require implementation rather than assuming another product's API.
+
+## References and executable recipes
+
+| Material | Location |
+|---|---|
+| Parameters, overloads and defaults | [API index](products/@PRODUCT@/docs/api/index.en.md), skill references/api-* |
+| State and composition | [Usage](products/@PRODUCT@/docs/Usage.en.md), skill references/recipes.en.md |
+| Minimal headless example | Skill assets/Frame.cpp |
+| Menu/settings recipes | Skill assets/recipes/Menu.h and Settings.h |
+| Independent recipe project | Skill assets/CMakeLists.txt and Recipes.cpp |
+
+From the skill's assets directory, build against the matching package:
+
+```powershell
+cmake -S . -B build -DMELDRA_UI_SOURCE_DIR="<absolute source-package path>" -DMELDRA_UI_BUILD_INTEGRATIONS=OFF
+cmake --build build --config Release
+.\build\Release\Usage.exe
+```
+
+Usage.exe checks generated render data and exits without displaying a window. For a visible menu, follow [Delivery](Delivery.en.md) or integrate the recipes into your application's frame loop.
+
+Compose new pages with public components. Persist Context/menu state/business values, separate IDs from visible labels and never replay interactive content for measurement. Actual public headers take precedence when versions differ. Build and operate the resulting menu to check inputs, narrow-window reflow, scrolling and application requests.

@@ -1,0 +1,55 @@
+# SlateUI 接入
+
+**中文** | [English](Integration.en.md)
+
+SlateUI @VERSION@ 提供独立浅色的 Button、Input、Select、Card、Menu 五类组件。完整参数见 [API](api/index.md)，组合见[用法](Usage.md)。
+
+## 构建与最小帧
+
+使用 C++20、CMake 3.24+；关闭 MELDRA_UI_BUILD_DEMOS 和 MELDRA_UI_BUILD_INTEGRATIONS 可仅编译 UI。链接 SlateUI::SlateUI，公开头不暴露 ImGui。
+
+```cmake
+add_subdirectory(path/to/package slate-source)
+target_link_libraries(MyApplication PRIVATE SlateUI::SlateUI)
+```
+
+下方为帧片段：metrics、deltaSeconds 与输入来自宿主。Runtime、Context、MenuState 只初始化一次，帧内部分逐帧重复。
+
+```cpp
+#include <slate_ui/Menu.h>
+#include <slate_ui/widgets/Button.h>
+
+meldra::Runtime runtime;
+slate_ui::Context ui(runtime);
+slate_ui::MenuState state;
+constexpr slate_ui::Page pages[] = {{"main", "Main"}};
+
+// 每帧先转发输入，再开始绘制。
+auto frame = runtime.BeginFrame({metrics, deltaSeconds});
+slate_ui::DrawMenu(ui, "main", pages, state, metrics,
+    [&](auto& context, int) {
+        slate_ui::Button(context, "save", "Save");
+    });
+auto output = frame.End();
+// 应用 hostEffects，提交 output，再由宿主 Present。
+```
+
+Runtime 先创建、后销毁，Context 与接入对象借用它。UI 线程串行使用，FrameScope::End 仅调用一次，所有容器/样式作用域先退出；异常时未结束的帧会取消。
+
+## 输入、资源和显示
+
+宿主在 BeginFrame 前向 Runtime.Input() 转发实际指针、按钮、滚轮、键盘、UTF-8 文本和应用焦点；不要按上一帧捕获状态丢弃输入。End 后应用 output.hostEffects 的输入捕获意图、鼠标和 IME 信息。
+
+字体在帧外通过 runtime.AddFont 注册并传入 Context，内存由 Runtime 复制。中文需客户提供覆盖对应字形的字体。图片使用 Runtime 局部 CPU RGBA8 ImageHandle，不能强转 GPU 指针。Canvas/Drawing/ItemRef 只在本帧有效，RenderFrame 拥有可保留的网格/纹理快照。
+
+Theme 使用中立 Color/Rgba8 和 LU。通过 GetTheme 复制、修改，再在本实例所有 StyleScope 外 SetTheme。DrawMenu 自带 StyleScope；独立组件需建立 StyleScope 与容器。Input 使用可写零结尾缓冲区；Select 使用调用方 optional<int>；Card 尺寸为 LU，标题固定，正文溢出滚动。
+
+系统当前 DPI 保持可读大小，分辨率改变可用空间；不额外按分辨率乘缩放。布局使用 border-box，Spec.box 提供 margin/border/padding，Node.box 保存四层矩形；嵌套已定位子树用 LayoutAnchor::Border，不能重复添加内边距。见[盒模型](../../../docs/Box-Model.md)与[容器](../../../docs/Containers.md)。
+
+## 图形接入与演示
+
+带入可选接入的包可关闭演示、开启 MELDRA_UI_BUILD_INTEGRATIONS，链接 MeldraUI.Platform.Win32 与 MeldraUI.Renderer.Dx9/Dx11/Dx12/Vulkan 之一。宿主管理窗口、设备、交换链、GPU 同步与 Present。提交器 ResetResources/销毁前等待相关 GPU 使用完成；精确构造参数见所选接入的公开头。
+
+也可自行消费中立 RenderFrame，上传纹理版本并提交带剪裁/偏移的网格，不读取引擎对象。当前 UI 引擎是 Dear ImGui；切换图形提交器不改变组件接口。
+
+本产品可视演示为 DX11；Sample/Recipes 为无窗口例子。构建、运行与可用后端以根目录[交付指南](../../../Delivery.md)为准。

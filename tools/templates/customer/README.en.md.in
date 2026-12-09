@@ -1,0 +1,27 @@
+# @PRODUCT@ @VERSION@ · Customer source package
+
+[中文](README.md) | **English**
+
+@DESCRIPTION@
+
+Attribution: @MAINTAINER@. Project-owned code uses the [MIT license](LICENSE). See [source status](SOURCE-STATUS.en.md); dependencies retain original licenses.
+
+## Start here
+
+1. Read [delivery and running](Delivery.en.md) for scope, prerequisites and file purposes.
+2. On Windows install Visual Studio 2022 Desktop development with C++, Windows SDK and CMake 3.24+.
+3. When examples are included, run `Build.cmd Release Demo`, then `RunDemo.cmd Dx11 Release`.
+4. To validate only public API/integration, run `Build.cmd Release Ui`; this mode does not compile platform, graphics adapters or examples.
+5. Link `@TARGET@` from your project using Runtime/public product headers. Start with the [integration guide](products/@PRODUCT@/docs/Integration.en.md).
+
+| Material | Entry |
+|---|---|
+| Product scope and theme | [Product README](products/@PRODUCT@/README.en.md) |
+| All public parameters/defaults | [API index](products/@PRODUCT@/docs/api/index.en.md) |
+| Menu/form composition recipes | [Usage and recipes](products/@PRODUCT@/docs/Usage.en.md) |
+| AI-assisted integration | [@SKILL@ skill](products/@PRODUCT@/skills/@SKILL@/SKILL.md) |
+| Original third-party licenses | [Third-party notices](THIRD_PARTY_NOTICES.en.md) and dependency directories |
+
+Included visual example backends: @BACKENDS@. Examples require Windows; Vulkan also requires a working Vulkan driver. The UI library does not mandate a graphics backend: a customer may consume RenderFrame through their own renderer.
+
+Preserve directory structure after extraction and compare the archive SHA-256 with the accompanying checksum file. source-manifest.json records file digests; delivery.json describes the package/product scope. This is source requiring compilation, not a ready-to-run binary distribution.

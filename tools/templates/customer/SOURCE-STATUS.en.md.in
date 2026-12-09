@@ -1,0 +1,7 @@
+# @PRODUCT@ @VERSION@ source status
+
+[中文](SOURCE-STATUS.md) | **English**
+
+Attribution: @MAINTAINER@.
+
+Project-owned code uses the [MIT license](LICENSE). This status note is not a project license; the bundled LICENSE contains the actual terms. Original third-party rights and notices remain intact. Check the source commit and actual license files before distribution.

@@ -1,0 +1,58 @@
+# 用 AI 构建 @PRODUCT@ 功能菜单
+
+**中文** | [English](AI-Guide.en.md)
+
+本包附带匹配 @PRODUCT@ @VERSION@ 的 [`@SKILL@` 技能](products/@PRODUCT@/skills/@SKILL@/SKILL.md)。它包含组件清单、实际参数与默认值、状态和生命周期约定，以及可编译的菜单组合模板。源码包仍是编译必需依赖，技能本身不会生成窗口或代替 C++ 库。
+
+## 给 AI 准备资料
+
+1. 解压本源码包，保持目录结构，让 AI 能读取并编辑你的应用和本包文件。
+2. 如果 AI 工具支持本地技能，将 `products/@PRODUCT@/skills/@SKILL@` 整个文件夹复制到该工具的技能目录；保留 SKILL.md、references、assets 和 agents 的结构。具体安装位置以所用工具说明为准。
+3. 如果工具不支持安装技能，直接让它读取包内 SKILL.md，再按其中索引加载需要的 references 和 assets；无需拆散或粘贴全部资料。
+4. 告诉 AI 本源码包的实际路径、你的应用路径、所选后端，以及哪些业务数据和接口已经存在。
+
+## 可以直接使用的需求模板
+
+将下面的路径和需求替换为自己的内容；示例路径是占位符。
+
+```text
+使用 $@SKILL@ 帮我实现一个 C++ 功能菜单。
+@PRODUCT@ @VERSION@ 源码包位置：<我解压的源码包路径>。
+我的应用位置：<我的应用路径>。
+先读取包内 products/@PRODUCT@/skills/@SKILL@/SKILL.md，
+按需读取 references 的参数说明，并从 assets 的 Menu/Settings 模板组合。
+
+菜单页面：常规、显示、关于。
+常规页：名称输入框、模式选择、保存按钮，使用卡片分组。
+业务值保存在应用的持久状态中，保存按钮只报告保存意图。
+使用当前系统 DPI 和可用空间，不增加手动缩放设置。
+渲染方式：先使用本包 DX11 演示接入，随后接入我的窗口。
+
+先核对本产品组件是否支持需求；缺少组件时说明并提出组合方案，
+不要假设另一个产品的接口存在，也不要直接调用 ImGui。
+请完成 CMake 接入、菜单源码、持久状态和编译检查，说明运行入口。
+```
+
+VioletUI 可继续要求组合表单、开关、滑块、颜色选择气泡、确认弹窗、消息与分页。SlateUI 当前仅提供 Button、Input、Select、Card 和 Menu；请围绕这些组件提出需求，其他能力需另行实现，不能把两个产品当作同一接口。
+
+## 参数、模板和运行
+
+| 内容 | 位置 |
+|---|---|
+| 控件参数、重载、默认值 | [API 索引](products/@PRODUCT@/docs/api/index.md)，技能 references/api-* |
+| 状态与组合说明 | [用法](products/@PRODUCT@/docs/Usage.md)，技能 references/recipes.md |
+| 最小无窗口例子 | 技能 assets/Frame.cpp |
+| 菜单与设置组合 | 技能 assets/recipes/Menu.h、Settings.h |
+| 可独立构建的模板入口 | 技能 assets/CMakeLists.txt、Recipes.cpp |
+
+技能 assets 可直接针对匹配的源码包编译。在技能的 assets 目录执行：
+
+```powershell
+cmake -S . -B build -DMELDRA_UI_SOURCE_DIR="<源码包绝对路径>" -DMELDRA_UI_BUILD_INTEGRATIONS=OFF
+cmake --build build --config Release
+.\build\Release\Usage.exe
+```
+
+`Usage.exe` 检查模板的绘制数据并退出，不弹出可视窗口。看实际菜单请按[交付指南](Delivery.md)运行演示，或让 AI 将模板接入你的窗口循环。
+
+新页面优先组合公开组件，不复制修改底层实现。Context、菜单状态和业务值跨帧保存；ID 与显示文字分离；测量不能重复执行交互内容。版本不同时，以实际源码公开头为准。AI 完成后仍应编译并实际操作菜单，检查输入、窄窗口重排、滚动和业务回调。

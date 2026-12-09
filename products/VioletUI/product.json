@@ -1,0 +1,78 @@
+{
+  "name": "VioletUI",
+  "version": "0.12.0",
+  "target": "VioletUI::VioletUI",
+  "buildModules": [
+    "cmake/ProductVersion.cmake",
+    "cmake/UpdateBuildVersion.cmake"
+  ],
+  "shared": [
+    "shared/Layout",
+    "shared/UiCore",
+    "shared/UiRuntime"
+  ],
+  "documentation": [
+    "docs/Host-Integration-Migration.md",
+    "docs/Host-Integration-Migration.en.md",
+    "docs/Containers.md",
+    "docs/Containers.en.md",
+    "docs/Component-Standards.md",
+    "docs/Component-Standards.en.md",
+    "docs/Component-Demos.md",
+    "docs/Component-Demos.en.md",
+    "docs/Style-Standards.md",
+    "docs/Style-Standards.en.md",
+    "docs/Architecture.md",
+    "docs/Architecture.en.md",
+    "docs/Engine-Isolation-Design.md",
+    "docs/Engine-Isolation-Design.en.md",
+    "docs/Box-Model.md",
+    "docs/Box-Model.en.md",
+    "THIRD_PARTY_NOTICES.md",
+    "THIRD_PARTY_NOTICES.en.md"
+  ],
+  "dependencies": [
+    "third_party/imgui",
+    "engines/ImGui"
+  ],
+  "demoDependencies": [],
+  "demoModules": [
+    "support/demo"
+  ],
+  "integrationModules": [
+    "integration/execution",
+    "integration/platforms/Win32",
+    "integration/renderers"
+  ],
+  "integrationDependencies": [
+    "third_party/volk",
+    "third_party/vulkan-headers",
+    "tools/shaders"
+  ],
+  "delivery": {
+    "demoBackends": [
+      "Dx9",
+      "Dx11",
+      "Dx12",
+      "Vulkan"
+    ],
+    "description": {
+      "zh": "完整深色菜单与组件库，含表单、颜色选择、气泡/弹窗、消息、分页、Table 数据表格及 16 页组件演示。",
+      "en": "Complete dark menu/component library with forms, color selection, popovers/dialogs, messages, pagination, Table data presentation and 16 component demo pages."
+    },
+    "customerGuides": [
+      "Overlays.md",
+      "Overlays.en.md",
+      "Pagination.md",
+      "Pagination.en.md",
+      "Keybind.md",
+      "Keybind.en.md",
+      "Colors.md",
+      "Colors.en.md",
+      "Tabs.md",
+      "Tabs.en.md",
+      "Table.md",
+      "Table.en.md"
+    ]
+  }
+}

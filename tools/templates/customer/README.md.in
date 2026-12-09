@@ -1,0 +1,27 @@
+# @PRODUCT@ @VERSION@ · 客户源码交付包
+
+**中文** | [English](README.en.md)
+
+@DESCRIPTION@
+
+来源署名：@MAINTAINER@。自有代码采用 [MIT 许可证](LICENSE)；项目状态见 [源码状态](SOURCE-STATUS.md)，依赖保留原始许可。
+
+## 先从这里开始
+
+1. 阅读[交付与运行指南](Delivery.md)，确认组件范围、环境与文件用途。
+2. Windows 安装 Visual Studio 2022 C++ 桌面开发环境、Windows SDK、CMake 3.24+。
+3. 已带演示时执行 `Build.cmd Release Demo`，完成后执行 `RunDemo.cmd Dx11 Release`。
+4. 仅验证 API/接入时执行 `Build.cmd Release Ui`；该模式不编译平台、图形接入或演示。
+5. 客户项目链接 `@TARGET@`，使用 Runtime 和产品公开头；从[接入指南](products/@PRODUCT@/docs/Integration.md)开始。
+
+| 资料 | 入口 |
+|---|---|
+| 产品范围与主题 | [产品 README](products/@PRODUCT@/README.md) |
+| 全部公开参数/默认值 | [API 索引](products/@PRODUCT@/docs/api/index.md) |
+| 表单/菜单等组合案例 | [用法与模板](products/@PRODUCT@/docs/Usage.md) |
+| AI 辅助接入 | [@SKILL@ Skill](products/@PRODUCT@/skills/@SKILL@/SKILL.md) |
+| 原始第三方许可 | [第三方说明](THIRD_PARTY_NOTICES.md)及各依赖目录 |
+
+本包可视演示后端：@BACKENDS@。演示依赖 Windows；Vulkan 演示还需要机器具备可用的 Vulkan 驱动。UI 本身不要求客户使用某一图形后端；客户也可以消费 RenderFrame 自行接入。
+
+解压后保持目录结构，先将压缩包 SHA-256 与随附校验文件核对。`source-manifest.json` 记录逐文件摘要，`delivery.json` 记录交付类型和产品范围。不要把源码包当作免编译的运行包。

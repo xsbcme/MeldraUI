@@ -1,0 +1,212 @@
+{
+  "skill": "slate-ui",
+  "scope": {
+    "zh": "SlateUI 0.3.0 仅为独立浅色架构验证，提供 Button/Input/Select/Card/Menu 子集，不是完整第二组件库。",
+    "en": "SlateUI 0.3.0 is a small independent light architecture sample with Button/Input/Select/Card/Menu, not a complete second component library."
+  },
+  "groups": [
+    {
+      "id": "foundation",
+      "title": {
+        "zh": "上下文与主题",
+        "en": "Context and theme"
+      },
+      "headers": [
+        "products/SlateUI/include/slate_ui/Context.h",
+        "products/SlateUI/include/slate_ui/Style.h",
+        "products/SlateUI/include/slate_ui/Theme.h"
+      ],
+      "notes": {
+        "zh": [
+          "Theme 仅有本产品 Palette 和 fontSize/gap/padding/radius/controlHeight 等公开值，不存在 VioletUI 的 tokens/semantic/components 结构。"
+        ],
+        "en": [
+          "Theme contains this product Palette and fontSize/gap/padding/radius/controlHeight values; do not use VioletUI token/semantic/component structures."
+        ]
+      }
+    },
+    {
+      "id": "basic",
+      "title": {
+        "zh": "基础控件子集",
+        "en": "Basic control subset"
+      },
+      "headers": [
+        "products/SlateUI/include/slate_ui/widgets/Button.h",
+        "products/SlateUI/include/slate_ui/widgets/Input.h",
+        "products/SlateUI/include/slate_ui/components/Select.h"
+      ],
+      "notes": {
+        "zh": [
+          "只有 Button、Input 和 Select；Button 使用 ButtonOptions 而不是 VioletUI 的宽度/primary 便捷重载。",
+          "Input 返回 bool changed，没有 placeholder/clearable/InputResult；Select 没有 SelectOptions。标签可用 Runtime.Draw().Text 绘制。",
+          "本产品没有 Form、Text、ColorPicker、Popover、Dialog、Message 或 Pagination；若用户需要，说明尚未实现，不能借用另一产品完成。"
+        ],
+        "en": [
+          "Only Button, Input and Select are available. Button uses ButtonOptions instead of VioletUI width/primary convenience overloads.",
+          "Input returns bool changed without placeholder/clearable/InputResult; Select has no SelectOptions. Use Runtime.Draw().Text for labels.",
+          "This product has no Form, Text, ColorPicker, Popover, Dialog, Message or Pagination. Report missing support rather than importing another product."
+        ]
+      }
+    },
+    {
+      "id": "containers",
+      "title": {
+        "zh": "菜单与卡片",
+        "en": "Menu and card"
+      },
+      "headers": [
+        "products/SlateUI/include/slate_ui/Menu.h",
+        "products/SlateUI/include/slate_ui/containers/Card.h"
+      ],
+      "notes": {
+        "zh": [
+          "Page 只有 id/title；DrawMenu 没有 MenuOptions、overlay 回调或 footerText。Card 只有标题与 body 插槽。",
+          "sizeLU 从分配的逻辑尺寸传入，正文在卡片内独立滚动，不能假设有 VioletUI 的 CardSlots/CardOptions。"
+        ],
+        "en": [
+          "Page has id/title only. DrawMenu has no MenuOptions, overlay callback or footerText. Card provides a title and body slot only.",
+          "Pass allocated logical sizeLU; the body scrolls within the card. Do not assume VioletUI CardSlots/CardOptions exist."
+        ]
+      }
+    },
+    {
+      "id": "runtime",
+      "title": {
+        "zh": "中立运行、输入与绘制",
+        "en": "Neutral runtime, input and drawing"
+      },
+      "headers": [
+        "shared/UiCore/include/meldra/core/Types.h",
+        "shared/UiCore/include/meldra/display/Display.h",
+        "shared/UiCore/include/meldra/geometry/Geometry.h",
+        "shared/UiCore/include/meldra/graphics/Canvas.h",
+        "shared/UiCore/include/meldra/graphics/Drawing.h",
+        "shared/UiCore/include/meldra/graphics/RenderFrame.h",
+        "shared/UiCore/include/meldra/input/Input.h",
+        "shared/UiRuntime/include/meldra/runtime/Runtime.h",
+        "shared/UiRuntime/include/meldra/runtime/PlatformServices.h",
+        "shared/UiCore/include/meldra/input/Binding.h"
+      ],
+      "notes": {
+        "zh": [
+          "Runtime 先创建后销毁；Context、输入和帧都在 UI 线程串行使用。FrameScope.End 仅一次，返回拥有数据的 RenderFrame。",
+          "DisplayMetrics 来自当前系统窗口；LU 按 DPI 换算一次。Pointer 为绘制像素，framebufferScale 独立，不用分辨率给样式再乘倍率。",
+          "AddFont 在帧外复制字体数据；AddImage 接收 CPU RGBA8。句柄属于 Runtime；Canvas/Drawing/ItemRef 仅当帧有效，RenderFrame 可保留。",
+          "BeginFrame 前完整转发输入；End 后根据 hostEffects 应用鼠标/IME 和业务输入策略。宿主拥有窗口、设备、提交、同步与 Present。"
+        ],
+        "en": [
+          "Construct Runtime first and destroy it last. Context, input and frames use one serial UI thread. End a FrameScope once to obtain owning RenderFrame data.",
+          "Read DisplayMetrics from the current system window. Convert LU by DPI once. Pointer positions use drawing pixels; framebufferScale is separate from layout scaling.",
+          "AddFont copies font data outside frames; AddImage takes CPU RGBA8. Handles belong to Runtime. Canvas/Drawing/ItemRef are frame-local; RenderFrame may be retained.",
+          "Forward all input before BeginFrame. Apply hostEffects after End for cursor/IME and application input policy. The host owns windows, devices, submission, synchronization and Present."
+        ]
+      }
+    },
+    {
+      "id": "mechanisms",
+      "title": {
+        "zh": "公共布局与无视觉机制",
+        "en": "Shared layout and nonvisual mechanisms"
+      },
+      "headers": [
+        "shared/Layout/include/meldra/layout/BoxModel.h",
+        "shared/Layout/include/meldra/layout/Layout.h",
+        "shared/UiRuntime/include/meldra/containers/Container.h",
+        "shared/UiRuntime/include/meldra/containers/ScrollArea.h",
+        "shared/UiRuntime/include/meldra/containers/Scrollbar.h",
+        "shared/UiRuntime/include/meldra/layout/AutoResizer.h",
+        "shared/UiRuntime/include/meldra/layout/DrawLayout.h",
+        "shared/UiRuntime/include/meldra/overlays/DialogContainer.h",
+        "shared/UiRuntime/include/meldra/overlays/FloatingContainer.h",
+        "shared/UiRuntime/include/meldra/overlays/OverlayContainer.h"
+      ],
+      "notes": {
+        "zh": [
+          "Row/Column/Box 的测量是纯计算；Node.measure 可能多次调用，不绘制控件、不修改业务值。DrawLayout 的交互插槽仅执行一次。",
+          "width/height 描述 border-box，margin 外计，gap 只作用于直接可见子项。DrawLayout 回调 Rect 为 LU、sizeScreen 为绘制像素；嵌套已定位子树用 Border 锚点。",
+          "AutoResizer 同步读取当前位置可用 LU 大小，不是 DOM 观察器。WindowContainer 的 movable/resizable 独立；Placement 由调用方跨帧持有。",
+          "ScrollArea 管裁剪和滚动，Scrollbar 管公共覆盖滚动条，产品传配色。无视觉机制不画 Card、标题、遮罩或产品背景。"
+        ],
+        "en": [
+          "Row/Column/Box measure pure geometry. Node.measure may run repeatedly: never draw widgets or change business values. DrawLayout interaction slots execute once.",
+          "width/height describe border-box sizes, with external margin and gap between visible direct children. DrawLayout supplies LU Rect and drawing-pixel sizeScreen; use Border for positioned nested children.",
+          "AutoResizer synchronously reports current available LU space, rather than observing a DOM. WindowContainer movement/resizing are independent; callers persist Placement.",
+          "ScrollArea handles clipping/scrolling; Scrollbar provides shared overlay bars with product colors. Nonvisual mechanisms do not paint Cards, titles, backdrops or product surfaces."
+        ]
+      }
+    }
+  ],
+  "rules": {
+    "zh": [
+      "Runtime、Context、MenuState 和业务值创建一次并跨帧保存。组件只返回意图或修改调用方值，业务命令在绘制外处理。",
+      "真实窗口中先转发输入，再 BeginFrame → DrawMenu → End → 提交 RenderFrame → Present。DrawMenu 自带 StyleScope；独立控件需 StyleScope 和实际容器。",
+      "使用系统当前窗口的 DPI 和客户区，所有组件尺寸传 LU；不要提供额外的应用缩放或把像素直接当 LU。示例 main 中固定显示参数仅用于无窗口验证。",
+      "稳定 ID 与显示文案分开；std::span/string_view 和插槽同步借用，不保存临时地址。Input 缓冲区可写、容量固定并含零结尾。",
+      "SetTheme 使用 GetTheme 副本，需在本实例所有 StyleScope 之外调用。只修改本产品主题，不引入跨产品控件或全局主题。"
+    ],
+    "en": [
+      "Keep Runtime, Context, MenuState and business values alive across frames. Components return intent or modify caller values; handle business commands outside drawing.",
+      "For real windows: forward input, BeginFrame → DrawMenu → End → submit RenderFrame → Present. DrawMenu owns its StyleScope; standalone controls need a StyleScope and actual container.",
+      "Use the current system window DPI and client size. Pass component dimensions in LU, without additional application scaling. Fixed display metrics in example mains are headless fixtures only.",
+      "Separate stable IDs from labels. spans/string_views and slots are synchronously borrowed; never retain temporary addresses. Input buffers are writable, fixed-capacity and zero-terminated.",
+      "Edit a GetTheme copy and call SetTheme outside every active StyleScope for that instance. Configure only this product; do not add cross-product widgets or global themes."
+    ]
+  },
+  "parameters": [
+    {
+      "name": "ui",
+      "zh": "所属产品 Context 的引用，绑定到一个 Runtime；不同产品类型不能互换。",
+      "en": "Reference to this product Context and its Runtime; contexts from different products are not interchangeable."
+    },
+    {
+      "name": "id / instanceId",
+      "zh": "稳定且在作用域内唯一的零结尾 ID；不使用会变动的文案或排序下标。",
+      "en": "Stable zero-terminated identity, unique within its scope; avoid changing labels and reorderable indices."
+    },
+    {
+      "name": "width / sizeLU",
+      "zh": "96 DPI 基准 LU；0、负数继承值和最小宽度语义逐控件读取声明，不能统一假定。",
+      "en": "96-DPI logical units. Read each declaration for zero, negative inheritance sentinels and minimum dimensions."
+    },
+    {
+      "name": "buffer / value / state",
+      "zh": "调用方持有的可写数据；Input 缓冲区需含零结尾，optional<int> 区分 Select 空值。",
+      "en": "Caller-owned mutable data; Input needs zero termination and optional<int> represents an empty Select."
+    },
+    {
+      "name": "options / spans / slots",
+      "zh": "Options 为当前调用配置；跨度、文案视图与插槽只在同步调用中借用。",
+      "en": "Options configure this call; spans, text views and slots are borrowed only synchronously."
+    },
+    {
+      "name": "result",
+      "zh": "按具体函数区分激活、变化、提交和关闭；不是统一事件总线或双向绑定注册。",
+      "en": "Read each function for activation, change, submission or dismissal semantics; there is no global event or binding registry."
+    }
+  ],
+  "recipes": [
+    {
+      "file": "samples/recipes/Menu.h",
+      "title": {
+        "zh": "独立菜单与浅色主题",
+        "en": "Independent menu and light theme"
+      },
+      "notes": {
+        "zh": "只组合 SlateUI 的 Menu/Card；Theme 副本在 StyleScope 外替换，不读取其他产品。",
+        "en": "Compose only SlateUI Menu/Card and replace a Theme copy outside StyleScope without reading another product."
+      }
+    },
+    {
+      "file": "samples/recipes/Settings.h",
+      "title": {
+        "zh": "输入、选择与保存意图",
+        "en": "Input, selection and save intent"
+      },
+      "notes": {
+        "zh": "用 Runtime.Drawing.Text 提供标签，组合 Input/Select/Button；不假设存在 Form 或双向绑定框架。",
+        "en": "Use Runtime Drawing.Text for labels and compose Input/Select/Button without assuming Form or a binding framework exists."
+      }
+    }
+  ]
+}

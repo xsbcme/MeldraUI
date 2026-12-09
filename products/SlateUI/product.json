@@ -1,0 +1,54 @@
+{
+  "name": "SlateUI",
+  "version": "0.3.0",
+  "target": "SlateUI::SlateUI",
+  "shared": [
+    "shared/Layout",
+    "shared/UiCore",
+    "shared/UiRuntime"
+  ],
+  "documentation": [
+    "docs/Host-Integration-Migration.md",
+    "docs/Host-Integration-Migration.en.md",
+    "docs/Containers.md",
+    "docs/Containers.en.md",
+    "docs/Component-Standards.md",
+    "docs/Component-Standards.en.md",
+    "docs/Style-Standards.md",
+    "docs/Style-Standards.en.md",
+    "docs/Architecture.md",
+    "docs/Architecture.en.md",
+    "docs/Engine-Isolation-Design.md",
+    "docs/Engine-Isolation-Design.en.md",
+    "docs/Box-Model.md",
+    "docs/Box-Model.en.md",
+    "THIRD_PARTY_NOTICES.md",
+    "THIRD_PARTY_NOTICES.en.md"
+  ],
+  "dependencies": [
+    "third_party/imgui",
+    "engines/ImGui"
+  ],
+  "demoDependencies": [],
+  "demoModules": [
+    "support/demo"
+  ],
+  "integrationModules": [
+    "integration/platforms/Win32",
+    "integration/renderers"
+  ],
+  "integrationDependencies": [
+    "third_party/volk",
+    "third_party/vulkan-headers"
+  ],
+  "delivery": {
+    "demoBackends": [
+      "Dx11"
+    ],
+    "description": {
+      "zh": "独立浅色轻量产品；当前仅实现 Button、Input、Select、Card、Menu 五类组件和 DX11 演示，功能不与 VioletUI 对等。",
+      "en": "Independent light, small-scope product: currently Button, Input, Select, Card and Menu with a DX11 example. It is not feature-equivalent to VioletUI."
+    },
+    "customerGuides": []
+  }
+}

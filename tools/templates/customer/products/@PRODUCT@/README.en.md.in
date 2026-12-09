@@ -1,0 +1,19 @@
+# @PRODUCT@ @VERSION@
+
+[中文](README.md) | **English**
+
+@DESCRIPTION@
+
+Use C++20 and CMake 3.24+. Link `@TARGET@`; use the product public headers and caller-owned state. Runtime owns the UI session; the application owns the window and graphics submission. Implementation under src/internal/detail is included for building and customization.
+
+- [Build, run and integrate](../../Delivery.en.md)
+- [Integration and lifetime](docs/Integration.en.md)
+- [API parameters, overloads and defaults](docs/api/index.en.md)
+- [Composition recipes](docs/Usage.en.md)
+- [AI menu-building guide](../../AI-Guide.en.md)
+- [Product skill](skills/@SKILL@/SKILL.md)
+- [Layout and box model](../../docs/Box-Model.en.md)
+- [Containers and scrolling](../../docs/Containers.en.md)
+- [Source status](../../SOURCE-STATUS.en.md)
+
+Keep Context, menu placement and business values alive across frames. Use stable IDs, LU dimensions and the system's current display metrics. Skill references document this product's actual API, and assets provide compilable starting points. Backend selection does not change component parameters.

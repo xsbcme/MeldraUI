@@ -1,0 +1,35 @@
+# Windows static package built with MSVC and the dynamic C runtime.
+if(NOT MSVC OR NOT CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64" OR NOT MSVC_VERSION EQUAL @VIOLET_MSVC_VERSION@ OR NOT CMAKE_SIZEOF_VOID_P EQUAL @VIOLET_POINTER_SIZE@)
+    message(FATAL_ERROR "VioletUI @VIOLET_VERSION@ requires MSVC @VIOLET_MSVC_VERSION@ and x64 architecture")
+endif()
+if(CMAKE_MSVC_RUNTIME_LIBRARY AND NOT CMAKE_MSVC_RUNTIME_LIBRARY STREQUAL "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+    message(FATAL_ERROR "VioletUI requires the dynamic MSVC runtime (/MD or /MDd)")
+endif()
+get_filename_component(_violet_root "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+set(VioletUI_VERSION "@VIOLET_VERSION@")
+set(VioletUI_ASSETS_DIR "${_violet_root}/assets")
+foreach(_name IN ITEMS VioletUI MeldraUI.UiRuntime MeldraUI.UiCore MeldraUI.Layout MeldraUI.Engine.ImGui MeldraUI.ImGui.Core MeldraUI.Renderer.Dx11 MeldraUI.Execution MeldraUI.Execution.SerialWorker)
+    if(NOT TARGET "${_name}")
+        add_library("${_name}" STATIC IMPORTED GLOBAL)
+        set_target_properties("${_name}" PROPERTIES
+            IMPORTED_CONFIGURATIONS "DEBUG;RELEASE"
+            IMPORTED_LOCATION_DEBUG "${_violet_root}/lib/Debug/${_name}.lib"
+            IMPORTED_LOCATION_RELEASE "${_violet_root}/lib/Release/${_name}.lib"
+            MAP_IMPORTED_CONFIG_RELWITHDEBINFO RELEASE
+            MAP_IMPORTED_CONFIG_MINSIZEREL RELEASE
+            INTERFACE_INCLUDE_DIRECTORIES "${_violet_root}/include"
+            INTERFACE_COMPILE_FEATURES cxx_std_20)
+    else()
+        message(FATAL_ERROR "VioletUI binary package target already exists: ${_name}")
+    endif()
+endforeach()
+set_property(TARGET VioletUI PROPERTY INTERFACE_LINK_LIBRARIES MeldraUI.UiRuntime)
+set_property(TARGET MeldraUI.Execution PROPERTY INTERFACE_LINK_LIBRARIES MeldraUI.UiRuntime)
+set_property(TARGET MeldraUI.Execution.SerialWorker PROPERTY INTERFACE_LINK_LIBRARIES MeldraUI.Execution)
+set_property(TARGET MeldraUI.UiRuntime PROPERTY INTERFACE_LINK_LIBRARIES "MeldraUI.UiCore;MeldraUI.Engine.ImGui")
+set_property(TARGET MeldraUI.UiCore PROPERTY INTERFACE_LINK_LIBRARIES MeldraUI.Layout)
+set_property(TARGET MeldraUI.Engine.ImGui PROPERTY INTERFACE_LINK_LIBRARIES "MeldraUI.UiCore;MeldraUI.ImGui.Core")
+set_property(TARGET MeldraUI.Renderer.Dx11 PROPERTY INTERFACE_LINK_LIBRARIES "MeldraUI.UiCore;MeldraUI.ImGui.Core;d3d11;dxgi")
+add_library(VioletUI::VioletUI ALIAS VioletUI)
+unset(_violet_root)
+unset(_name)

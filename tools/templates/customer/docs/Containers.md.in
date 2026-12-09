@@ -1,0 +1,44 @@
+# 容器、尺寸检测与滚动
+
+**中文** | [English](Containers.en.md)
+
+公开机制位于 shared/UiRuntime/include/meldra，目标为 MeldraUI.UiRuntime；产品公开目标已传递需要的头文件和依赖。容器不画产品表面、标题、边框或调整装饰。
+
+## 所有权与嵌套
+
+Runtime 管理会话与帧；ContainerRuntime 借用 Runtime，保存临时手势和本帧几何，必须先于 Runtime 销毁。Placement 的逻辑位置、尺寸与初始化状态由调用方跨帧持有。WindowContainer/ChildContainer 是不可复制的 RAII 作用域，必须在帧 End 前退出。完整可运行片段见 [UiRuntime](../shared/UiRuntime/README.md)。
+
+根使用唯一稳定 ID 与独立 Placement，同一 ID 每帧只提交一次。子内容嵌套 ChildContainer，保留正常局部布局，不自动变成独立浮动窗口。纯盒子通过 [Layout](../shared/Layout/README.md) 组合，滚动与裁剪显式使用容器。
+
+## 移动与调整大小
+
+WindowSpec 的 preferred/minimum/maximum 使用 96 DPI LU；movable 与 resizable 独立。首次居中初始化 preferred，随后保留实际位置和尺寸；Placement.Reset 请求重置。无须标题栏，空白或普通文字可以发起整体移动；按钮、编辑、滚动条和遮挡窗口优先保留自身输入。
+
+| movable | resizable | 行为 |
+|---|---|---|
+| false | false | 固定位置与尺寸 |
+| true | false | 整体移动 |
+| false | true | 仅调整尺寸，左/上边调整可同时改变原点 |
+| true | true | 移动与调整尺寸 |
+
+失焦、内容省略、显示变化、开关关闭或外部重置取消对应手势。可用空间过小时受宿主边界约束；宿主重新变大不会自行还原旧 preferred。快照与坐标转换只代表本帧，不保存临时布局节点指针。
+
+## 尺寸与坐标
+
+AutoResizer 回调同步取得当前位置的非负可用 LU 宽高，每次执行一次，不创建窗口、输入项、监听器或额外占位，也不测量随后提交的内容。布局和绘制使用同一系统 DPI 换算，不额外按分辨率缩放；framebufferScale 另管物理输出。
+
+DrawLayout 的矩形为 LU，回调 size 为绘制像素。递归提交已定位子树使用 Border 锚点。纯 Measure 不绘制、不改业务值；真实内容插槽执行一次。见[盒模型](Box-Model.md)。
+
+## 滚动与事件
+
+ScrollArea 提供无视觉裁剪和单份滚动状态；Scrollbar 在它之上组合几何、交互和绘制。默认垂直、4 LU、2 LU 内缩、24 LU 最小滑块，覆盖正文不占宽；只有真实溢出且区域或后代 hover 时显示，拖动时保持。颜色可由产品提供，防遮挡留白由外层显式安排。
+
+ScrollMetrics 的 viewport/content/offset/maximum 为 LU，滚动条矩形为绘制像素。首次或新增溢出的命中范围可在下一帧收敛，不回放内容。ScrollTo 下一次进入生效；PaintOverlay 只借用受局部裁剪的非交互层。
+
+容器事件是当前帧同步目标到父级的语义通知，回调不保留。Events 视图可能因追加失效，要保留需复制；停止通知不能撤销已经发生的编辑或移动，不提供 DOM 原始事件捕获。
+
+## 浮层
+
+FloatingContainer 负责非模态附着浮层，失焦关闭；DialogContainer 管模态范围、位置和生命周期，失焦只取消拖动并保持打开。OverlayContainer 提供局部覆盖绘制层，不拥有消息队列或产品颜色。产品自行组合表面与内容。
+
+模态输入作用于所属 Runtime；菜单内几何和遮罩不等于多个菜单拥有独立模态上下文。具体产品支持哪些浮层组件，以该产品 API 为准。

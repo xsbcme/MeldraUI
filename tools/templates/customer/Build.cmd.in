@@ -1,0 +1,37 @@
+@echo off
+setlocal
+set "config=%~1"
+if not defined config set "config=Release"
+if /I not "%config%"=="Release" if /I not "%config%"=="Debug" goto usage
+set "mode=%~2"
+if not defined mode set "mode=@DEFAULT_MODE@"
+if not "%~3"=="" goto usage
+if /I "%mode%"=="Ui" goto ui
+if /I "%mode%"=="Demo" goto demo
+goto usage
+:ui
+set "folder=customer-ui"
+set "demos=OFF"
+goto build
+:demo
+if "@DEMO_AVAILABLE@"=="0" (
+    echo This package does not include visual examples.
+    exit /b 2
+)
+set "folder=customer-demo"
+set "demos=ON"
+:build
+pushd "%~dp0" || exit /b 1
+cmake -S . -B "build/%folder%" -G "Visual Studio 17 2022" -A x64 -DMELDRA_UI_BUILD_DEMOS=%demos% -DMELDRA_UI_BUILD_INTEGRATIONS=OFF -DMELDRA_UI_BUILD_SAMPLES=ON
+if errorlevel 1 goto failed
+cmake --build "build/%folder%" --config "%config%" --parallel
+if errorlevel 1 goto failed
+popd
+exit /b 0
+:failed
+set "result=%errorlevel%"
+popd
+exit /b %result%
+:usage
+echo Usage: Build.cmd [Release^|Debug] [Demo^|Ui]
+exit /b 2

@@ -1,0 +1,35 @@
+{
+  "contract_version": 1,
+  "compiler_sha256": "31fa10504b1551337de4d06ec2194143885a76a8b5a81177999e2faa34729183",
+  "arguments": [
+    "/E",
+    "main",
+    "/Od"
+  ],
+  "programs": {
+    "Dx11.vert": {
+      "profile": "vs_4_0",
+      "minimum_feature_level": "10_0",
+      "source_sha256": "583c7cd7e86a64e8a74db93fbf4173e5914ea8cccda1ffbc4279a64eb9a7784c",
+      "binary_sha256": "230618050792a74f4acbbafee4d7383e95c9d8f2bdc9f7fb7e58cd31776f1aa8"
+    },
+    "Dx11.frag": {
+      "profile": "ps_4_0",
+      "minimum_feature_level": "10_0",
+      "source_sha256": "00a9584a0619978b06601095cfb9f62252ffe777540e3375ebbc17dd74e5d8c5",
+      "binary_sha256": "2bd4a2ab40644f33d36992bbcc79ff4f9d2f97759eb25db2b5db26dc80599380"
+    },
+    "Dx12.vert": {
+      "profile": "vs_5_0",
+      "minimum_feature_level": "11_0",
+      "source_sha256": "583c7cd7e86a64e8a74db93fbf4173e5914ea8cccda1ffbc4279a64eb9a7784c",
+      "binary_sha256": "a9ae963b481a6485568f121638979dd0059dff9067251bd14f8f0f23bd423911"
+    },
+    "Dx12.frag": {
+      "profile": "ps_5_0",
+      "minimum_feature_level": "11_0",
+      "source_sha256": "00a9584a0619978b06601095cfb9f62252ffe777540e3375ebbc17dd74e5d8c5",
+      "binary_sha256": "50613dd8331c858c9ecd4e9f3876ce56ab30777abaa66239da3cb5008015d83c"
+    }
+  }
+}

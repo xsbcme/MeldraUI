@@ -1,0 +1,448 @@
+{
+  "skill": "violet-ui",
+  "scope": {
+    "zh": "VioletUI 0.12.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
+    "en": "VioletUI 0.12.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
+  },
+  "groups": [
+    {
+      "id": "foundation",
+      "title": {
+        "zh": "上下文、主题与公共辅助",
+        "en": "Context, theme and utilities"
+      },
+      "headers": [
+        "products/VioletUI/include/violet_ui/Context.h",
+        "products/VioletUI/include/violet_ui/Style.h",
+        "products/VioletUI/include/violet_ui/Theme.h",
+        "products/VioletUI/include/violet_ui/Version.h",
+        "products/VioletUI/include/violet_ui/Widgets.h",
+        "products/VioletUI/include/violet_ui/widgets/ControlSize.h",
+        "products/VioletUI/include/violet_ui/widgets/FieldStatus.h"
+      ],
+      "notes": {
+        "zh": [
+          "Theme 是本产品的基础值、语义值与组件覆盖；options 仅覆盖当前实例调用。Widgets.h 只是聚合头。",
+          "Context.Messages 是实例消息服务，不能全局单例；GetBuildInfo 返回产品版本及当前构建目录的序号。"
+        ],
+        "en": [
+          "Theme owns product primitives, semantics and component overrides; options affect the current call. Widgets.h is only an aggregate include.",
+          "Context.Messages is instance-owned, never a global singleton. GetBuildInfo reports the product version and build-directory revision."
+        ]
+      }
+    },
+    {
+      "id": "basic",
+      "title": {
+        "zh": "基础展示与操作",
+        "en": "Basic display and actions"
+      },
+      "headers": [
+        "products/VioletUI/include/violet_ui/widgets/Text.h",
+        "products/VioletUI/include/violet_ui/widgets/Icon.h",
+        "products/VioletUI/include/violet_ui/widgets/Button.h",
+        "products/VioletUI/include/violet_ui/widgets/IconButton.h",
+        "products/VioletUI/include/violet_ui/widgets/CloseButton.h",
+        "products/VioletUI/include/violet_ui/widgets/Avatar.h",
+        "products/VioletUI/include/violet_ui/widgets/Divider.h",
+        "products/VioletUI/include/violet_ui/widgets/Tag.h",
+        "products/VioletUI/include/violet_ui/components/Badge.h"
+      ],
+      "notes": {
+        "zh": [
+          "Button 的 bool 表示释放或键盘激活；selected 与 Primary 强调分开。CloseButton 只返回关闭意图，不关闭业务窗口。",
+          "Text 的 Fixed 宽度支持零，不回退自动宽；Wrap、Ellipsis 和 Align 各自配置。Avatar.texture 只能用 Runtime 的 ImageHandle。",
+          "Icon/Text 是无交互展示。Tag 与 Badge 的状态色来自产品 Theme，不负责业务路由。"
+        ],
+        "en": [
+          "Button returns release/keyboard activation; selected is independent of Primary emphasis. CloseButton reports intent without closing a business window.",
+          "Text Fixed width accepts zero without becoming automatic. Configure Wrap, Ellipsis and Align separately. Avatar.texture takes a Runtime ImageHandle.",
+          "Icon/Text are display primitives. Tag/Badge status colors come from the product Theme; they do not own routing."
+        ]
+      }
+    },
+    {
+      "id": "forms",
+      "title": {
+        "zh": "表单、输入与选择",
+        "en": "Forms, input and selection"
+      },
+      "headers": [
+        "products/VioletUI/include/violet_ui/widgets/Input.h",
+        "products/VioletUI/include/violet_ui/widgets/Textarea.h",
+        "products/VioletUI/include/violet_ui/widgets/InputNumber.h",
+        "products/VioletUI/include/violet_ui/widgets/Keybind.h",
+        "products/VioletUI/include/violet_ui/widgets/Switch.h",
+        "products/VioletUI/include/violet_ui/widgets/Slider.h",
+        "products/VioletUI/include/violet_ui/widgets/Checkbox.h",
+        "products/VioletUI/include/violet_ui/widgets/Radio.h",
+        "products/VioletUI/include/violet_ui/widgets/Segmented.h",
+        "products/VioletUI/include/violet_ui/widgets/ColorPicker.h",
+        "products/VioletUI/include/violet_ui/components/CheckboxGroup.h",
+        "products/VioletUI/include/violet_ui/components/RadioGroup.h",
+        "products/VioletUI/include/violet_ui/components/Form.h",
+        "products/VioletUI/include/violet_ui/components/FormItem.h",
+        "products/VioletUI/include/violet_ui/components/Select.h",
+        "products/VioletUI/include/violet_ui/widgets/ColorRgba.h",
+        "products/VioletUI/include/violet_ui/widgets/ColorSwatch.h",
+        "products/VioletUI/include/violet_ui/components/ColorField.h"
+      ],
+      "notes": {
+        "zh": [
+          "Input(buffer,width,options) 返回 InputResult，changed/submitted/cleared 独立；无 Options 重载只返回 bool changed。Textarea 的 Enter 换行。",
+          "InputNumber 的 commitOnEnter 不等于失焦提交；step=0 不画步进按钮。Slider 区间和宽度是位置参数，不存在 SliderOptions。",
+          "Select 用 optional<int>，每项 value/id 唯一，未知值保留；选择框宽度不包含独立清空按钮。",
+          "Form 管配置与禁用继承；FormItem 有 content/measure 插槽，required/status/help/message 只展示调用方状态，不内置校验。",
+          "Keybind 编辑调用方持有的可空 Binding；点击录入、松开提交、Esc 取消。录入与释放屏蔽由 Runtime 统一管理；Hold/Toggle 和冲突校验属于业务。",
+          "ColorSwatch 只展示；ColorPicker 内嵌编辑；ColorField 组合字段和 Popover。ColorRgba 由调用方持有，颜色/透明度为有限 0..1；不会被动量化。alpha=false 仅禁止 Alpha 编辑，仍显示实际透明效果。",
+          "ColorField width=0 绘制时填充可用宽度，测量时取 220 LU；MeasureColorField 只测收起字段，FormItem.measure 接收实际分配宽度。showHex 仅控制收起字段；窄空间自动省略 HEX，保留色块、透明度和箭头。popupWidth/popupMaxHeight 包含内边距。",
+          "HEX 接受 #RRGGBB 或 #RRGGBBAA（RGBA 顺序）；6 位保留精确 Alpha，alpha=false 拒绝 8 位。HEX/通道草稿 Enter 或失焦校验，非法值不提交；Esc 先恢复草稿，再次 Esc 关闭。合法修改立即生效，关闭不回滚。readOnly 可展开查看，disabled/祖先禁用不可打开或编辑。",
+          "InputOptions.prefixIcon 为可选 IconName 装饰；搜索框使用 IconName::Search，不自动筛选或触发命令。MeasureInput 与 Input 传同一份选项。"
+        ],
+        "en": [
+          "Input(buffer,width,options) returns independent changed/submitted/cleared flags; the overload without Options returns bool changed. Enter inserts a newline in Textarea.",
+          "InputNumber commitOnEnter does not commit on focus loss; step=0 hides steppers. Slider bounds and width are positional parameters; no SliderOptions exists.",
+          "Select uses optional<int>; each option has unique value/id and unknown values are preserved. Field width excludes a separate clear button.",
+          "Form supplies defaults/disabled inheritance. FormItem content/measure slots and required/status/help/message present caller data without built-in validation.",
+          "Keybind edits a caller-owned optional Binding: activate to record, release to submit, Escape to cancel. Runtime owns capture and its release barrier; Hold/Toggle and conflicts belong to the application.",
+          "ColorSwatch displays; ColorPicker edits inline; ColorField composes a field and Popover. Caller-owned ColorRgba channels are finite 0..1 and never passively quantized. alpha=false restricts alpha editing only; actual opacity remains visible.",
+          "ColorField width=0 fills available width when drawn and measures 220 LU. MeasureColorField measures only the closed field; FormItem.measure receives allocated width. showHex affects only the closed field; narrow fields omit HEX while retaining swatch, opacity and arrow. popupWidth/popupMaxHeight include padding.",
+          "HEX accepts #RRGGBB or #RRGGBBAA (RGBA order). Six digits preserve exact alpha; alpha=false rejects eight digits. HEX/channel drafts validate on Enter or blur; invalid values never commit. Escape restores an edit before closing on another Escape. Accepted changes apply immediately with no rollback on close. readOnly allows inspection; disabled/ancestor-disabled blocks opening and editing.",
+          "InputOptions.prefixIcon is an optional IconName decoration; use IconName::Search for search fields. It performs no filtering or command. Pass matching options to MeasureInput and Input."
+        ]
+      }
+    },
+    {
+      "id": "navigation",
+      "title": {
+        "zh": "导航与分页",
+        "en": "Navigation and pagination"
+      },
+      "headers": [
+        "products/VioletUI/include/violet_ui/components/NavigationMenu.h",
+        "products/VioletUI/include/violet_ui/components/Dropdown.h",
+        "products/VioletUI/include/violet_ui/components/Tabs.h",
+        "products/VioletUI/include/violet_ui/components/TabPane.h",
+        "products/VioletUI/include/violet_ui/components/Pagination.h"
+      ],
+      "notes": {
+        "zh": [
+          "NavigationMenu/Tabs 仅返回选择，不处理路由；Dropdown 返回当帧 optional<int> 命令，不保存业务回调。",
+          "Tabs 标题保持单行，溢出显示左右箭头；切换选项或布局变化时显示激活项，手动浏览不改变选中值。height 未设置为流式正文，0.f 填满父区域，正值限定总高度并固定标题、独立滚动正文。",
+          "Pagination 页码从 1 开始，total>=0、pageSize>0；Changed 后由应用取数。零数据范围为 0/0。",
+          "完整分页放不下自动简约且不换行；宽度恢复后还原。layout/pageSizes 为当前调用借用跨度。"
+        ],
+        "en": [
+          "NavigationMenu/Tabs expose selection rather than routing. Dropdown returns a frame-local optional<int> command without retained business callbacks.",
+          "Tabs headers stay on one row with edge arrows on overflow. Selection or layout changes reveal the active tab; manual browsing preserves selection. Unset height keeps inline content, 0.f fills the parent, and positive LU bounds the total height with a fixed header and scrolling pane.",
+          "Pagination pages start at 1, with total>=0 and pageSize>0. The application fetches data after Changed. Empty ranges are 0/0.",
+          "Pagination becomes compact on narrow allocations without wrapping and restores on widening. layout/pageSizes are borrowed spans."
+        ]
+      }
+    },
+    {
+      "id": "data",
+      "title": {
+        "zh": "数据展示与表格",
+        "en": "Data presentation and tables"
+      },
+      "headers": [
+        "products/VioletUI/include/violet_ui/components/Table.h"
+      ],
+      "notes": {
+        "zh": [
+          "Table<Entry> 借用类型化行与列；rowKey 返回记录中非空、唯一、稳定的键视图，不使用页内下标或临时字符串。",
+          "height=0 填满有界父区域；Menu.pageScroll=false、Card.bodyScroll=false；嵌入有界 Tabs 时另设 Tabs.bodyScroll=false。只有正文纵向滚动，表头横向同步，筛选、工具栏和页脚固定。",
+          "未设 width 的自动列按正 weight 分配剩余宽度并遵守 minWidth/maxWidth；至少保留一列设置 minWidth，空间不足时横向滚动且不压低最小宽度。",
+          "固定宽度列默认居中，可显式覆盖 align；TableColumnPin::Left/Right 固定显式宽度列，操作列通常固定在右侧。省略文本与 Tooltip 组合后按溢出状态显示完整值。",
+          "调用方持有 TableSelection 稳定键；None/Single/Multiple 分别表示无选择、单选、多选；表头全选仅修改当前行跨度内可选行，保留其他页及被筛选隐藏的键。",
+          "cell 覆盖 text，可组合 Tag、Button；使用分配的内容宽高。行激活与单元格操作分开，业务请求在绘制外消费。",
+          "filters/toolbar/footerStart/footerEnd 的 height 优先，否则用纯 measure 返回高度；两者均省略时自然高度允许一帧收敛。插槽每帧最多一次，不为测量回放，不执行业务。",
+          "应用负责筛选和分页切片，Pagination 仅修改页码和条数；Table 不负责排序、虚拟化或自动取数。",
+          "默认表头使用 TextSize::Small、正文使用 TextSize::Body，默认文字在分配的表头/行内容区垂直居中；自定义 header/cell 自行排布。",
+          "footerStart 放左侧附加信息，footerEnd 放右侧 Pagination；footerStartWidth 可覆盖左侧分配。原 footer 是全宽互斥替代方案，不能混用；左右插槽按各自分配宽度独立测量。"
+        ],
+        "en": [
+          "Table<Entry> borrows typed rows and columns. rowKey returns a nonempty, unique stable view of a stored record key, never a page index or temporary string.",
+          "height=0 fills a bounded parent: Menu.pageScroll=false or Card.bodyScroll=false. Inside bounded Tabs also set Tabs.bodyScroll=false. Only body rows scroll vertically; the header follows horizontal scrolling while filters, toolbar and footer stay fixed.",
+          "Automatic columns with unset width share remaining width by positive weight, respecting minWidth/maxWidth. Keep at least one column with minWidth. Insufficient space adds horizontal scrolling rather than violating minima.",
+          "Fixed-width columns default to centered text and can override align. TableColumnPin::Left/Right pins explicitly sized columns. Pin an action column to the right. Combine ellipsis text with Tooltip and enable it when the content overflows.",
+          "Callers own stable keys in TableSelection. None/Single/Multiple control interaction; header select-all modifies selectable rows in the supplied span only, preserving keys on other pages and hidden by filtering.",
+          "cell overrides text and can compose Tag/Button using allocated content width/height. Row activation and cell actions are separate; consume business requests outside drawing.",
+          "filters/toolbar/footerStart/footerEnd prefer explicit height, otherwise pure measure. With neither, natural height may converge one frame later. Slots run at most once per frame without replay for measurement or business work.",
+          "Applications filter and slice records. Pagination changes page/size only; Table does not own sorting, virtualization or automatic fetching.",
+          "Default header labels use TextSize::Small and default body text uses TextSize::Body, vertically centered in their allocated content areas. Custom header/cell callbacks arrange their own content.",
+          "footerStart presents left-side information and footerEnd right-side Pagination; footerStartWidth optionally controls the left allocation. The original full-width footer is an exclusive alternative. Measure split slots independently at their allocated widths."
+        ]
+      }
+    },
+    {
+      "id": "containers",
+      "title": {
+        "zh": "产品菜单与容器",
+        "en": "Product menu and containers"
+      },
+      "headers": [
+        "products/VioletUI/include/violet_ui/Menu.h",
+        "products/VioletUI/include/violet_ui/Layout.h",
+        "products/VioletUI/include/violet_ui/containers/Card.h",
+        "products/VioletUI/include/violet_ui/containers/Scrollbar.h",
+        "products/VioletUI/include/violet_ui/components/Collapse.h",
+        "products/VioletUI/include/violet_ui/components/CollapseItem.h"
+      ],
+      "notes": {
+        "zh": [
+          "DrawMenu 的 Page 包含 id/title/description/icon，MenuOptions 提供 movable/resizable/minimum/footerText，overlay 回调在页面之后。",
+          "Card 的 sizeLU 传逻辑尺寸，header/body/footer 各最多一次，正文独立滚动。自动页脚高度首次用上一帧结果，可显式给 footerHeight。",
+          "产品 Scrollbar 从通用层组合默认覆盖条：4 LU、hover 显示、不占正文宽度。Collapse 的开关状态由调用方持有。",
+          "MenuOptions.pageScroll 默认 true；固定标签页使用 false，由 Tabs.height=0.f 管理正文滚动。Card 中同样使用 bodyScroll=false，避免嵌套外层滚动。"
+        ],
+        "en": [
+          "DrawMenu Page has id/title/description/icon. MenuOptions exposes movable/resizable/minimum/footerText. The overlay callback runs after page content.",
+          "Pass Card logical sizeLU; header/body/footer execute at most once with independently scrolling body. Automatic footer height uses the prior frame; supply footerHeight for explicit allocation.",
+          "Product Scrollbar composes the shared 4-LU hover overlay without a content gutter. Callers own Collapse state.",
+          "MenuOptions.pageScroll defaults to true. Use false with Tabs.height=0.f for a fixed header and pane-owned scrolling. In Card, use bodyScroll=false to avoid an outer scroll region."
+        ]
+      }
+    },
+    {
+      "id": "feedback",
+      "title": {
+        "zh": "反馈、消息与提示",
+        "en": "Feedback, messages and tooltip"
+      },
+      "headers": [
+        "products/VioletUI/include/violet_ui/widgets/Progress.h",
+        "products/VioletUI/include/violet_ui/widgets/Spinner.h",
+        "products/VioletUI/include/violet_ui/components/Loading.h",
+        "products/VioletUI/include/violet_ui/components/Empty.h",
+        "products/VioletUI/include/violet_ui/components/Alert.h",
+        "products/VioletUI/include/violet_ui/components/Message.h",
+        "products/VioletUI/include/violet_ui/widgets/Tooltip.h"
+      ],
+      "notes": {
+        "zh": [
+          "Tooltip 仅附着前一个条目，显示说明；交互内容用 Popover。Empty 插槽至多一次，MeasureEmpty 不回放插槽。",
+          "Loading 只组合遮罩与内容，不启动任务。Alert 关闭返回 bool 意图，调用方决定隐藏。",
+          "ui.Messages().Info/Success/Warning/Error 在 UI 线程可帧外排队，DrawMenu 自动绘制一次；最多三条，超限移除最旧。",
+          "Message duration 按可见秒数，0 常驻但仍可能被队列上限淘汰；grouping 合并不改变顺序。"
+        ],
+        "en": [
+          "Tooltip attaches to the previous item for explanatory text; use Popover for interactions. Empty slots run at most once; MeasureEmpty does not replay them.",
+          "Loading composes an overlay and content without starting work. Alert returns a close intent; callers decide visibility.",
+          "ui.Messages().Info/Success/Warning/Error may enqueue on the UI thread outside frames. DrawMenu draws once, retaining at most three entries and evicting the oldest.",
+          "Message duration counts visible seconds; 0 persists but remains subject to eviction. Grouping preserves insertion order."
+        ]
+      }
+    },
+    {
+      "id": "overlays",
+      "title": {
+        "zh": "气泡与模态弹窗",
+        "en": "Popovers and modal dialogs"
+      },
+      "headers": [
+        "products/VioletUI/include/violet_ui/components/Popover.h",
+        "products/VioletUI/include/violet_ui/components/Dialog.h",
+        "products/VioletUI/include/violet_ui/components/DialogActions.h",
+        "products/VioletUI/include/violet_ui/components/ConfirmDialog.h"
+      ],
+      "notes": {
+        "zh": [
+          "Popover.reference 返回触发激活，最后一个条目是锚点；content 只在打开时执行。width 包含 padding，内部使用 ContentWidth。",
+          "PopoverOptions.surface=false 去掉产品外观，padding 单独控制；非模态浮层失焦关闭。",
+          "Dialog/ConfirmDialog 只在 DrawMenu 的 overlay 回调提交，打开时菜单内居中，可拖动；应用失焦保留打开状态。",
+          "DialogResult 区分 Confirmed/Cancelled/Dismissed/None，只在发生动作的帧返回；不缓存业务回调。"
+        ],
+        "en": [
+          "Popover.reference returns activation and anchors to the last item. content runs only while open. width includes padding; use ContentWidth inside.",
+          "PopoverOptions.surface=false removes product decoration independently of padding. Nonmodal popovers close on focus loss.",
+          "Submit Dialog/ConfirmDialog in DrawMenu overlays. They open centered within the menu, support dragging and remain open on application focus loss.",
+          "DialogResult distinguishes Confirmed/Cancelled/Dismissed/None and is emitted on the action frame without retaining business callbacks."
+        ]
+      }
+    },
+    {
+      "id": "runtime",
+      "title": {
+        "zh": "中立运行、输入与绘制",
+        "en": "Neutral runtime, input and drawing"
+      },
+      "headers": [
+        "shared/UiCore/include/meldra/core/Types.h",
+        "shared/UiCore/include/meldra/display/Display.h",
+        "shared/UiCore/include/meldra/geometry/Geometry.h",
+        "shared/UiCore/include/meldra/graphics/Canvas.h",
+        "shared/UiCore/include/meldra/graphics/Drawing.h",
+        "shared/UiCore/include/meldra/graphics/RenderFrame.h",
+        "shared/UiCore/include/meldra/input/Input.h",
+        "shared/UiRuntime/include/meldra/runtime/Runtime.h",
+        "shared/UiRuntime/include/meldra/runtime/PlatformServices.h",
+        "shared/UiCore/include/meldra/input/Binding.h"
+      ],
+      "notes": {
+        "zh": [
+          "Runtime 先创建后销毁；Context、输入和帧都在 UI 线程串行使用。FrameScope.End 仅一次，返回拥有数据的 RenderFrame。",
+          "DisplayMetrics 来自当前系统窗口；LU 按 DPI 换算一次。Pointer 为绘制像素，framebufferScale 独立，不用分辨率给样式再乘倍率。",
+          "AddFont 在帧外复制字体数据；AddImage 接收 CPU RGBA8。句柄属于 Runtime；Canvas/Drawing/ItemRef 仅当帧有效，RenderFrame 可保留。",
+          "BeginFrame 前完整转发输入；End 后根据 hostEffects 应用鼠标/IME 和业务输入策略。宿主拥有窗口、设备、提交、同步与 Present。"
+        ],
+        "en": [
+          "Construct Runtime first and destroy it last. Context, input and frames use one serial UI thread. End a FrameScope once to obtain owning RenderFrame data.",
+          "Read DisplayMetrics from the current system window. Convert LU by DPI once. Pointer positions use drawing pixels; framebufferScale is separate from layout scaling.",
+          "AddFont copies font data outside frames; AddImage takes CPU RGBA8. Handles belong to Runtime. Canvas/Drawing/ItemRef are frame-local; RenderFrame may be retained.",
+          "Forward all input before BeginFrame. Apply hostEffects after End for cursor/IME and application input policy. The host owns windows, devices, submission, synchronization and Present."
+        ]
+      }
+    },
+    {
+      "id": "mechanisms",
+      "title": {
+        "zh": "公共布局、容器和滚动机制",
+        "en": "Shared layout, containers and scrolling"
+      },
+      "headers": [
+        "shared/Layout/include/meldra/layout/BoxModel.h",
+        "shared/Layout/include/meldra/layout/Layout.h",
+        "shared/UiRuntime/include/meldra/containers/Container.h",
+        "shared/UiRuntime/include/meldra/containers/ScrollArea.h",
+        "shared/UiRuntime/include/meldra/containers/Scrollbar.h",
+        "shared/UiRuntime/include/meldra/layout/AutoResizer.h",
+        "shared/UiRuntime/include/meldra/layout/DrawLayout.h",
+        "shared/UiRuntime/include/meldra/overlays/DialogContainer.h",
+        "shared/UiRuntime/include/meldra/overlays/FloatingContainer.h",
+        "shared/UiRuntime/include/meldra/overlays/OverlayContainer.h"
+      ],
+      "notes": {
+        "zh": [
+          "Row/Column/Box 的测量是纯计算；Node.measure 可能多次调用，不绘制控件、不修改业务值。DrawLayout 的交互插槽仅执行一次。",
+          "width/height 描述 border-box，margin 外计，gap 只作用于直接可见子项。DrawLayout 回调 Rect 为 LU、sizeScreen 为绘制像素；嵌套已定位子树用 Border 锚点。",
+          "AutoResizer 同步读取当前位置可用 LU 大小，不是 DOM 观察器。WindowContainer 的 movable/resizable 独立；Placement 由调用方跨帧持有。",
+          "ScrollArea 管裁剪和滚动，Scrollbar 管公共覆盖滚动条，产品传配色。无视觉机制不画 Card、标题、遮罩或产品背景。"
+        ],
+        "en": [
+          "Row/Column/Box measure pure geometry. Node.measure may run repeatedly: never draw widgets or change business values. DrawLayout interaction slots execute once.",
+          "width/height describe border-box sizes, with external margin and gap between visible direct children. DrawLayout supplies LU Rect and drawing-pixel sizeScreen; use Border for positioned nested children.",
+          "AutoResizer synchronously reports current available LU space, rather than observing a DOM. WindowContainer movement/resizing are independent; callers persist Placement.",
+          "ScrollArea handles clipping/scrolling; Scrollbar provides shared overlay bars with product colors. Nonvisual mechanisms do not paint Cards, titles, backdrops or product surfaces."
+        ]
+      }
+    }
+  ],
+  "rules": {
+    "zh": [
+      "Runtime、Context、MenuState 和业务值创建一次并跨帧保存。组件只返回意图或修改调用方值，业务命令在绘制外处理。",
+      "真实窗口中先转发输入，再 BeginFrame → DrawMenu → End → 提交 RenderFrame → Present。DrawMenu 自带 StyleScope；独立控件需 StyleScope 和实际容器。",
+      "使用系统当前窗口的 DPI 和客户区，所有组件尺寸传 LU；不要提供额外的应用缩放或把像素直接当 LU。示例 main 中固定显示参数仅用于无窗口验证。",
+      "稳定 ID 与显示文案分开；std::span/string_view 和插槽同步借用，不保存临时地址。Input 缓冲区可写、容量固定并含零结尾。",
+      "SetTheme 使用 GetTheme 副本，需在本实例所有 StyleScope 之外调用。只修改本产品主题，不引入跨产品控件或全局主题。"
+    ],
+    "en": [
+      "Keep Runtime, Context, MenuState and business values alive across frames. Components return intent or modify caller values; handle business commands outside drawing.",
+      "For real windows: forward input, BeginFrame → DrawMenu → End → submit RenderFrame → Present. DrawMenu owns its StyleScope; standalone controls need a StyleScope and actual container.",
+      "Use the current system window DPI and client size. Pass component dimensions in LU, without additional application scaling. Fixed display metrics in example mains are headless fixtures only.",
+      "Separate stable IDs from labels. spans/string_views and slots are synchronously borrowed; never retain temporary addresses. Input buffers are writable, fixed-capacity and zero-terminated.",
+      "Edit a GetTheme copy and call SetTheme outside every active StyleScope for that instance. Configure only this product; do not add cross-product widgets or global themes."
+    ]
+  },
+  "parameters": [
+    {
+      "name": "ui",
+      "zh": "所属产品 Context 的引用，绑定到一个 Runtime；不同产品类型不能互换。",
+      "en": "Reference to this product Context and its Runtime; contexts from different products are not interchangeable."
+    },
+    {
+      "name": "id / instanceId",
+      "zh": "稳定且在作用域内唯一的零结尾 ID；不使用会变动的文案或排序下标。",
+      "en": "Stable zero-terminated identity, unique within its scope; avoid changing labels and reorderable indices."
+    },
+    {
+      "name": "width / sizeLU",
+      "zh": "96 DPI 基准 LU；0、负数继承值和最小宽度语义逐控件读取声明，不能统一假定。",
+      "en": "96-DPI logical units. Read each declaration for zero, negative inheritance sentinels and minimum dimensions."
+    },
+    {
+      "name": "buffer / value / state",
+      "zh": "调用方持有的可写数据；Input 缓冲区需含零结尾，optional<int> 区分 Select 空值。",
+      "en": "Caller-owned mutable data; Input needs zero termination and optional<int> represents an empty Select."
+    },
+    {
+      "name": "options / spans / slots",
+      "zh": "Options 为当前调用配置；跨度、文案视图与插槽只在同步调用中借用。",
+      "en": "Options configure this call; spans, text views and slots are borrowed only synchronously."
+    },
+    {
+      "name": "result",
+      "zh": "按具体函数区分激活、变化、提交和关闭；不是统一事件总线或双向绑定注册。",
+      "en": "Read each function for activation, change, submission or dismissal semantics; there is no global event or binding registry."
+    }
+  ],
+  "recipes": [
+    {
+      "file": "samples/recipes/Menu.h",
+      "title": {
+        "zh": "菜单外壳、卡片和主题",
+        "en": "Menu shell, card and theme"
+      },
+      "notes": {
+        "zh": "组合五个页面，包含固定标签栏、独立滚动正文和填满父区域的 Table，并在独立 overlay 插槽提交弹窗。ConfigureAppearance 需在绘制作用域外调用。",
+        "en": "Compose five pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes."
+      }
+    },
+    {
+      "file": "samples/recipes/Settings.h",
+      "title": {
+        "zh": "表单与可写业务数据",
+        "en": "Form with caller-owned values"
+      },
+      "notes": {
+        "zh": "组合 Form/FormItem、Input、Switch、Slider、InputNumber 与 Select。较高字段使用纯 Measure 插槽；Save 仅设置调用方请求。",
+        "en": "Compose Form/FormItem, Input, Switch, Slider, InputNumber and Select. Pure Measure slots size taller fields; Save only sets a caller-owned request."
+      }
+    },
+    {
+      "file": "samples/recipes/Overlays.h",
+      "title": {
+        "zh": "颜色气泡、确认框与消息",
+        "en": "Color popover, confirmation and message"
+      },
+      "notes": {
+        "zh": "ColorField 展示并编辑当前颜色；确认框在 overlay 提交，业务请求在绘制外消费并清零。",
+        "en": "ColorField displays and edits the current color. Submit confirmation in overlays; consume/reset business requests outside drawing."
+      }
+    },
+    {
+      "file": "samples/recipes/Pagination.h",
+      "title": {
+        "zh": "分页与业务数据切片",
+        "en": "Pagination and application data slicing"
+      },
+      "notes": {
+        "zh": "分页只改变页码与条数；应用消费 refreshRequested，按 GetPaginationInfo 返回的范围自行取数。",
+        "en": "Pagination changes page/size only. The application consumes refreshRequested and fetches/slices records using GetPaginationInfo."
+      }
+    },
+    {
+      "file": "samples/recipes/Tabs.h",
+      "title": {
+        "zh": "固定标签栏与独立滚动正文",
+        "en": "Fixed tab header and scrolling content"
+      },
+      "notes": {
+        "zh": "Tabs.height=0.f 填满无滚动的父区域；Menu.pageScroll=false 或 Card.bodyScroll=false。选中值由调用方持有，缩窄后箭头浏览不会改变当前页。",
+        "en": "Tabs.height=0.f fills a non-scrolling parent: Menu.pageScroll=false or Card.bodyScroll=false. Selection is caller-owned; arrow browsing in narrow space does not change the selected pane."
+      }
+    },
+    {
+      "file": "samples/recipes/Table.h",
+      "title": {
+        "zh": "稳定行键、自定义单元格与表格分页",
+        "en": "Stable row keys, custom cells and table pagination"
+      },
+      "notes": {
+        "zh": "Table.height=0 填满有界且不滚动的父区域，只有正文纵向滚动、表头横向同步；自动列按权重分配剩余宽度并遵守最小/最大值，固定宽度列默认居中，固定列可停靠左右边缘，过窄时横向滚动。调用方筛选、切片并持有单选/多选稳定键，本页全选保留跨页选择。Tag/Button 单元格只记录意图；筛选/工具栏/页脚用明确高度或纯测量避免自然高度的一帧收敛，插槽只执行一次且不执行业务。详见配套表格指南。 搜索框使用 prefixIcon=IconName::Search；footerStart 显示已选数，footerEnd 放 Pagination。默认表头小字号、正文 Body，默认文字垂直居中。",
+        "en": "Table.height=0 fills a bounded non-scrolling parent; only body rows scroll vertically and the header follows horizontal scrolling. Automatic columns share remaining width by weight within min/max bounds. Fixed-width columns default to centered text and may pin to either edge while the center overflows horizontally. Callers filter, slice and own single/multiple stable-key selection; current-page select-all preserves off-page keys. Tag/Button cells record intent only. Explicit slot height or pure measure avoids natural one-frame convergence; slots run once without business work. See the accompanying Table guide. Search uses prefixIcon=IconName::Search; footerStart shows selection statistics and footerEnd contains Pagination. Default header labels are Small, body text is Body, and default text is vertically centered."
+      }
+    }
+  ]
+}

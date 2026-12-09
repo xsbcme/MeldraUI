@@ -1,0 +1,5 @@
+add_library(MeldraUI.UiCore STATIC src/geometry/Geometry.cpp src/input/Input.cpp src/input/Binding.cpp src/graphics/RenderFrame.cpp src/graphics/Canvas.cpp src/graphics/Drawing.cpp)
+target_include_directories(MeldraUI.UiCore PUBLIC include PRIVATE internal)
+target_link_libraries(MeldraUI.UiCore PUBLIC MeldraUI.Layout)
+meldra_target(MeldraUI.UiCore)
+set_target_properties(MeldraUI.UiCore PROPERTIES FOLDER Shared)

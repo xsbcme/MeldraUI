@@ -1,0 +1,20 @@
+# Normalize owned text in Git; Windows launchers use CRLF on checkout.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Preserve binary assets byte for byte.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.otf binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.svg text eol=lf
+
+# Vendored snapshots retain upstream bytes, including original line endings.
+/third_party/** -text

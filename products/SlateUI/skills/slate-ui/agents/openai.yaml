@@ -1,0 +1,4 @@
+interface:
+  display_name: "SlateUI"
+  short_description: "Use SlateUI's actual component subset and public API"
+  default_prompt: "Use $slate-ui to compose a menu with the product's supported components and public API."

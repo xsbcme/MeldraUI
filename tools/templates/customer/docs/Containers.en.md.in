@@ -1,0 +1,44 @@
+# Containers, sizing and scrolling
+
+[中文](Containers.md) | **English**
+
+Public mechanisms live under shared/UiRuntime/include/meldra, target MeldraUI.UiRuntime. Product public targets expose the required dependencies. Containers paint no product surface, title, border or resize decoration.
+
+## Ownership and nesting
+
+Runtime owns sessions/frames. ContainerRuntime borrows Runtime, tracks transient gestures/current geometry and must be destroyed first. The caller retains logical Placement across frames. Noncopyable WindowContainer/ChildContainer RAII scopes exit before frame End. See [UiRuntime](../shared/UiRuntime/README.en.md) for an executable fragment.
+
+Give each root a stable unique ID and independent Placement; submit an ID once per frame. Nest ChildContainer for ordinary local content rather than independent floating windows. Compose pure boxes using [Layout](../shared/Layout/README.en.md); clipping and scrolling require explicit containers.
+
+## Movement and resizing
+
+WindowSpec preferred/minimum/maximum use 96-DPI LU. movable/resizable are independent. Initial use centers preferred size; subsequent frames preserve actual placement. Placement.Reset requests initialization again. No title bar is required: background or ordinary text can initiate whole-root movement while controls retain input priority.
+
+| movable | resizable | Behavior |
+|---|---|---|
+| false | false | Fixed placement |
+| true | false | Whole-root movement |
+| false | true | Resize only; top/left edges can also move the origin |
+| true | true | Move and resize |
+
+Focus loss, omission, display changes, disabling or external placement resets cancel the corresponding gesture. Host bounds constrain very small available areas. Enlarging the host does not silently restore an old preferred size. Snapshots/transforms describe the current frame without retaining temporary layout-node pointers.
+
+## Size and coordinates
+
+AutoResizer synchronously supplies nonnegative available LU dimensions at the call location, once per invocation. It creates no window/item/observer/footprint and does not measure content subsequently drawn. Use one system-DPI conversion without resolution-based magnification; framebufferScale independently maps physical output.
+
+DrawLayout Rect uses LU; callback size uses drawing pixels. Positioned recursive subtrees use the Border anchor. Pure Measure neither draws nor mutates business state; actual content slots execute once. See [box model](Box-Model.en.md).
+
+## Scrolling and notifications
+
+ScrollArea supplies nonvisual clipping and a single scroll state. Scrollbar adds geometry, interaction and drawing: vertical by default, 4 LU thickness, 2 LU inset, 24 LU minimum thumb, overlaid without a gutter. Bars show only on actual overflow and region/descendant hover, remaining visible while dragging. Products may supply colors; any content clearance is explicit outer-layout policy.
+
+ScrollMetrics viewport/content/offset/maximum use LU; scrollbar rectangles use drawing pixels. First/new overflow hit geometry may converge the next frame without replaying content. ScrollTo applies on next entry; PaintOverlay borrows a locally clipped noninteractive layer.
+
+Container events synchronously notify from target to parent in the current frame; callbacks are not retained. Events views may be invalidated by append, so copy to retain. Stopping notification cannot undo an accepted edit or movement and is not DOM raw-event capture.
+
+## Floating layers
+
+FloatingContainer manages nonmodal attached layers that close on focus loss. DialogContainer manages modal bounds, placement and lifetime; focus loss cancels dragging while retaining open state. OverlayContainer supplies a local overlay without owning messages or product colors. Products compose surfaces/content themselves.
+
+Input modality belongs to Runtime. Menu-shaped bounds/backdrops do not establish independent modal contexts for multiple menus. Consult the selected product API for supported overlay components.

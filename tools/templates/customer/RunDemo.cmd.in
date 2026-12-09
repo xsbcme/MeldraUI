@@ -1,0 +1,24 @@
+@echo off
+setlocal
+set "backend=%~1"
+if not defined backend set "backend=Dx11"
+set "config=%~2"
+if not defined config set "config=Release"
+if not "%~3"=="" goto usage
+if /I not "%config%"=="Release" if /I not "%config%"=="Debug" goto usage
+set "supported=0"
+@BACKEND_CHECKS@
+if "%supported%"=="0" goto usage
+set "program=%~dp0build\customer-demo\bin\%config%\@PRODUCT@.Demo.%backend%.exe"
+if not exist "%program%" (
+    echo Build the examples first: Build.cmd %config% Demo
+    exit /b 2
+)
+pushd "%~dp0build\customer-demo\bin\%config%" || exit /b 1
+"%program%"
+set "result=%errorlevel%"
+popd
+exit /b %result%
+:usage
+echo Usage: RunDemo.cmd [@BACKENDS@] [Release^|Debug]
+exit /b 2
