@@ -16,14 +16,14 @@ Artifacts 保留 14 天。正式分发使用版本附件。新增工作流不会
 
 ## 标签对应工作区版本
 
-根 `CMakeLists.txt` 当前为 MeldraUI `0.5.0`，产品清单分别为 VioletUI `0.13.0` 和 SlateUI `0.3.0`。工作区标签为 `v0.5.0`，不能用产品版本替代。源码合并并验证后，在仓库根运行：
+根 `CMakeLists.txt` 当前为 MeldraUI `0.5.1`，产品清单分别为 VioletUI `0.13.1` 和 SlateUI `0.3.1`。工作区标签为 `v0.5.1`，不能用产品版本替代。源码合并并验证后，在仓库根运行：
 
 ```powershell
-git tag v0.5.0
-git push origin v0.5.0
+git tag v0.5.1
+git push origin v0.5.1
 ```
 
-也接受 `v0.5.0-rc.1`。构建前检查标签与 CMake 版本，不一致则拒绝。无后缀标签发布正式 Release 并设置为 Latest，`0.x` 也遵循此规则；只有 `-rc.1` 等带后缀标签标记为 prerelease，不设为 Latest。Git tag 只标记提交，Release 则由流水线在验证通过后创建；失败或仍在构建时可能只有 tag。旧版 `v0.4.3` 按旧规则发布为预发布，历史 tag 保持原样。
+也接受 `v0.5.1-rc.1`。构建前检查标签与 CMake 版本，不一致则拒绝。无后缀标签发布正式 Release 并设置为 Latest，`0.x` 也遵循此规则；只有 `-rc.1` 等带后缀标签标记为 prerelease，不设为 Latest。Git tag 只标记提交，Release 则由流水线在验证通过后创建；失败或仍在构建时可能只有 tag。旧版 `v0.4.3` 按旧规则发布为预发布，历史 tag 保持原样。
 
 上传先进入草稿，全部附件上传成功后公开；已发布的同名版本和已有同名附件不覆盖。失败后查看草稿及日志，处理本次失败附件，再重跑失败任务；已发布的修复使用新版本和新标签。
 
@@ -32,7 +32,7 @@ git push origin v0.5.0
 运行器为 Windows 2022 / Visual Studio 2022 / x64。二进制包使用 C++20 公共接口，包含 Debug `/MDd` 与 Release `/MD` 静态库。
 
 - VioletUI 静态 SDK：VioletUI、共享运行时、当前引擎、DX11 提交器及执行接入；不包含其他 renderer 的二进制或 SlateUI 二进制。
-- `MeldraUI-0.5.0-demos-windows-x64.zip`：六个独立 Release 演示 EXE（VioletUI DX9/DX11/DX12/Vulkan、Canvas DX11、SlateUI DX11），附字体、原始许可证、双语说明及两个启动脚本。完整解压后双击 `Start.cmd`；无硬件设备可试 `Start-WARP.cmd`。使用单独 `/MT` 构建，不需开发工具或额外 VC++ 运行库；Windows 图形 API 和 Vulkan 驱动仍需系统提供。不把独立演示宿主加入 SDK 依赖。
+- `MeldraUI-0.5.1-demos-windows-x64.zip`：六个独立 Release 演示 EXE（VioletUI DX9/DX11/DX12/Vulkan、Canvas DX11、SlateUI DX11），附字体、原始许可证、双语说明及两个启动脚本。完整解压后双击 `Start.cmd`；无硬件设备可试 `Start-WARP.cmd`。使用单独 `/MT` 构建，不需开发工具或额外 VC++ 运行库；Windows 图形 API 和 Vulkan 驱动仍需系统提供。不把独立演示宿主加入 SDK 依赖。
 - VioletUI 与 SlateUI 各自的源码 ZIP：包含所属产品、依赖与可选接入，不含另一产品实现或演示宿主。SlateUI 仍是部分独立组件的架构验证。
 - `release-info.json`：源码提交、工作区/产品版本、标签、平台、工具链、配置及本地未提交标记。云端拒绝有改动的检出目录。
 - `SHA256SUMS.txt`：全部 ZIP 和元数据的 SHA-256 摘要。演示 ZIP 内还有覆盖全部文件的独立摘要及各 EXE 的 DLL 导入清单。项目 MIT 与第三方原始声明分别保留。

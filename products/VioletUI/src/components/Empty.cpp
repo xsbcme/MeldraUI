@@ -1,5 +1,6 @@
 #include "detail/GroupScope.h"
 #include "detail/IdScope.h"
+#include "detail/ItemGapScope.h"
 #include "state/ContextState.h"
 #include "style/Style.h"
 #include "widgets/detail/IconDrawing.h"
@@ -11,25 +12,6 @@
 #include <violet_ui/components/Empty.h>
 namespace violet_ui
 {
-namespace
-{
-class SectionSpacing
-{
-  public:
-    explicit SectionSpacing(float gapPx)
-    {
-        auto spacing = meldra::ui::appearance::Current().ItemSpacing;
-        spacing.y = gapPx;
-        meldra::ui::appearance::Push(meldra::ui::ItemSpacing, spacing);
-    }
-    ~SectionSpacing()
-    {
-        meldra::ui::appearance::Pop();
-    }
-    SectionSpacing(const SectionSpacing &) = delete;
-    SectionSpacing &operator=(const SectionSpacing &) = delete;
-};
-} // namespace
 ControlSize MeasureEmpty(Context &ui, float width, const EmptyOptions &options)
 {
     if (!std::isfinite(width) || width < 0 || width > 100000 || !std::isfinite(options.width) ||
@@ -59,13 +41,17 @@ void Empty(Context &ui, const char *id, const EmptyOptions &options, const Empty
     detail::IdScope identity(ui, id);
     const auto &m = style::Get(ui).metrics;
     detail::GroupScope group;
-    SectionSpacing spacing(ui.Scale().Px(m.feedbackGap));
+    const auto itemGap = meldra::ui::appearance::Current().ItemSpacing.y;
+    detail::ItemGapScope spacing(ui.Scale().Px(m.feedbackGap));
+    const auto drawSection = [&](const char *name, const std::function<void(float)> &slot) {
+        detail::IdScope sectionId(ui, name);
+        detail::GroupScope section;
+        detail::ItemGapScope inner(itemGap);
+        slot(width);
+    };
     if (slots.illustration)
     {
-        {
-            detail::IdScope illustration(ui, "illustration");
-            slots.illustration(width);
-        }
+        drawSection("illustration", slots.illustration);
         if (!options.description.empty())
             Text(ui, options.description,
                  {.tone = TextTone::Muted,
@@ -114,9 +100,6 @@ void Empty(Context &ui, const char *id, const EmptyOptions &options, const Empty
         });
     }
     if (slots.actions)
-    {
-        detail::IdScope actions(ui, "actions");
-        slots.actions(width);
-    }
+        drawSection("actions", slots.actions);
 }
 } // namespace violet_ui

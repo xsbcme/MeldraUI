@@ -1,4 +1,5 @@
 #include <imgui.h>
+#include <meldra/detail/Ui.h>
 #include <meldra/geometry/Geometry.h>
 #include <meldra/layout/DrawLayout.h>
 #include <stdexcept>
@@ -31,7 +32,9 @@ void DrawLayout(const display::ScaleContext &scale, Node &root, const DrawChild 
             const auto &rect = root.children[i].box.border;
             const auto position = transform.ToScreen(geometry::Point{rect.x - bounds.x, rect.y - bounds.y});
             ImGui::SetCursorScreenPos({position.x, position.y});
-            drawChild(i, rect, scale.Px(rect.width, rect.height));
+            const auto extent = scale.Px(rect.width, rect.height);
+            ui::flow::AllocationScope allocation(extent);
+            drawChild(i, rect, extent);
         }
     }
     ImGui::Dummy(scale.Px(bounds.width, bounds.height));

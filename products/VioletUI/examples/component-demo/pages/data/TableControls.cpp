@@ -75,12 +75,14 @@ void DrawTableControls(Context &ui, TableControlsState &state)
                   }};
 
     TableSlots slots;
+    const InputOptions filterOptions{.placeholder = "筛选编号、名称或团队；跨页选择保留", .clearable = true};
     slots.filters.content = [&](float width) {
-        if (Input(ui, "filter", state.filter, width,
-                  {.placeholder = "筛选编号、名称或团队；跨页选择保留", .clearable = true}).changed)
+        if (Input(ui, "filter", state.filter, width, filterOptions).changed)
             state.pagination.currentPage = 1;
     };
-    slots.filters.measure = [&](float width) { return MeasureInput(ui, width).preferred.height; };
+    slots.filters.measure = [&](float width) {
+        return MeasureInput(ui, width, filterOptions).preferred.height;
+    };
     slots.toolbar.content = [&](float width) {
         if (Segmented(ui, "selection-mode", selectionModes, state.selectionMode, width) &&
             state.selectionMode == 1 && state.selection.keys.size() > 1)

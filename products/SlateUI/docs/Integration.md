@@ -2,7 +2,7 @@
 
 **中文** | [English](Integration.en.md)
 
-SlateUI 0.3.0 是独立浅色产品的小型架构验证，当前只提供 Button、Input、Select、Card 和菜单，不代表完整第二组件库。不链接 VioletUI，也不从其源码继承组件。
+SlateUI 0.3.1 是独立浅色产品的小型架构验证，当前只提供 Button、Input、Select、Card 和菜单，不代表完整第二组件库。不链接 VioletUI，也不从其源码继承组件。
 
 C++20/CMake 3.24，链接 SlateUI::SlateUI 即可。产品公开头不传播 ImGui，Context 显式借用 meldra::Runtime；Runtime 拥有 UI 会话、输入、字体、图片和帧，客户拥有窗口、设备、提交和 Present。
 

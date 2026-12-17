@@ -2,8 +2,8 @@
 #include <cmath>
 #include <cstring>
 #include <imgui_internal.h>
-#include <meldra/engine/NativeAccess.h>
 #include <iostream>
+#include <meldra/engine/NativeAccess.h>
 #include <memory>
 #include <stdexcept>
 #include <violet_ui/Menu.h>
@@ -43,12 +43,14 @@ void MenuShell(violet_ui::Context &ui)
     MenuState state;
     std::string_view footer = "v0.12.0\nBuild 123";
     int calls = 0;
+    std::size_t pageCount = pages.size();
     for (float dpi : {96.f, 144.f, 192.f, 96.f})
     {
         state.placement.Reset();
         const auto draw = [&] {
             ImGui::NewFrame();
-            DrawMenu(ui, "shell-test", pages, state, {dpi, {2400, 1800}, {2400, 1800}},
+            DrawMenu(ui, "shell-test", std::span(pages).first(pageCount), state,
+                     {dpi, {2400, 1800}, {2400, 1800}},
                      [&](Context &context, int) {
                          ++calls;
                          Text(context, "Menu body");
@@ -68,6 +70,12 @@ void MenuShell(violet_ui::Context &ui)
                 "Version footer stays attached to the menu bottom");
         Require(navigation->Pos.y + navigation->Size.y <= position.y && navigation->ScrollMax.y > 0,
                 "Overflowing navigation reserves the fixed footer area");
+        Require(
+            Near(navigation->WorkRect.Min.x + navigation->WorkRect.GetWidth() / 2, position.x + extent.x / 2),
+            "Navigation content stays on the full sidebar centerline outside its scrollbar rail");
+        Require(
+            Near(navigation->WorkRect.Min.x - position.x, position.x + extent.x - navigation->WorkRect.Max.x),
+            "Navigation has balanced left and right gutters while preserving its safe rail");
         const float navHeight = navigation->Size.y;
         ImGui::SetScrollY(navigation, navigation->ScrollMax.y);
         draw();
@@ -80,8 +88,17 @@ void MenuShell(violet_ui::Context &ui)
         Require(Near(Window("/area_")->Size.y, navHeight + extent.y),
                 "An omitted footer returns its full allocation to navigation");
         footer = "v0.12.0\nBuild 123";
+        pageCount = 3;
+        for (int i = 0; i < 3; ++i)
+            draw();
+        navigation = Window("/area_");
+        Require(Near(navigation->ScrollMax.y, 0) &&
+                    Near(navigation->WorkRect.Min.x + navigation->WorkRect.GetWidth() / 2,
+                         position.x + extent.x / 2),
+                "Non-overflowing navigation keeps the same sidebar centerline as overflowing navigation");
+        pageCount = pages.size();
     }
-    Require(calls == 20, "Menu composition submits its page once per frame");
+    Require(calls == 32, "Menu composition submits its page once per frame");
 }
 } // namespace
 int main()

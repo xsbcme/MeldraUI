@@ -75,6 +75,7 @@ Snapshots hold current-frame geometry. Events notify synchronously from target t
 ## Size detection and scrolling
 
 AutoResizer synchronously reports available LU at its call location without a window, ID, observer or footprint. It is not an asynchronous ResizeObserver and does not measure the content subsequently drawn by its callback. Each invocation calls the callback once.
+Inside a `DrawLayout` child callback, available size and new lines follow the child border box. Nested layouts apply their own padding once. This local flow does not clip oversized controls.
 
 Scrollbar defaults to vertical, 4 LU thickness, 2 LU inset and a 24 LU minimum thumb. Bars use a separate reserved rail outside the safe content viewport. They paint only for actual overflow on region/descendant hover and stay visible while dragging. Products supply raw RGBA colors; shared drawing applies Alpha once. ScrollbarOptions controls axes, visibility and dimensions. Width 0 fills available width; height must be positive. Each enabled axis reserves thickness + 2 * inset LU (8 LU by default). Available content size and Metrics.viewport exclude the rails from the first frame and remain stable across overflow/visibility changes. No caller padding is needed.
 

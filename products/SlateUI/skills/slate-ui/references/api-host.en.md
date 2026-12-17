@@ -1,4 +1,4 @@
-# SlateUI 0.3.0 · Optional host integration
+# SlateUI 0.3.1 · Optional host integration
 
 [中文](api-host.md) | **English**
 

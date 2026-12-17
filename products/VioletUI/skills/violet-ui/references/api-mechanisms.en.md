@@ -1,4 +1,4 @@
-# VioletUI 0.13.0 · Shared layout, containers and scrolling
+# VioletUI 0.13.1 · Shared layout, containers and scrolling
 
 [中文](api-mechanisms.md) | **English**
 
@@ -494,6 +494,7 @@ enum class LayoutAnchor
     Border  // Nested child: parent callback has already positioned its border box.
 };
 // Positions each callback at its child's border box and supplies the border extent in pixels.
+// Available space and line starts are local to that allocation until the callback returns.
 // Pure box geometry creates no window, clip or input item. Contents submit real controls once.
 // Use Border when recursively drawing an already positioned child; margins are then counted once.
 // Reserves only the selected root box after drawing; callbacks may throw without leaking a scope.

@@ -1,4 +1,4 @@
-# SlateUI 0.3.0
+# SlateUI 0.3.1
 
 [中文](README.md) | **English**
 

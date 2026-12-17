@@ -4,8 +4,8 @@
 #include <cmath>
 #include <cstring>
 #include <imgui_internal.h>
-#include <meldra/engine/NativeAccess.h>
 #include <iostream>
+#include <meldra/engine/NativeAccess.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -81,6 +81,16 @@ void CheckGrid(Context &ui, const std::vector<ImGuiWindow *> &cards, const std::
 }
 void CheckCards(Context &ui, int page, size_t expected)
 {
+    if (page == static_cast<int>(DemoPage::Table))
+        for (const auto *window : ImGui::GetCurrentContext()->Windows)
+            if (window->Active && std::strstr(window->Name, "/toolbar_"))
+                Require(
+                    std::abs(window->Size.y - (window->DC.CursorMaxPos.y - window->DC.CursorStartPos.y)) <=
+                        1.1f,
+                    "Table demo toolbar measurement matches actual content: DPI " +
+                        std::to_string(ui.Scale().Factor()) + ", width " + std::to_string(window->Size.x) +
+                        ", allocation " + std::to_string(window->Size.y) + ", content " +
+                        std::to_string(window->DC.CursorMaxPos.y - window->DC.CursorStartPos.y));
     auto cards = PageCards();
     const std::string label =
         "Page " + std::to_string(page) + ", DPI " + std::to_string(ui.Scale().Factor() * 96) + ": ";

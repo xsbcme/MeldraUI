@@ -1,4 +1,4 @@
-# SlateUI 0.3.0 · 可选宿主接入
+# SlateUI 0.3.1 · 可选宿主接入
 
 **中文** | [English](api-host.en.md)
 

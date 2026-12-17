@@ -1,8 +1,8 @@
-# VioletUI 0.13.0 · Public API index
+# VioletUI 0.13.1 · Public API index
 
 [中文](api-index.md) | **English**
 
-VioletUI 0.13.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components.
+VioletUI 0.13.1 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components.
 
 Open only the relevant group. Exact overloads and options follow the source headers; do not infer another product's API.
 

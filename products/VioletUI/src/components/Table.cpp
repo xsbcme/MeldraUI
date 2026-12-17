@@ -29,20 +29,19 @@ namespace flow = meldra::ui::flow;
 namespace grid = meldra::ui::grid;
 namespace l = meldra::layout;
 
-class MetricsScope
+class WindowPaddingScope
 {
   public:
-    MetricsScope()
+    WindowPaddingScope()
     {
         meldra::ui::appearance::Push(meldra::ui::Metric::WindowPadding, meldra::Vec2{});
-        meldra::ui::appearance::Push(meldra::ui::Metric::ItemSpacing, meldra::Vec2{});
     }
-    ~MetricsScope()
+    ~WindowPaddingScope()
     {
-        meldra::ui::appearance::Pop(2);
+        meldra::ui::appearance::Pop();
     }
-    MetricsScope(const MetricsScope &) = delete;
-    MetricsScope &operator=(const MetricsScope &) = delete;
+    WindowPaddingScope(const WindowPaddingScope &) = delete;
+    WindowPaddingScope &operator=(const WindowPaddingScope &) = delete;
 };
 using GridScope = grid::Scope;
 float Extent(float specified, float available, float minimum, std::optional<float> maximum)
@@ -117,8 +116,8 @@ void Cell(Context &ui, float width, float height, const std::function<void(float
     const float contentWidth = std::max(0.f, width - 2 * inset);
     const float contentHeight = std::max(0.f, height - 2 * m.tablePaddingY);
     flow::Cursor({origin.x + ui.Scale().Px(inset), origin.y + ui.Scale().Px(m.tablePaddingY)});
-    // The native grid supplies column clipping and Available(). The explicit allocation given
-    // to custom cells excludes both insets, so controls can use it without measuring/replay.
+    // Auto-sized controls must see the same content box as the explicit callback arguments.
+    flow::AllocationScope allocation(ui.Scale().Px(contentWidth, contentHeight));
     content(contentWidth, contentHeight);
 }
 float VerticalOffset(float height, float contentHeight, TableVerticalAlign align)
@@ -186,6 +185,7 @@ struct Columns
     std::vector<float> widths, native;
     std::vector<std::size_t> visible, leftPinned, rightPinned;
     float selection = 0, total = 0, leftPinnedWidth = 0, rightPinnedWidth = 0;
+    bool pinsEnabled = false;
 };
 Columns Allocate(Context &ui, std::span<const TableColumnView> columns, float width,
                  TableSelectionMode selection)
@@ -212,6 +212,15 @@ Columns Allocate(Context &ui, std::span<const TableColumnView> columns, float wi
                 result.rightPinnedWidth += result.widths[i];
             }
         }
+    // A pin that covers the entire center makes the covered columns impossible to reach.
+    // Fall back to the original scrollable order until the viewport can fit both edges.
+    result.pinsEnabled = result.selection + result.leftPinnedWidth + result.rightPinnedWidth < width;
+    if (!result.pinsEnabled)
+    {
+        result.leftPinned.clear();
+        result.rightPinned.clear();
+        result.leftPinnedWidth = result.rightPinnedWidth = 0;
+    }
     result.total = result.selection + std::accumulate(result.widths.begin(), result.widths.end(), 0.f);
     return result;
 }
@@ -291,7 +300,7 @@ void Rows(Context &ui, std::span<const TableColumnView> columns, const Columns &
             if (!grid::Column(index++))
                 continue;
             const auto &column = columns[i];
-            if (column.pin != TableColumnPin::None)
+            if (allocated.pinsEnabled && column.pin != TableColumnPin::None)
                 continue;
             IdScope columnId(ui, column.id);
             Cell(ui, allocated.widths[i], height, [&](float width, float contentHeight) {
@@ -356,7 +365,7 @@ void Header(Context &ui, std::span<const TableColumnView> columns, const Columns
         if (!grid::Column(index++))
             continue;
         const auto &column = columns[i];
-        if (column.pin != TableColumnPin::None)
+        if (allocated.pinsEnabled && column.pin != TableColumnPin::None)
             continue;
         IdScope columnId(ui, column.id);
         Cell(ui, allocated.widths[i], height,
@@ -403,13 +412,15 @@ void PinnedHeader(Context &ui, std::span<const TableColumnView> columns, const C
 void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Columns &allocated,
                 std::span<const std::size_t> pinned, std::span<const std::string> keys,
                 TableSelection &selection, const TableOptions &options, float x, float y, float width,
-                float height, float rowHeight, float verticalOffset, const char *id)
+                float height, float rowHeight, float contentY, const char *id)
 {
     if (pinned.empty() || keys.empty())
         return;
     const auto &s = ui.Scale();
     const auto &theme = style::Get(ui);
-    flow::Cursor({x, y - s.Px(verticalOffset)});
+    // Keep the clip stationary. Only the grid inside follows the body's scrolled origin.
+    flow::Cursor({x, y});
+    flow::NextScroll({0, 0});
     meldra::containers::ChildContainer area(UiAccess::Containers(ui), id, {width, height}, s,
                                             {false, false, false, false});
     if (!area)
@@ -418,6 +429,7 @@ void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Col
     native.reserve(pinned.size());
     for (auto i : pinned)
         native.push_back(s.Px(allocated.widths[i]));
+    flow::Cursor({flow::Cursor().x, contentY});
     GridScope table(id, s.Px(width), native);
     if (!table)
         return;
@@ -517,6 +529,10 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
         throw std::invalid_argument("Table full-width footer cannot be combined with split footer slots");
     if (options.footerStartWidth)
         ValidateTableDimension(*options.footerStartWidth);
+    const float startWidth =
+        slots.footerStart.content ? std::min(options.footerStartWidth.value_or(160.f), contentWidth) : 0.f;
+    const std::array<float, 5> slotWidths{contentWidth, contentWidth, contentWidth, startWidth,
+                                          contentWidth - startWidth};
     const std::array<const TableSlot *, 5> slotList{&slots.filters, &slots.toolbar, &slots.footer,
                                                     &slots.footerStart, &slots.footerEnd};
     std::array<float, 5> slotHeights{};
@@ -525,10 +541,10 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
         const auto &slot = *slotList[i];
         if (slot.height)
             ValidateTableDimension(*slot.height);
-        if (slot.content)
+        if (slot.content && slotWidths[i] > 0)
         {
             slotHeights[i] = slot.height    ? *slot.height
-                             : slot.measure ? slot.measure(contentWidth)
+                             : slot.measure ? slot.measure(slotWidths[i])
                                             : std::max(state.heights[i], t.metrics.control);
             ValidateTableDimension(slotHeights[i]);
         }
@@ -541,7 +557,8 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
     }
     const auto previousSelection = selection.keys;
     DisabledScope disabled(options.disabled);
-    MetricsScope metrics;
+    // Layout owns the outer insets. Keep the caller's item spacing for every nested slot.
+    WindowPaddingScope windowPadding;
     flow::NextScroll({0, 0});
     meldra::containers::ChildContainer shell(UiAccess::Containers(ui), "table", {width, height}, s,
                                              {false, false, false, false});
@@ -569,8 +586,6 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
     {
         footerNode.kind = l::Kind::Row;
         footerNode.children.resize(2);
-        const float footerWidth = std::max(0.f, width - 2 * padding);
-        const float startWidth = std::min(options.footerStartWidth.value_or(160.f), footerWidth);
         footerNode.children[0].visible = static_cast<bool>(slots.footerStart.content);
         footerNode.children[0].spec.width = l::Dimension::Fixed(startWidth);
         footerNode.children[0].spec.height = l::Dimension::Fill(1, 0);
@@ -623,27 +638,29 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
                         });
                     }
                     else if (!allocated.native.empty())
+                    {
+                        const auto content = flow::Cursor();
+                        const auto viewport = flow::SurfaceOrigin();
                         Rows(ui, columns, allocated, keys, eligibility, selection, options, result,
                              rowHeight);
+                        if (allocated.leftPinned.empty() && allocated.rightPinned.empty())
+                            return;
+                        // Pins share the body's wheel routing and clip, but not its measured extent.
+                        flow::OverlayExtentScope overlay;
+                        const float leftX = std::max(viewport.x, content.x + s.Px(allocated.selection));
+                        const float rightX = viewport.x + s.Px(viewportWidth - allocated.rightPinnedWidth);
+                        if (!allocated.leftPinned.empty())
+                            PinnedRows(ui, columns, allocated, allocated.leftPinned, keys, selection, options,
+                                       leftX, viewport.y, allocated.leftPinnedWidth, viewportHeight,
+                                       rowHeight, content.y, "left-pinned-rows");
+                        if (!allocated.rightPinned.empty())
+                            PinnedRows(ui, columns, allocated, allocated.rightPinned, keys, selection,
+                                       options, rightX, viewport.y, allocated.rightPinnedWidth,
+                                       viewportHeight, rowHeight, content.y, "right-pinned-rows");
+                    }
                 },
                 {.horizontal = true})
                 .metrics;
-        if (!options.loading && !keys.empty())
-        {
-            const float leftX = origin.x + s.Px(body.x + allocated.selection);
-            const float rightX =
-                origin.x + s.Px(body.x + result.scroll.viewport.width - allocated.rightPinnedWidth);
-            const float bodyY = origin.y + s.Px(body.y);
-            const float bodyHeight = result.scroll.viewport.height;
-            if (!allocated.leftPinned.empty())
-                PinnedRows(ui, columns, allocated, allocated.leftPinned, keys, selection, options, leftX,
-                           bodyY, std::max(0.f, result.scroll.viewport.width - allocated.rightPinnedWidth),
-                           bodyHeight, rowHeight, result.scroll.offset.y, "left-pinned-rows");
-            if (!allocated.rightPinned.empty())
-                PinnedRows(ui, columns, allocated, allocated.rightPinned, keys, selection, options, rightX,
-                           bodyY, std::min(allocated.rightPinnedWidth, result.scroll.viewport.width),
-                           bodyHeight, rowHeight, result.scroll.offset.y, "right-pinned-rows");
-        }
     }
     auto header = gridNode.children[0].box.border;
     if (VisibleSize(ui, body))
@@ -664,7 +681,7 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
         }
         const float headerX = origin.x + s.Px(header.x);
         const float headerY = origin.y + s.Px(header.y);
-        const float leftX = headerX + s.Px(allocated.selection);
+        const float leftX = headerX + s.Px(std::max(0.f, allocated.selection - result.scroll.offset.x));
         const float rightX = headerX + s.Px(header.width - allocated.rightPinnedWidth);
         if (!allocated.leftPinned.empty())
             PinnedHeader(ui, columns, allocated, allocated.leftPinned, leftX, headerY, header.height,

@@ -1,4 +1,4 @@
-# VioletUI 0.13.0 · 数据展示与表格
+# VioletUI 0.13.1 · 数据展示与表格
 
 **中文** | [English](api-data.en.md)
 
@@ -66,6 +66,8 @@ struct TableSelection
 // Slots receive allocated LU width and run synchronously at most once per frame.
 // height wins over measure. Without either, natural height settles from the previous frame;
 // supply a pure measure for immediate wrapping/size changes. Never draw controls in measure.
+// Table deducts outer padding once. Each slot measures and draws at its own content width
+// (including split footers); the slot arranges its controls with caller spacing or explicit layout.
 struct TableSlot
 {
     std::function<void(float width)> content;
@@ -75,7 +77,7 @@ struct TableSlot
 struct TableSlots
 {
     TableSlot filters, toolbar, footer; // footer is full-width and mutually exclusive with split slots.
-    // Optional overrides for the built-in Empty and Loading states. The body allocation is in pixels.
+    // Optional overrides for the built-in Empty and Loading states. The body viewport is in LU.
     // Measurements are pure, return LU, and let the table vertically center custom content.
     std::function<void(meldra::geometry::Size)> empty, loading;
     std::function<float(float width)> emptyMeasure, loadingMeasure;
@@ -101,7 +103,8 @@ template <class Entry> struct TableColumn
     std::optional<TextAlign> align; // Defaults to Center for fixed widths and Left for automatic widths.
     TextTone tone = TextTone::Normal;
     std::function<std::string(const Entry &)> text;
-    // cell overrides text; compose public controls here. Contents must fit the allocated cell.
+    // cell/header replace the default label, not the surrounding cell. Both receive content LU
+    // after padding and inherit caller item spacing. Arrange controls within that allocation.
     std::function<void(const Entry &, const TableCellContext &)> cell;
     std::function<void(float width, float height)> header;
     // Applies to text, custom cells and headings. Custom content runs once; without a pure

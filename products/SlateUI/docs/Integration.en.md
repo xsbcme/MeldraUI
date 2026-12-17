@@ -2,7 +2,7 @@
 
 [中文](Integration.md) | **English**
 
-SlateUI 0.3.0 is a small independent light-style product containing Button, Input, Select, Card and Menu. It is not a complete second library and does not link or inherit VioletUI implementation.
+SlateUI 0.3.1 is a small independent light-style product containing Button, Input, Select, Card and Menu. It is not a complete second library and does not link or inherit VioletUI implementation.
 
 Use C++20/CMake 3.24+ and link SlateUI::SlateUI. Its public headers do not expose ImGui. Context explicitly borrows meldra::Runtime, which owns the UI session, input, fonts, images and frames; the host owns windows, GPU objects, submission and Present.
 

@@ -16,6 +16,7 @@
 #include <violet_ui/components/Table.h>
 #include <violet_ui/widgets/Button.h>
 #include <violet_ui/widgets/Checkbox.h>
+#include <violet_ui/widgets/Segmented.h>
 
 namespace
 {
@@ -545,6 +546,87 @@ void PinnedColumnsStayInPlace()
             "Left and right pinned cells and headings stay stationary during horizontal scrolling");
     Require(f.Cell("alpha", 1).bounds.Min.x < centerCellX,
             "Unpinned center columns follow the horizontal scroll offset");
+    f.width = 190.f;
+    ImGui::SetScrollX(f.Body(), 0);
+    f.Settle();
+    Require(f.Cell("alpha", 0).bounds.Max.x <= f.Cell("alpha", 1).bounds.Min.x + 1 &&
+                f.Heading(0).bounds.Max.x <= f.Heading(1).bounds.Min.x + 1,
+            "On a narrow screen, the first two columns start in document order");
+    ImGui::SetScrollX(f.Body(), 40.f);
+    f.Settle();
+    Require(Near(f.Cell("alpha", 0).bounds.Max.x, f.Cell("alpha", 1).bounds.Min.x) &&
+                Near(f.Heading(0).bounds.Max.x, f.Heading(1).bounds.Min.x),
+            "Pins release together when there is no room for a scrollable center");
+    ImGui::SetScrollX(f.Body(), f.Body()->ScrollMax.x);
+    f.Settle();
+    Require(f.Cell("alpha", 1).bounds.Max.x <= f.Cell("alpha", 2).bounds.Min.x + 1 &&
+                f.Heading(1).bounds.Max.x <= f.Heading(2).bounds.Min.x + 1,
+            "The last two columns stay reachable without overlap when pins cannot fit");
+    f.width = 320.f;
+    f.Settle();
+    Require(Near(f.Cell("alpha", 0).bounds.Min.x, leftCellX) &&
+                Near(f.Cell("alpha", 2).bounds.Min.x, rightCellX),
+            "Restoring width restores both pins without caller state changes");
+}
+
+void PinnedBodyViewport()
+{
+    Fixture f;
+    f.ManyRows();
+    f.Columns(3);
+    f.width = 360;
+    f.height = 240;
+    f.columns[0].width = 80.f;
+    f.columns[0].pin = TableColumnPin::Left;
+    f.columns[1].minWidth = 220;
+    f.columns[2].width = 100.f;
+    f.columns[2].pin = TableColumnPin::Right;
+    std::array<ImRect, 2> clips{}, last{};
+    for (auto i : {0u, 2u})
+    {
+        auto original = f.columns[i].cell;
+        f.columns[i].cell = [&, i, original](const Row &row, const TableCellContext &cell) {
+            original(row, cell);
+            if (cell.rowIndex == f.rows.size() - 1)
+            {
+                clips[i / 2] = ImGui::GetCurrentWindow()->InnerClipRect;
+                last[i / 2] = f.cells.back().bounds;
+            }
+        };
+    }
+    for (float dpi : {96.f, 120.f, 144.f, 192.f})
+    {
+        f.dpi = dpi;
+        f.Settle();
+        auto *body = f.Body();
+        ImGui::SetScrollY(body, 0);
+        f.Settle();
+        const auto point = Fixture::Center(f.Cell("row-1", 2).bounds);
+        ImGui::GetIO().AddMousePosEvent(point.x, point.y);
+        f.Frame();
+        ImGui::GetIO().AddMouseWheelEvent(0, -1);
+        f.Settle();
+        const bool scrolled = body->Scroll.y > 0;
+        ImGui::SetScrollY(body, body->ScrollMax.y);
+        clips = {};
+        f.Settle();
+        for (auto i : {0u, 1u})
+        {
+            Require(Near(clips[i].Min.y, body->InnerClipRect.Min.y) &&
+                        Near(clips[i].Max.y, body->InnerClipRect.Max.y) &&
+                        Near(clips[i].GetWidth(), (i ? 100.f : 80.f) * f.Scale()),
+                    "Each pinned viewport stays on the body and covers only its own columns");
+            Require(clips[i].Contains(Fixture::Center(last[i])) &&
+                        Near(last[i].Max.y, f.Cell("row-29", 1).bounds.Max.y),
+                    "The final pinned cells are inside their own clips and aligned with the center");
+        }
+        Require(scrolled, "Wheel over pinned cells scrolls the body");
+        f.rows.resize(1);
+        f.Settle();
+        Require(Near(f.result.scroll.maximum.y, 0) && Near(f.result.scroll.offset.y, 0),
+                "Pinned layers do not preserve phantom overflow after filtering to one row");
+        f.ManyRows();
+    }
 }
 
 void FitParentAndDpi()
@@ -1155,6 +1237,144 @@ void CustomCellVerticalAlignment()
     Require(Near(cached.alignedCellCursor.y, cached.Cell("alpha").bounds.Min.y + 17.f),
             "Unmeasured custom content centers using its previous frame height");
 }
+void SplitFooterWidths()
+{
+    Fixture f;
+    f.options.footerStartWidth = 180.f;
+    std::array<float, 2> measured{}, drawn{};
+    for (int i : {0, 1})
+    {
+        auto &slot = i ? f.slots.footerEnd : f.slots.footerStart;
+        slot.measure = [&, i](float width) {
+            measured[i] = width;
+            return width < 200.f ? 48.f : 24.f;
+        };
+        slot.content = [&, i](float width) {
+            drawn[i] = width;
+            ImGui::Dummy(f.ui->Scale().Px(width, width < 200.f ? 48.f : 24.f));
+        };
+    }
+    for (float dpi : {96.f, 144.f, 192.f})
+    {
+        f.dpi = dpi;
+        for (float width : {640.f, 354.f})
+        {
+            f.width = width;
+            f.Frame();
+            Require(Near(drawn[0], 180.f) && Near(measured[0], drawn[0]) && Near(measured[1], drawn[1]),
+                    "Split footers measure each slot at its own drawing width before wrapping");
+        }
+    }
+    const float full = drawn[0] + drawn[1];
+    f.slots.footerStart = {};
+    f.Frame();
+    Require(Near(measured[1], full) && Near(drawn[1], full), "A lone end slot uses the whole footer");
+}
+void GridSlotSpacing()
+{
+    Fixture f;
+    f.Columns(3);
+    f.columns[0].pin = TableColumnPin::Left;
+    f.columns[2].pin = TableColumnPin::Right;
+    f.columns[0].width = f.columns[2].width = 120.f;
+    auto theme = f.ui->GetTheme();
+    theme.components.control.itemGap = 8.f;
+    f.ui->SetTheme(theme);
+    int calls = 0;
+    std::array<float, 3> headerMeasured{}, headerDrawn{}, cellMeasured{}, cellDrawn{};
+    const auto pair = [&] {
+        ++calls;
+        ImGui::Dummy(f.ui->Scale().Px(10, 8));
+        const auto first = Fixture::LastRect();
+        ImGui::Dummy(f.ui->Scale().Px(10, 8));
+        const auto next = Fixture::LastRect();
+        Require(Near(next.Min.y - first.Max.y, 8 * f.Scale()) && Near(first.Min.x, next.Min.x),
+                "Composed grid/state slots keep the caller's flow spacing and left edge");
+    };
+    for (std::size_t i = 0; i < f.columns.size(); ++i)
+    {
+        auto &column = f.columns[i];
+        column.header = [&, i](float width, float) {
+            headerDrawn[i] = width;
+            Require(Near(ImGui::GetContentRegionAvail().x, width * f.Scale()),
+                    "Filling header controls respect both horizontal insets");
+            pair();
+        };
+        column.cell = [&, i](const Row &, const TableCellContext &cell) {
+            cellDrawn[i] = cell.width;
+            Require(Near(ImGui::GetContentRegionAvail().x, cell.width * f.Scale()),
+                    "Filling body controls respect both horizontal insets");
+            pair();
+        };
+        column.headerMeasure = [&, i](float width) {
+            headerMeasured[i] = width;
+            return 24.f;
+        };
+        column.cellMeasure = [&, i](const Row &, float width) {
+            cellMeasured[i] = width;
+            return 24.f;
+        };
+    }
+    f.slots.empty = f.slots.loading = [&](meldra::geometry::Size) { pair(); };
+    for (float dpi : {96.f, 144.f, 192.f})
+    {
+        f.dpi = dpi;
+        calls = 0;
+        f.rows = {{"alpha"}};
+        f.options.loading = false;
+        f.Frame();
+        Require(calls == 6, "Pinned and regular headers and cells each draw once");
+        for (std::size_t i = 0; i < f.columns.size(); ++i)
+            Require(Near(headerMeasured[i], headerDrawn[i]) && Near(cellMeasured[i], cellDrawn[i]),
+                    "Header and cell pure measures receive the same padding-excluded width as drawing");
+        f.rows.clear();
+        f.Frame();
+        f.options.loading = true;
+        f.Frame();
+        Require(calls == 14, "Each state slot draws once alongside its three headers");
+    }
+}
+void SlotContentSpacing()
+{
+    for (float dpi : {96.f, 144.f, 192.f})
+        for (float gap : {0.f, 7.f})
+        {
+            Fixture f;
+            f.dpi = dpi;
+            auto theme = f.ui->GetTheme();
+            theme.components.control.itemGap = gap;
+            f.ui->SetTheme(theme);
+            const SegmentedItem modes[]{{0, "one", "One"}, {1, "two", "Two"}};
+            int selected = 0;
+            float predicted = 0, actual = 0;
+            ImRect segmented, button;
+            for (auto *slot : {&f.slots.filters, &f.slots.toolbar, &f.slots.footerStart, &f.slots.footerEnd})
+            {
+                slot->measure = [&](float width) {
+                    predicted = MeasureSegmented(*f.ui, modes, width).preferred.height + gap +
+                                MeasureButton(*f.ui, "Clear").preferred.height;
+                    return predicted;
+                };
+                slot->content = [&](float width) {
+                    ImGui::BeginGroup();
+                    Segmented(*f.ui, "mode", modes, selected, width);
+                    segmented = Fixture::LastRect();
+                    Button(*f.ui, "clear", "Clear");
+                    button = Fixture::LastRect();
+                    ImGui::EndGroup();
+                    actual = ImGui::GetItemRectSize().y / f.Scale();
+                    Require(Near(button.Min.y - segmented.Max.y, gap * f.Scale()),
+                            "Table slots inherit the caller's spacing between composed controls");
+                    Require(Near(actual, ImGui::GetWindowSize().y / f.Scale()),
+                            "Slot allocation fits actual composed content without trailing blank height");
+                };
+            }
+            f.options.footerStartWidth = 260.f;
+            f.height = 1000.f;
+            f.Settle();
+            Require(Near(predicted, actual), "Slot pure measurement and drawing use matching flow spacing");
+        }
+}
 } // namespace
 
 int main()
@@ -1163,6 +1383,7 @@ int main()
     {
         WeightedColumnsAndBounds();
         PinnedColumnsStayInPlace();
+        PinnedBodyViewport();
         FitParentAndDpi();
         StationaryRegionsAndScrolling();
         SingleSelectionAndInteractiveCells();
@@ -1172,6 +1393,9 @@ int main()
         SlotsAndStates();
         TinyBounds();
         CustomCellVerticalAlignment();
+        SlotContentSpacing();
+        SplitFooterWidths();
+        GridSlotSpacing();
         std::cout << "Table checks passed\n";
         return 0;
     }

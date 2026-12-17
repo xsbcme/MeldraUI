@@ -171,6 +171,35 @@ bool AppFocused(Runtime &runtime)
 } // namespace session
 namespace flow
 {
+AllocationScope::AllocationScope(Vec2 sizePx)
+{
+    auto &window = *ImGui::GetCurrentWindow();
+    auto &dc = window.DC;
+    workMax_ = window.WorkRect.Max;
+    contentMax_ = window.ContentRegionRect.Max;
+    indent_ = dc.Indent.x;
+    groupOffset_ = dc.GroupOffset.x;
+    // Native flow reads WorkRect in a grid and ContentRegionRect elsewhere. Both must
+    // describe the same assigned space, including when a child starts another grid.
+    window.WorkRect.Max = window.ContentRegionRect.Max = {dc.CursorPos.x + sizePx.x, dc.CursorPos.y + sizePx.y};
+    dc.Indent.x = dc.CursorPos.x - window.Pos.x - dc.ColumnsOffset.x;
+    dc.GroupOffset.x = dc.Indent.x + window.Scroll.x;
+}
+AllocationScope::~AllocationScope()
+{
+    auto &window = *ImGui::GetCurrentWindow();
+    window.WorkRect.Max = workMax_;
+    window.ContentRegionRect.Max = contentMax_;
+    window.DC.Indent.x = indent_;
+    window.DC.GroupOffset.x = groupOffset_;
+}
+OverlayExtentScope::OverlayExtentScope() : maximum_(ImGui::GetCurrentWindow()->DC.CursorMaxPos)
+{
+}
+OverlayExtentScope::~OverlayExtentScope()
+{
+    ImGui::GetCurrentWindow()->DC.CursorMaxPos = maximum_;
+}
 Vec2 Available()
 {
     return ImGui::GetContentRegionAvail();

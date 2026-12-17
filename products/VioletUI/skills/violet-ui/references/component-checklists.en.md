@@ -47,7 +47,7 @@ Read only affected rows, then the linked API. Shared contracts: LU once, stable 
 | [CheckboxGroup](api-forms.en.md) | ☐ Unknown selected values survive filtering; match wrap/gap when measuring. |
 | [RadioGroup](api-forms.en.md) | ☐ Stable unique option values/IDs; match allocated width and options when measuring. |
 | [Form](api-forms.en.md) | ☐ Configuration/disabled inheritance only; no model validation or business submission. |
-| [FormItem](api-forms.en.md) | ☐ measure uses allocated width; contentHeight wins; never submit controls during measurement. |
+| [FormItem](api-forms.en.md) | ☐ Measure at drawing width with matching options; contentHeight wins. Never submit controls in measure. |
 | [Select](api-forms.en.md) | ☐ optional<int> represents empty selection; separate option identity from labels and application filtering. |
 | [ColorRgba](api-forms.en.md) | ☐ Finite 0..1 floats; avoid passive quantization. |
 | [ColorSwatch](api-forms.en.md) | ☐ Display only; use ColorPicker/ColorField for editing. |
@@ -67,18 +67,18 @@ Read only affected rows, then the linked API. Shared contracts: LU once, stable 
 
 | Component | Check |
 |---|---|
-| [Table](api-data.en.md) | ☐ Vertical center by default; align is horizontal, verticalAlign is vertical; fixed/auto columns have different horizontal defaults. ☐ Draw cell/header once per frame; pure cellMeasure/headerMeasure return natural height in LU at matching width/font/layout, excluding cell padding and business mutations. ☐ Without measures: first/invalid-width-or-DPI frame draws at top, subsequent frames align from measured height; content-height changes can lag one frame. Align the overall box; caller lays out its internals without another vertical offset. ☐ height=0 needs a bounded parent; disable enclosing Menu.pageScroll/Card.bodyScroll/Tabs.bodyScroll as applicable. Library owns body scrolling; reserved rails need no extra width deduction. ☐ rowKey is nonempty, unique, stable and borrowed from stored data; pinned columns need explicit widths; measure split footers at their allocated widths, never mix with full-width footer. ☐ Use matching headers/libraries and relink for new fields; C++ designated initializers follow header order, with cellMeasure after cell/header. |
+| [Table](api-data.en.md) | ☐ Vertical center by default; align is horizontal, verticalAlign is vertical; fixed/auto columns have different horizontal defaults. ☐ Draw cell/header once per frame; pure cellMeasure/headerMeasure return natural height in LU at matching width/font/layout, excluding cell padding and business mutations. ☐ Without measures: first/invalid-width-or-DPI frame draws at top, subsequent frames align from measured height; content-height changes can lag one frame. Align the overall box; caller lays out its internals without another vertical offset. ☐ height=0 needs a bounded parent; disable enclosing Menu.pageScroll/Card.bodyScroll/Tabs.bodyScroll as applicable. Library owns body scrolling; reserved rails need no extra width deduction. ☐ rowKey is nonempty, unique, stable and borrowed from stored data; pins require explicit widths and release when space runs out; measure split footers at their allocated widths, never mix with full-width footer. ☐ Outer/cell padding is deducted; sectionGap separates sections. Slots inherit item spacing and arrange children; measure/draw at matching width and options. ☐ Use matching headers/libraries and relink for new fields; C++ designated initializers follow header order, with cellMeasure after cell/header. |
 
 ## Product menu and containers
 
 | Component | Check |
 |---|---|
-| [Menu](api-containers.en.md) | ☐ Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay. |
-| [Layout](api-containers.en.md) | ☐ Pure measures may repeat, interaction content runs once; positioned nested subtrees use Border anchoring. |
+| [Menu](api-containers.en.md) | ☐ Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay. Library balances navigation rail gutters to center icons in the sidebar; no caller offset. |
+| [Layout](api-containers.en.md) | ☐ Fill and line starts use the child allocation; nest with Border. Pure measures may repeat, interaction runs once. |
 | [Card](api-containers.en.md) | ☐ Use bodyScroll=false for child-owned scrolling; natural footer starts at zero, use footerHeight for exact allocation. |
 | [Scrollbar](api-containers.en.md) | ☐ Content excludes reserved rails, so do not deduct again; working drag does not prove host wheel delivery. |
 | [Collapse](api-containers.en.md) | ☐ Caller owns expansion; retain stable item values/IDs after reordering. |
-| [CollapseItem](api-containers.en.md) | ☐ content runs only while expanded; closures/data are borrowed synchronously. |
+| [CollapseItem](api-containers.en.md) | ☐ content runs synchronously only when expanded; collapse.gap surrounds it, children use their own flow. |
 
 ## Feedback, messages and tooltip
 
@@ -87,7 +87,7 @@ Read only affected rows, then the linked API. Shared contracts: LU once, stable 
 | [Progress](api-feedback.en.md) | ☐ Finite fraction clamps to 0..1; display status does not complete application work. |
 | [Spinner](api-feedback.en.md) | ☐ Activity indicator only; neither starts work nor reports completion fraction. |
 | [Loading](api-feedback.en.md) | ☐ Composes overlay/content only; application starts/cancels tasks. |
-| [Empty](api-feedback.en.md) | ☐ Slots run once; MeasureEmpty does not replay content. |
+| [Empty](api-feedback.en.md) | ☐ feedback.gap separates sections only; slots arrange children. MeasureEmpty measures defaults only. |
 | [Alert](api-feedback.en.md) | ☐ Returns close intent; caller decides removal. |
 | [Message](api-feedback.en.md) | ☐ Enqueue on UI thread; maximum three; duration=0 can still be evicted; DrawMenu draws once. |
 | [Tooltip](api-feedback.en.md) | ☐ Submit immediately after target; text only, use Popover for interactions. |

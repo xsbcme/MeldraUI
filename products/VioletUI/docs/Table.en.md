@@ -19,6 +19,15 @@ body's horizontal offset, so headings and cells stay aligned. Filters, toolbar a
 in their own allocations; a footer Pagination does not move with the rows. Overflow is clipped and hit-tested
 by the corresponding container. Dimensions use LU and the current system DPI once.
 
+The table surface applies `components.card.padding` once. Filters, toolbar, grid and footer share that
+inner width; `components.table.sectionGap` separates visible sections. Fixed slots have no second inset.
+The toolbar sits above the grid; `TableColumn.header` replaces just one column label. Header and body
+cells deduct `components.table.paddingX/Y` before passing their content size to a slot.
+
+Slots inherit caller item spacing. Use the supplied width for both measurement and drawing, including
+split footers. Arrange multiple controls with natural flow or an explicit Row/Column and its own gap.
+Do not deduct padding again or add spacers to reproduce the table's section gap.
+
 ```cpp
 // In DrawMenu's page callback; recordsState persists across frames.
 violet_ui_examples::DrawTable(context, recordsState);
@@ -65,6 +74,10 @@ an explicit `width`; their headings and cells stay at the selected edge while ot
 horizontal scroll area. Put an action column last and set `pin = TableColumnPin::Right`. Set fixed-width columns
 to `TextAlign::Center`, and keep at least one automatic column with an explicit `minWidth`. Maxima can leave
 unused space when every automatic column is capped. Resize the demo to see redistribution and overflow.
+
+Pinned cells share vertical scrolling with the body, even when the pointer is over a pin. If selection and
+pinned widths leave no center space, all columns scroll in declaration order. Pins return when space permits.
+Auto-width controls inside a header or cell use its inner width, with both horizontal insets already deducted.
 
 `TableCellContext` supplies the current span's `rowIndex`, stable `rowKey`, selection state, and allocated
 content `width`/`height`, excluding cell padding. Fit custom controls to that allocation; increase the

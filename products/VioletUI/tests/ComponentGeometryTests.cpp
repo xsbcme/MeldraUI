@@ -1,17 +1,19 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <meldra/engine/NativeAccess.h>
 #include <iostream>
 #include <limits>
+#include <meldra/engine/NativeAccess.h>
 #include <stdexcept>
 #include <string>
 #include <violet_ui/Style.h>
 #include <violet_ui/components/Alert.h>
+#include <violet_ui/components/Collapse.h>
 #include <violet_ui/components/Empty.h>
 #include <violet_ui/components/FormItem.h>
 #include <violet_ui/components/NavigationMenu.h>
 #include <violet_ui/components/Select.h>
+#include <violet_ui/widgets/Button.h>
 #include <violet_ui/widgets/Textarea.h>
 namespace
 {
@@ -122,6 +124,37 @@ void Feedback(Context &ui)
         Require(Near(a.x, b.x) && Near(a.y, b.y),
                 "Empty must center every description line below the illustration");
     }
+}
+void SectionSpacing(Context &ui)
+{
+    const auto &scale = ui.Scale();
+    const float itemGap = ImGui::GetStyle().ItemSpacing.y;
+    const auto pair = [&](float) {
+        ImGui::Dummy(scale.Px(40, 12));
+        const float bottom = ImGui::GetItemRectMax().y;
+        ImGui::Dummy(scale.Px(40, 12));
+        Require(Near(ImGui::GetItemRectMin().y - bottom, itemGap),
+                "Section spacing must not leak into the slot's own flow");
+    };
+    ImGui::SetCursorScreenPos({70, 100});
+    Empty(ui, "empty-pairs", {.description = "", .width = 220}, {.illustration = pair, .actions = pair});
+    const float feedbackGap = ui.GetTheme().components.feedback.gap.value_or(ui.GetTheme().spacing.sm);
+    Require(Near(ImGui::GetItemRectSize().y, scale.Px(48 + feedbackGap) + 2 * itemGap),
+            "Empty inserts one section gap between two multi-item slots");
+    ImGui::SetCursorScreenPos({70, 100});
+    float top = 0, bottom = 0;
+    const CollapseItem items[]{{1, "expanded", "Header", [&] {
+                                    top = ImGui::GetCursorScreenPos().y;
+                                    pair(0);
+                                    bottom = ImGui::GetItemRectMax().y;
+                                }}};
+    std::vector<int> expanded{1};
+    Collapse(ui, "collapse-pair", items, expanded);
+    const float gap = scale.Px(ui.GetTheme().components.collapse.gap.value_or(ui.GetTheme().spacing.sm));
+    const float headerBottom =
+        ImGui::GetItemRectMin().y + scale.Px(MeasureButton(ui, "Header").preferred.height);
+    Require(Near(top - headerBottom, gap) && Near(ImGui::GetItemRectMax().y - bottom, gap),
+            "Collapse reserves its content gap once on each side, independent of item spacing");
 }
 void Icons(Context &ui)
 {
@@ -309,6 +342,7 @@ int main()
                         ImGui::Begin("Component geometry", nullptr,
                                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar);
                         Feedback(ui);
+                        SectionSpacing(ui);
                         Icons(ui);
                         Forms(ui);
                         ImGui::End();

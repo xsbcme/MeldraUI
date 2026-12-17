@@ -1,8 +1,8 @@
-# SlateUI 0.3.0 · Public API index
+# SlateUI 0.3.1 · Public API index
 
 [中文](api-index.md) | **English**
 
-SlateUI 0.3.0 is a small independent light architecture sample with Button/Input/Select/Card/Menu, not a complete second component library.
+SlateUI 0.3.1 is a small independent light architecture sample with Button/Input/Select/Card/Menu, not a complete second component library.
 
 Open only the relevant group. Exact overloads and options follow the source headers; do not infer another product's API.
 

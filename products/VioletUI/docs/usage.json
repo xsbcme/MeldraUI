@@ -1,8 +1,8 @@
 {
   "skill": "violet-ui",
   "scope": {
-    "zh": "VioletUI 0.13.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
-    "en": "VioletUI 0.13.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
+    "zh": "VioletUI 0.13.1 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
+    "en": "VioletUI 0.13.1 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
   },
   "groups": [
     {
@@ -684,10 +684,10 @@
     },
     "FormItem": {
       "zh": [
-        "measure 用实际分配宽度；contentHeight 优先；测量不得提交控件。"
+        "measure 与绘制同宽同配置；contentHeight 优先；测量不提交控件。"
       ],
       "en": [
-        "measure uses allocated width; contentHeight wins; never submit controls during measurement."
+        "Measure at drawing width with matching options; contentHeight wins. Never submit controls in measure."
       ]
     },
     "Select": {
@@ -768,7 +768,8 @@
         "cell/header 每帧只画一次；纯 cellMeasure/headerMeasure 返回相同宽度、字体、布局下的自然高度 LU，不含单元格 padding，不写业务。",
         "无测量：首帧或宽度/DPI 缓存失效帧从顶部绘制，后续按实际高度缓存对齐；内容高度变化也可能延后一帧；复杂内容只对整体盒对齐，内部由项目排版，勿再补垂直偏移。",
         "height=0 需有界父级；按层关闭 Menu.pageScroll/Card.bodyScroll/Tabs.bodyScroll，正文滚动由库处理；轨道已预留，不再扣宽。",
-        "rowKey 非空、唯一、稳定且借用已存数据；固定列需显式宽度；左右 footer 各按分配宽度测量，不混用全宽 footer。",
+        "rowKey 非空、唯一、稳定且借用已存数据；固定列需显式宽度，放不下时解除固定；左右 footer 各按分配宽度测量，不混用全宽 footer。",
+        "外框、单元格 padding 已扣；sectionGap 只隔区块。插槽继承控件间距，内部自排，测绘同宽同配置。",
         "新增字段须用同版头文件和静态库并重新链接；C++ 指定初始化顺序遵循头文件，cellMeasure 在 cell/header 后。"
       ],
       "en": [
@@ -776,24 +777,25 @@
         "Draw cell/header once per frame; pure cellMeasure/headerMeasure return natural height in LU at matching width/font/layout, excluding cell padding and business mutations.",
         "Without measures: first/invalid-width-or-DPI frame draws at top, subsequent frames align from measured height; content-height changes can lag one frame. Align the overall box; caller lays out its internals without another vertical offset.",
         "height=0 needs a bounded parent; disable enclosing Menu.pageScroll/Card.bodyScroll/Tabs.bodyScroll as applicable. Library owns body scrolling; reserved rails need no extra width deduction.",
-        "rowKey is nonempty, unique, stable and borrowed from stored data; pinned columns need explicit widths; measure split footers at their allocated widths, never mix with full-width footer.",
+        "rowKey is nonempty, unique, stable and borrowed from stored data; pins require explicit widths and release when space runs out; measure split footers at their allocated widths, never mix with full-width footer.",
+        "Outer/cell padding is deducted; sectionGap separates sections. Slots inherit item spacing and arrange children; measure/draw at matching width and options.",
         "Use matching headers/libraries and relink for new fields; C++ designated initializers follow header order, with cellMeasure after cell/header."
       ]
     },
     "Menu": {
       "zh": [
-        "填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗。"
+        "填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗；库内平衡导航轨道留白，图标对齐侧栏中心，无需客户端偏移。"
       ],
       "en": [
-        "Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay."
+        "Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay. Library balances navigation rail gutters to center icons in the sidebar; no caller offset."
       ]
     },
     "Layout": {
       "zh": [
-        "纯测量可重复调用；交互内容一次；嵌套已定位子树使用 Border 锚点。"
+        "子回调按分配框自动填充、换行；嵌套用 Border 锚点。纯测量可重复，交互一次。"
       ],
       "en": [
-        "Pure measures may repeat, interaction content runs once; positioned nested subtrees use Border anchoring."
+        "Fill and line starts use the child allocation; nest with Border. Pure measures may repeat, interaction runs once."
       ]
     },
     "Card": {
@@ -822,10 +824,10 @@
     },
     "CollapseItem": {
       "zh": [
-        "仅展开时执行 content；闭包和数据只同步借用。"
+        "仅展开时同步执行 content；上下已有 collapse.gap，内部自排。"
       ],
       "en": [
-        "content runs only while expanded; closures/data are borrowed synchronously."
+        "content runs synchronously only when expanded; collapse.gap surrounds it, children use their own flow."
       ]
     },
     "Progress": {
@@ -854,10 +856,10 @@
     },
     "Empty": {
       "zh": [
-        "插槽只执行一次；MeasureEmpty 不回放内容。"
+        "feedback.gap 只隔区块；插槽内部自排，MeasureEmpty 只测默认内容。"
       ],
       "en": [
-        "Slots run once; MeasureEmpty does not replay content."
+        "feedback.gap separates sections only; slots arrange children. MeasureEmpty measures defaults only."
       ]
     },
     "Alert": {

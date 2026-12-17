@@ -29,13 +29,11 @@ inline void DrawSettings(violet_ui::Context &ui, SettingsState &state)
     namespace v = violet_ui;
     constexpr v::SelectOption modes[]{{1, "balanced", "Balanced"}, {2, "fast", "Fast"}};
     v::Form(ui, "settings", {}, [&](v::FormContext &form) {
+        const v::InputOptions nameOptions{.placeholder = "Name", .clearable = true};
         v::FormItem(form, "name-row", "Name",
-                    v::FormItemSlots{.content =
-                                         [&](float width) {
-                                             v::Input(ui, "name", state.name, width,
-                                                      {.placeholder = "Name", .clearable = true});
-                                         },
-                                     .measure = [&](float width) { return v::MeasureInput(ui, width); }});
+                    v::FormItemSlots{
+                        .content = [&](float width) { v::Input(ui, "name", state.name, width, nameOptions); },
+                        .measure = [&](float width) { return v::MeasureInput(ui, width, nameOptions); }});
         v::FormItem(form, "enabled-row", "Enabled", [&](float) { v::Switch(ui, "enabled", state.enabled); });
         v::FormItem(form, "binding-row", "Activation key",
                     v::FormItemSlots{.content =

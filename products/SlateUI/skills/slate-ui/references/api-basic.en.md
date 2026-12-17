@@ -1,4 +1,4 @@
-# SlateUI 0.3.0 · Basic control subset
+# SlateUI 0.3.1 · Basic control subset
 
 [中文](api-basic.md) | **English**
 

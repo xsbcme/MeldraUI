@@ -14,6 +14,7 @@
 #include <violet_ui/Widgets.h>
 #include <violet_ui/components/Dialog.h>
 #include <violet_ui/components/Popover.h>
+#include <violet_ui/components/Select.h>
 #include <violet_ui/containers/Scrollbar.h>
 #ifdef IMGUI_VERSION
 #error The product leaks its private UI engine into customer headers.
@@ -296,6 +297,34 @@ void BoxLayoutIntegration()
         Consume(c.Frame(draw));
         c.Frame(draw);
     }
+    for (float dpi : {96.f, 120.f, 144.f, 192.f})
+    {
+        c.info.display.dpi = dpi;
+        c.Frame([&] {
+            auto row = l::Row({l::Node{}, l::Node{}}, {.gap = 12});
+            for (auto &child : row.children)
+                child.spec.width = l::Dimension::Fill();
+            l::Arrange(row, {0, 0, 292, 96});
+            auto d = c.runtime.Draw();
+            const float parentWidth = d.AvailablePx().x;
+            violet_ui::DrawLayout(c.ui, row, [&](size_t i, const l::Rect &rect, meldra::Vec2 size) {
+                const auto start = d.CursorPx();
+                meldra::layout::AutoResizer(c.ui.Scale(), [&](meldra::geometry::Size available) {
+                    Require(std::abs(available.width - rect.width) < .01f &&
+                                std::abs(available.height - rect.height) < .01f,
+                            "AutoResizer observes the child allocation, not the remaining parent");
+                });
+                std::optional<int> selected;
+                violet_ui::Select(c.ui, i ? "right" : "left", {}, selected);
+                Require(std::abs(d.ItemMaxPx().x - start.x - size.x) < 1.1f &&
+                            std::abs(d.CursorPx().x - start.x) < 1.1f,
+                        "A filling field and its following line stay in the same column");
+            });
+            Require(std::abs(d.AvailablePx().x - parentWidth) < 1.1f, "Sibling layout restores parent width");
+        });
+    }
+    c.info.display.dpi = 96.f;
+    c.Frame(draw);
     const auto click = [&](meldra::Vec2 point) {
         c.runtime.Input().Pointer(point);
         c.Frame(draw);
@@ -313,6 +342,7 @@ void BoxLayoutIntegration()
         root.visible = false;
         l::Arrange(root, {0, 0, 200, 120});
         const auto before = c.runtime.Draw().CursorPx();
+        const auto parent = c.runtime.Draw().AvailablePx();
         violet_ui::DrawLayout(c.ui, root, [](auto, const auto &, auto) {
             throw std::runtime_error("Hidden root must not draw children");
         });
@@ -329,6 +359,8 @@ void BoxLayoutIntegration()
             "Content exceptions propagate");
         const auto restored = c.runtime.Draw().CursorPx();
         Require(before.x == restored.x && before.y == restored.y, "Failed layout restores the caller cursor");
+        const auto available = c.runtime.Draw().AvailablePx();
+        Require(parent.x == available.x && parent.y == available.y, "Failed layout restores parent bounds");
         violet_ui::Button(c.ui, "after-box-failure", "Recovered");
     });
 }

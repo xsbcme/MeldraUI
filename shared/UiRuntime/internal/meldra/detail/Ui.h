@@ -95,6 +95,31 @@ bool AppFocused(Runtime &runtime);
 } // namespace session
 namespace flow
 {
+// Local flow at the current cursor. No extra window, clipping, or input item.
+class AllocationScope
+{
+  public:
+    explicit AllocationScope(Vec2 sizePx);
+    ~AllocationScope();
+    AllocationScope(const AllocationScope &) = delete;
+    AllocationScope &operator=(const AllocationScope &) = delete;
+
+  private:
+    Vec2 workMax_, contentMax_;
+    float indent_, groupOffset_;
+};
+// A positioned child still participates in input, but must not enlarge its scroll owner.
+class OverlayExtentScope
+{
+  public:
+    OverlayExtentScope();
+    ~OverlayExtentScope();
+    OverlayExtentScope(const OverlayExtentScope &) = delete;
+    OverlayExtentScope &operator=(const OverlayExtentScope &) = delete;
+
+  private:
+    Vec2 maximum_;
+};
 Vec2 Available();
 Vec2 Cursor();
 Vec2 ItemMin();

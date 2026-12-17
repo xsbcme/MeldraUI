@@ -86,12 +86,14 @@ inline void DrawTable(violet_ui::Context &ui, TableState &state)
                                        v::PaginationPart::Previous, v::PaginationPart::Pager,
                                        v::PaginationPart::Next};
     v::TableSlots slots;
+    const v::InputOptions filterOptions{.placeholder = "Filter ID, name or owner", .clearable = true};
     slots.filters.content = [&](float width) {
-        if (v::Input(ui, "filter", state.filter, width,
-                     {.placeholder = "Filter ID, name or owner", .clearable = true}).changed)
+        if (v::Input(ui, "filter", state.filter, width, filterOptions).changed)
             state.page.currentPage = 1;
     };
-    slots.filters.measure = [&](float width) { return v::MeasureInput(ui, width).preferred.height; };
+    slots.filters.measure = [&](float width) {
+        return v::MeasureInput(ui, width, filterOptions).preferred.height;
+    };
     slots.toolbar.content = [&](float) {
         if (v::Button(ui, "clear", clearLabel, 0))
             state.selection.Clear();

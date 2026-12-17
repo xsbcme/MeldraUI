@@ -17,6 +17,14 @@
 筛选区、工具栏和页脚各自固定，页脚 Pagination 不随行滚动。对应容器共同处理溢出裁剪与命中。
 尺寸使用 LU，按当前系统 DPI 换算一次。
 
+表格外框统一扣一次 `components.card.padding`。筛选、工具栏、网格、页脚共享这层内边距，
+可见区块之间使用 `components.table.sectionGap`，固定插槽不再额外缩进。
+工具栏在网格上方；`TableColumn.header` 只替换某一列的标题内容。列头和正文单元格都由表格扣除
+`components.table.paddingX/Y` 后再传入内容尺寸。
+
+插槽继承调用处的控件间距。测量和绘制使用同一份参数与传入宽度，分栏页脚各用自己的宽度。
+多个控件可自然排列，或用 Row/Column 自定方向和 gap；不要再次扣内边距或补空行模拟区块间距。
+
 ```cpp
 // 在 DrawMenu 的页面回调中使用，recordsState 跨帧保留。
 violet_ui_examples::DrawTable(context, recordsState);
@@ -57,6 +65,9 @@ violet_ui_examples::DrawTable(context, recordsState);
 `width`，表头和单元格都会固定在对应边缘；其余列仍使用同一横向滚动区。操作列通常放在配置末尾并设为
 `pin = TableColumnPin::Right`。固定宽度列将 `align` 设为 `TextAlign::Center`，至少保留一列不设 `width`
 并设置合适的 `minWidth`。全部自动列达到最大宽度后可能留下空白。调整演示窗口宽度可观察列宽重新分配和横向滚动。
+
+鼠标停在固定列上时，滚轮同样滚动表格正文。选择列和两侧固定列占满视口时，所有列暂按声明顺序横向滚动，
+恢复空间后自动重新固定。列头和单元格中的自动填宽控件使用扣除左右内边距后的宽度。
 
 `TableCellContext` 提供当前跨度内的 `rowIndex`、稳定 `rowKey`、选中状态，以及不含单元格 padding 的
 内容 `width`、`height`。自定义控件应适配这块分配；需要时增加行高最小值。

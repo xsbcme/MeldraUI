@@ -1,4 +1,4 @@
-# SlateUI 0.3.0 · Menu and card
+# SlateUI 0.3.1 · Menu and card
 
 [中文](api-containers.md) | **English**
 

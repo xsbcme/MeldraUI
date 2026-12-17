@@ -47,7 +47,7 @@
 | [CheckboxGroup](api-forms.md) | ☐ 过滤隐藏的未知选中值保留；wrap/gap 需与测量一致。 |
 | [RadioGroup](api-forms.md) | ☐ 选项值与 ID 稳定唯一；测量与绘制使用相同宽度和选项。 |
 | [Form](api-forms.md) | ☐ 配置与禁用继承；不负责模型校验或业务提交。 |
-| [FormItem](api-forms.md) | ☐ measure 用实际分配宽度；contentHeight 优先；测量不得提交控件。 |
+| [FormItem](api-forms.md) | ☐ measure 与绘制同宽同配置；contentHeight 优先；测量不提交控件。 |
 | [Select](api-forms.md) | ☐ optional<int> 表示空值；选项身份与文案分离，业务筛选另处理。 |
 | [ColorRgba](api-forms.md) | ☐ 有限 0..1 浮点；非用户编辑不要主动量化。 |
 | [ColorSwatch](api-forms.md) | ☐ 只展示颜色；编辑使用 ColorPicker/ColorField。 |
@@ -67,18 +67,18 @@
 
 | 组件 | 核对项 |
 |---|---|
-| [Table](api-data.md) | ☐ 默认垂直居中；align 仅水平，verticalAlign 设垂直；固定列与自动列水平默认不同。 ☐ cell/header 每帧只画一次；纯 cellMeasure/headerMeasure 返回相同宽度、字体、布局下的自然高度 LU，不含单元格 padding，不写业务。 ☐ 无测量：首帧或宽度/DPI 缓存失效帧从顶部绘制，后续按实际高度缓存对齐；内容高度变化也可能延后一帧；复杂内容只对整体盒对齐，内部由项目排版，勿再补垂直偏移。 ☐ height=0 需有界父级；按层关闭 Menu.pageScroll/Card.bodyScroll/Tabs.bodyScroll，正文滚动由库处理；轨道已预留，不再扣宽。 ☐ rowKey 非空、唯一、稳定且借用已存数据；固定列需显式宽度；左右 footer 各按分配宽度测量，不混用全宽 footer。 ☐ 新增字段须用同版头文件和静态库并重新链接；C++ 指定初始化顺序遵循头文件，cellMeasure 在 cell/header 后。 |
+| [Table](api-data.md) | ☐ 默认垂直居中；align 仅水平，verticalAlign 设垂直；固定列与自动列水平默认不同。 ☐ cell/header 每帧只画一次；纯 cellMeasure/headerMeasure 返回相同宽度、字体、布局下的自然高度 LU，不含单元格 padding，不写业务。 ☐ 无测量：首帧或宽度/DPI 缓存失效帧从顶部绘制，后续按实际高度缓存对齐；内容高度变化也可能延后一帧；复杂内容只对整体盒对齐，内部由项目排版，勿再补垂直偏移。 ☐ height=0 需有界父级；按层关闭 Menu.pageScroll/Card.bodyScroll/Tabs.bodyScroll，正文滚动由库处理；轨道已预留，不再扣宽。 ☐ rowKey 非空、唯一、稳定且借用已存数据；固定列需显式宽度，放不下时解除固定；左右 footer 各按分配宽度测量，不混用全宽 footer。 ☐ 外框、单元格 padding 已扣；sectionGap 只隔区块。插槽继承控件间距，内部自排，测绘同宽同配置。 ☐ 新增字段须用同版头文件和静态库并重新链接；C++ 指定初始化顺序遵循头文件，cellMeasure 在 cell/header 后。 |
 
 ## 产品菜单与容器
 
 | 组件 | 核对项 |
 |---|---|
-| [Menu](api-containers.md) | ☐ 填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗。 |
-| [Layout](api-containers.md) | ☐ 纯测量可重复调用；交互内容一次；嵌套已定位子树使用 Border 锚点。 |
+| [Menu](api-containers.md) | ☐ 填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗；库内平衡导航轨道留白，图标对齐侧栏中心，无需客户端偏移。 |
+| [Layout](api-containers.md) | ☐ 子回调按分配框自动填充、换行；嵌套用 Border 锚点。纯测量可重复，交互一次。 |
 | [Card](api-containers.md) | ☐ 子组件负责滚动时 bodyScroll=false；自然 footer 首帧为零，精确分配用 footerHeight。 |
 | [Scrollbar](api-containers.md) | ☐ 正文尺寸已排除独立轨道，勿再扣宽；可拖拽不代表宿主已转发滚轮。 |
 | [Collapse](api-containers.md) | ☐ 展开状态由调用方保存；重排后仍用稳定项值和 ID。 |
-| [CollapseItem](api-containers.md) | ☐ 仅展开时执行 content；闭包和数据只同步借用。 |
+| [CollapseItem](api-containers.md) | ☐ 仅展开时同步执行 content；上下已有 collapse.gap，内部自排。 |
 
 ## 反馈、消息与提示
 
@@ -87,7 +87,7 @@
 | [Progress](api-feedback.md) | ☐ 有限 fraction，夹到 0..1；显示状态不代表业务任务完成。 |
 | [Spinner](api-feedback.md) | ☐ 仅活动提示；不启动任务、不报告完成比例。 |
 | [Loading](api-feedback.md) | ☐ 只组合遮罩和内容；任务启动、取消由业务处理。 |
-| [Empty](api-feedback.md) | ☐ 插槽只执行一次；MeasureEmpty 不回放内容。 |
+| [Empty](api-feedback.md) | ☐ feedback.gap 只隔区块；插槽内部自排，MeasureEmpty 只测默认内容。 |
 | [Alert](api-feedback.md) | ☐ 返回关闭意图；调用方决定是否移除。 |
 | [Message](api-feedback.md) | ☐ UI 线程排队；最多三条；duration=0 仍可被上限淘汰；DrawMenu 绘制一次。 |
 | [Tooltip](api-feedback.md) | ☐ 紧跟目标项；只显示文字，交互内容用 Popover。 |

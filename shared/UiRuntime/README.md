@@ -73,6 +73,7 @@ Placement 由调用方跨帧保存位置和 LU 尺寸；Reset 后按规则重新
 ## 大小检测与滚动
 
 AutoResizer 只同步报告调用位置的可用 LU，不创建窗口、ID、监听器或布局占位；不是异步 ResizeObserver，也不探测回调随后绘制的内容。回调按调用执行一次。
+在 `DrawLayout` 子回调中，可用尺寸和换行起点取自当前子项的边框盒。嵌套布局再扣自身内边距；局部排版不裁剪超大控件。
 
 Scrollbar 默认垂直、4 LU 粗、2 LU 内缩、24 LU 最小滑块；内部固定预留独立轨道区域，不覆盖正文。只有实际溢出且区域/后代 hover 才显示，拖动保持；产品提供未经 Alpha 预乘的 RGBA 颜色，共享绘制应用 Alpha 一次。可用 ScrollbarOptions 独立启用轴、设置显隐和尺寸。宽 0 填满，height 必须为正；每个启用轴固定预留 thickness + 2 * inset LU（默认 8 LU），正文可用尺寸与 Metrics.viewport 排除轨道；不随溢出或显隐改变，无需外部避让。
 

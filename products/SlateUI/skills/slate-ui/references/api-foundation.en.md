@@ -1,4 +1,4 @@
-# SlateUI 0.3.0 · Context and theme
+# SlateUI 0.3.1 · Context and theme
 
 [中文](api-foundation.md) | **English**
 

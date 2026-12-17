@@ -1,6 +1,7 @@
 #include "detail/DisabledScope.h"
 #include "detail/GroupScope.h"
 #include "detail/IdScope.h"
+#include "detail/ItemGapScope.h"
 #include "detail/Selection.h"
 #include "state/ContextState.h"
 #include "style/Style.h"
@@ -44,6 +45,7 @@ bool Collapse(Context &ui, const char *id, std::span<const CollapseItem> items, 
     detail::DisabledScope disabled(options.disabled);
     detail::GroupScope outer;
     const auto &s = ui.Scale();
+    const float itemGap = meldra::ui::appearance::Current().ItemSpacing.y;
     bool changed = false;
     for (const auto &item : items)
     {
@@ -51,6 +53,7 @@ bool Collapse(Context &ui, const char *id, std::span<const CollapseItem> items, 
             detail::IdScope itemIdentity(ui, item.id);
             detail::DisabledScope itemDisabled(item.disabled);
             detail::GroupScope group;
+            detail::ItemGapScope section(0);
             bool open = std::find(expanded.begin(), expanded.end(), item.value) != expanded.end();
             const float width =
                 std::max(theme.metrics.buttonMinimumWidth, s.Lu(meldra::ui::flow::Available().x));
@@ -79,8 +82,7 @@ bool Collapse(Context &ui, const char *id, std::span<const CollapseItem> items, 
                 widgets::Caption(item.label, {a.x + s.Px(theme.metrics.collapseLabelInset), a.y},
                                  {b.x - s.Px(theme.metrics.collapseEndPadding), b.y}, theme.colors.text,
                                  false);
-                const float t =
-                    detail::UiAccess::Animate(ui, meldra::ui::flow::Id("open"), open ? 1.f : 0.f);
+                const float t = detail::UiAccess::Animate(ui, meldra::ui::flow::Id("open"), open ? 1.f : 0.f);
                 const meldra::Vec2 p{a.x + s.Px(theme.metrics.collapseIconInset), (a.y + b.y) / 2};
                 const meldra::Vec2 c0{p.x + s.Px(-2 - 2 * t), p.y + s.Px(-4 + 2 * t)};
                 const meldra::Vec2 c1{p.x + s.Px(2 - 2 * t), p.y + s.Px(2 * t)};
@@ -94,15 +96,18 @@ bool Collapse(Context &ui, const char *id, std::span<const CollapseItem> items, 
             {
                 ContentIndent indent(s.Px(theme.metrics.collapseIndent));
                 meldra::ui::flow::Reserve(s.Px(0, theme.metrics.collapseGap));
-                item.content();
+                {
+                    detail::GroupScope content;
+                    detail::ItemGapScope inner(itemGap);
+                    item.content();
+                }
                 meldra::ui::flow::Reserve(s.Px(0, theme.metrics.collapseGap));
             }
         }
         if (meldra::ui::interaction::Visible() && theme.metrics.borderWidth > 0)
             meldra::ui::paint::Current()->AddRect(
-                meldra::ui::flow::ItemMin(), meldra::ui::flow::ItemMax(),
-                style::Color(theme.colors.border), s.Px(theme.metrics.collapseRadius),
-                s.Px(theme.metrics.borderWidth));
+                meldra::ui::flow::ItemMin(), meldra::ui::flow::ItemMax(), style::Color(theme.colors.border),
+                s.Px(theme.metrics.collapseRadius), s.Px(theme.metrics.borderWidth));
     }
     return changed;
 }

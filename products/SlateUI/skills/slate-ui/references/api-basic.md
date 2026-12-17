@@ -1,4 +1,4 @@
-# SlateUI 0.3.0 · 基础控件子集
+# SlateUI 0.3.1 · 基础控件子集
 
 **中文** | [English](api-basic.en.md)
 

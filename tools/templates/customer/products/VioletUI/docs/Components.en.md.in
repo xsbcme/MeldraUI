@@ -2,7 +2,7 @@
 
 [中文](Components.md) | **English**
 
-These components belong to VioletUI 0.13.0. Call them within DrawMenu or a standalone StyleScope inside a Runtime frame. The caller owns business data. Component dimensions are LU; Canvas and DrawLayout size use drawing pixels, while DrawLayout Rect remains LU. IDs are separate from labels.
+These components belong to VioletUI 0.13.1. Call them within DrawMenu or a standalone StyleScope inside a Runtime frame. The caller owns business data. Component dimensions are LU; Canvas and DrawLayout size use drawing pixels, while DrawLayout Rect remains LU. IDs are separate from labels.
 
 ## Inputs and forms
 

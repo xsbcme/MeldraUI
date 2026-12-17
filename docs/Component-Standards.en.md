@@ -55,6 +55,10 @@ Button activates on release/keyboard activation. Value controls report actual ch
 
 Persistent selected state differs from hover/press, visible navigation focus, and active editing. Primary is an action variant, not selected data. Mouse clicks can retain navigation identity without a focus outline; focus loss hides FocusVisible feedback without clearing selection. Active text-editing feedback has its own lifetime. Host/disabled Alpha apply once each.
 
+A slot supplies content; its host owns any padding, reserved space and gaps between direct sections.
+Measure at the same content width used for drawing. Internal geometry overrides must not leak into slot
+flow. The slot owns child arrangement and may set its own gap; do not replay it for measurement.
+
 Measure functions submit no item, change no data, and never execute interactive slots. Measurement, hit regions, and painting share resolved tokens/readable minimums. Fixed zero width remains zero rather than auto width.
 
 ## Color, text, avatar, and tooltip
