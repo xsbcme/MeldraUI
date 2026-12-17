@@ -28,6 +28,7 @@ struct ScrollAreaOptions
 };
 
 // Unstyled native child. Padding belongs to the caller; bars overlay, never consume a gutter.
+// Use Scrollbar for the default safe content viewport with internally reserved rails.
 // Scope methods require this child to be current in the borrowed context. Drawing is optional
 // when Snapshot().contentVisible is false; destruction always balances the native child.
 class ScrollArea

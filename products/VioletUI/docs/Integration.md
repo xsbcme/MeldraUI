@@ -100,7 +100,7 @@ widgets 逐项提供 Button、Switch、Input、InputNumber、Slider、ColorSwatc
 - Form 管标签布局、间距和禁用联动，FormItem 组合字段；不注册全局业务模型。measure 纯粹，内容只执行一次。
 - ColorPicker 是内嵌 SV/色相/透明度和数值输入，可放入 Popover，自身不创建浮层。拖动立即写入，HEX/通道文本在 Enter 或失焦校验提交，不需要完成按钮。ColorField 已封装可见当前值的字段与 Popover，参数见[颜色控件](Colors.md)。
 - Popover 外框宽度包含 padding，ContentWidth 为正文 LU；可移除产品表面。Select/Dropdown 复用所属浮层机制。
-- Card/Dialog 头尾固定、正文独立滚动。公共 Scrollbar 默认 4 LU、hover 显示、不占内容尺寸，产品只提供颜色。
+- Card/Dialog 头尾固定、正文独立滚动。公共 Scrollbar 默认 4 LU、hover 显示，内部固定预留 8 LU 轨道区域，正文自动避让；产品只提供颜色。
 - ui.Messages().Info/Success/Warning/Error 可在 UI 线程帧外调用；最多三条，超限立即移除最旧。DrawMenu 自动提交消息。
 - Dialog 在 DrawMenu 最后的 overlay 回调提交，每次打开在菜单内居中，可拖动；应用失焦保留打开状态。模态输入作用于该 UI Runtime。
 - Pagination 数据由调用方持有；窄空间自动简约，恢复后完整显示，不请求业务数据。

@@ -42,6 +42,9 @@ bool BeginOverlayWindow(const char *id, geometry::Rect bounds, bool interactive)
 void CheckScrollArea(ImGuiContext *owner, ContainerId id);
 void PrepareNativeScrollAreaScale(const char *id, float scale);
 void BeginScrollArea(ScrollAreaOptions options, float scale);
+geometry::Size ScrollbarViewportSize(float scale, bool horizontal, bool vertical, float thickness,
+                                     float inset);
+void UseScrollbarShell();
 void FinishScrollArea();
 ScrollMetrics ScrollAreaMetrics(float scale);
 void PrepareScrollAreaBar(ScrollAxis axis, float scale, float thickness, float inset, float minimumThumb);

@@ -32,6 +32,8 @@ Read [host interface refactor and migration](Host-Integration-Migration.en.md) b
 
 The same generator synchronizes these references. `source-manifest.json` uses `inputs` for sources shipped in basic source packages and `optionalInputs` for optional adapter header digests; pure-UI packages can omit their implementations. Skill assets remain source-package templates. Static SDK consumers use imported CMake targets rather than copying the assets' add_subdirectory setup.
 
+For new projects, preview entry points and package upgrades, follow the skill entry's integration checks: verify the linked snapshot, identify a source for each input type, confirm wheel parameters/units and assign page scroll ownership. Shared pitfalls live in the host reference carried by both product skills; product-specific container settings stay in their own entries without naming consumer projects. When dragging works but wheel scrolling fails, follow the reference's evidence-based boundaries rather than treating demo success as acceptance of the current host.
+
 ## Available recipes
 
 | Product | Template | Content |

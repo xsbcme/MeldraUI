@@ -74,9 +74,11 @@ Placement 由调用方跨帧保存位置和 LU 尺寸；Reset 后按规则重新
 
 AutoResizer 只同步报告调用位置的可用 LU，不创建窗口、ID、监听器或布局占位；不是异步 ResizeObserver，也不探测回调随后绘制的内容。回调按调用执行一次。
 
-Scrollbar 默认垂直、4 LU 粗、2 LU 内缩、24 LU 最小滑块；覆盖内容不占宽。只有实际溢出且区域/后代 hover 才显示，拖动保持；产品提供未经 Alpha 预乘的 RGBA 颜色，共享绘制应用 Alpha 一次。可用 ScrollbarOptions 独立启用轴、设置显隐和尺寸。宽 0 填满，height 必须为正；可选内容避让由外层布局决定。
+Scrollbar 默认垂直、4 LU 粗、2 LU 内缩、24 LU 最小滑块；内部固定预留独立轨道区域，不覆盖正文。只有实际溢出且区域/后代 hover 才显示，拖动保持；产品提供未经 Alpha 预乘的 RGBA 颜色，共享绘制应用 Alpha 一次。可用 ScrollbarOptions 独立启用轴、设置显隐和尺寸。宽 0 填满，height 必须为正；每个启用轴固定预留 thickness + 2 * inset LU（默认 8 LU），正文可用尺寸与 Metrics.viewport 排除轨道；不随溢出或显隐改变，无需外部避让。
 
 ScrollMetrics 的 viewport/content/offset/maximum 为 LU，ScrollbarGeometry 是绘制/输入像素。内容后查询最新度量；每轴每帧最多提交一次 Bar，变更命中几何先 PrepareBar。初次溢出命中区使用上一完成帧，提交后更新度量；ScrollTo 下一次进入时生效。PaintOverlay 仅借用局部裁剪的非交互层，不扩展内容或覆盖无关窗口。
+
+滚轮由库内部沿用原生滚动状态处理，包括嵌套容器到边界后的父级接续、轨道区域滚轮、拖动捕获与 DPI 换算。标准平台接入自动转发系统滚轮；自定义宿主只需将输入送入 Runtime.Input().Wheel，无需为每个滚动容器编写事件处理。
 
 ## 浮层与验证
 

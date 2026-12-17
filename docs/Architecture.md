@@ -88,7 +88,7 @@ Layout 提供 BoxModel/BoxRects、Row/Column/Box、margin/border/padding/gap/Spa
 
 ContainerRuntime、FloatingRuntime、DialogRuntime 显式借用 Runtime，必须先于 Runtime 销毁。产品 Context 拥有这些机制实例，客户使用普通组件时无需管理它们。根菜单可以整体移动，movable/resizable 独立配置；子区域只负责布局、裁剪与滚动。容器事件为同步目标到父级通知，不重放输入或撤销业务修改。
 
-公共容器无背景、边框与装饰。产品绘制外壳。通用 Scrollbar 共享几何/交互/覆盖绘制，产品只注入配色；默认 4 LU、不占正文宽度、悬停显示，拖动保持显示。AutoResizer 提供同步尺寸，不保留 DOM 观察器。
+公共容器无背景、边框与装饰。产品绘制外壳。通用 Scrollbar 共享几何/交互/覆盖绘制，产品只注入配色；默认 4 LU、内部固定预留 8 LU 轨道区域、悬停显示，拖动保持显示。AutoResizer 提供同步尺寸，不保留 DOM 观察器。
 
 Card/Dialog 使用弹性头部、正文、页脚；头尾固定，仅正文滚动。Popover/Select/Dropdown 使用无视觉浮层机制；内容宽度和外框宽度分别定义。Dialog 每次打开在菜单内居中，失焦只取消拖动、保留打开状态和数据；临时非模态浮层失焦收起。
 

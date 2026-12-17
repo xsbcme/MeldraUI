@@ -53,7 +53,7 @@ auto output = frame.End(); // 交给客户所选图形提交器。
 
 WindowSpec 提供 preferred、minimum、maximum 逻辑尺寸以及独立的 movable / resizable。公共默认 movable=true、resizable=false；VioletUI 默认两者开启。不公开原生 flags；ChildOptions 以 padding/horizontalScroll/showNativeScrollbar/scrollWithWheel 表达具体行为，避免第二套尺寸策略。根不使用原生 ini 保存、停靠或跨平台窗口脱离；始终位于主宿主视口。Surface 提供逻辑可用区域、绘制原点与尺度。
 
-根和子容器都不绘制背景、边框或原生调整大小装饰，且在 Begin 后恢复调用方样式。产品在作用域内使用本帧快照显式绘制背景/边框/提示。滚动条属于原生滚动机制，出现时继承调用方样式；内容没有溢出时不占滚动条宽度。
+根和子容器都不绘制背景、边框或原生调整大小装饰，且在 Begin 后恢复调用方样式。产品在作用域内使用本帧快照显式绘制背景/边框/提示。滚动条属于原生滚动机制，出现时继承调用方样式；ChildContainer 的原生滚动条按溢出占位；通用 Scrollbar 的独立轨道空间则固定预留，与显隐无关。
 
 ChildContainer 的尺寸为逻辑单位；0 沿用 ImGui 的“使用剩余空间”语义。它复用原生内容窗口处理滚动与交互裁剪，不再维护另一份滚动量。产品设置内边距，并在子作用域中显式绘制背景和边框；不使用 FrameStyle。子容器不开放独立 ResizeX / ResizeY。
 
@@ -134,8 +134,10 @@ Dialog 的几何边界由使用者明确传入；VioletUI 传入功能菜单外�
 
 UiRuntime/layout/AutoResizer 同步提供当前位置的非负可用 LU 宽高，不创建 native window/item、不保存回调、不调度异步通知，也不把已绘制子内容的自然尺寸当成容器尺寸。它依赖当前 UI 会话，接口放 UiRuntime，选定引擎实现，不进入纯几何 Layout。
 
-UiRuntime/containers/ScrollArea 用 RAII 管理无表面原生 child，沿用唯一的原生 Scroll/ScrollMax/ScrollTarget。Metrics 在调用点反映当前已提交内容，LU 与屏幕矩形的换算各一次。Scrollbar 的可见几何按真实溢出决定，不改变正文可用宽度；轴独立启用。低层 ScrollArea 不画轨道与滑块，公共 Scrollbar 提供统一绘制，产品传入配色。
+UiRuntime/containers/ScrollArea 用 RAII 管理无表面原生 child，沿用唯一的原生 Scroll/ScrollMax/ScrollTarget。Metrics 在调用点反映当前已提交内容，LU 与屏幕矩形的换算各一次。低层 ScrollArea 的 Bar 按真实溢出提供覆盖式几何，不自动扣除正文空间，也不绘制轨道与滑块；轴独立启用。常规组合使用公共 Scrollbar，由它统一分配安全正文视口和轨道，产品传入配色。
 
 覆盖轨道的输入命中在正文前预留，使用上帧已完成内容范围；实际正文之后 Bar 更新当帧范围和绘制几何。原生活动项协调拖动/释放/失焦，避免正文按钮与覆盖轨道抢同一次操作。自定义 Bar 参数须在正文前 PrepareBar；公共 Scrollbar 自动处理。首次出现或动态改变溢出的命中可能随后一帧收敛，不为消除这一帧而重放正文。
 
-UiRuntime/containers/Scrollbar 统一绘制轨道、滑块和悬停/活动反馈，默认粗细 4 LU，支持轨道、正常、悬停与拖动颜色配置；未提供颜色时继承当前作用域样式。VioletUI/containers/Scrollbar 只补充产品配色与实例 ID，公开选项/结果直接复用公共类型。导航、正文与 Card 不另行覆盖粗细；默认区域/后代悬停时显示，拖动移出时保持显示。公共层不绘制产品菜单或卡片表面。防遮挡 padding 由使用者显式组合，原有 ChildContainer 仍可用于只裁剪或原生滚动场景。
+UiRuntime/containers/Scrollbar 统一绘制轨道、滑块和悬停/活动反馈，默认粗细 4 LU，支持轨道、正常、悬停与拖动颜色配置；未提供颜色时继承当前作用域样式。VioletUI/containers/Scrollbar 只补充产品配色与实例 ID，公开选项/结果直接复用公共类型。导航、正文与 Card 不另行覆盖粗细；默认区域/后代悬停时显示，拖动移出时保持显示。公共层不绘制产品菜单或卡片表面。外框内部按启用轴固定预留 thickness + 2 * inset LU 的轨道区域（默认 8 LU），正文布局、裁剪、命中和 Metrics.viewport 均排除轨道；首帧即生效。显隐和溢出变化不触发布局跳动，使用方无需防遮挡 padding。原有 ChildContainer 仍可用于只裁剪或原生滚动场景。
+
+滚轮由库内部沿用原生滚动状态处理，包括嵌套容器到边界后的父级接续、轨道区域滚轮、拖动捕获与 DPI 换算。标准平台接入自动转发系统滚轮；自定义宿主只需将输入送入 Runtime.Input().Wheel，无需为每个滚动容器编写事件处理。

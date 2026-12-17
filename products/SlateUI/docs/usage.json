@@ -126,13 +126,17 @@
           "Row/Column/Box 的测量是纯计算；Node.measure 可能多次调用，不绘制控件、不修改业务值。DrawLayout 的交互插槽仅执行一次。",
           "width/height 描述 border-box，margin 外计，gap 只作用于直接可见子项。DrawLayout 回调 Rect 为 LU、sizeScreen 为绘制像素；嵌套已定位子树用 Border 锚点。",
           "AutoResizer 同步读取当前位置可用 LU 大小，不是 DOM 观察器。WindowContainer 的 movable/resizable 独立；Placement 由调用方跨帧持有。",
-          "ScrollArea 管裁剪和滚动，Scrollbar 管公共覆盖滚动条，产品传配色。无视觉机制不画 Card、标题、遮罩或产品背景。"
+          "ScrollArea 管裁剪和滚动，Scrollbar 自动分配安全正文视口与独立轨道并绘制滚动条，产品传配色。无视觉机制不画 Card、标题、遮罩或产品背景。",
+          "滚轮由库内部根据指针位置选择滚动容器，嵌套区域到边后向可滚动父级传递，无需业务逐容器绑定事件或维护滚动偏移。标准 Win32 接入已转发鼠标位置和滚轮；自定义宿主须在 BeginFrame 前统一转发到 Runtime.Input().Pointer/Wheel。",
+          "Scrollbar 按启用轴稳定预留 thickness + 2 * inset LU（默认 8 LU），正文可用尺寸、裁剪与命中均排除轨道；使用可用宽度，不另加滚动条补偿。低层 ScrollArea 的覆盖式能力需显式管理内容避让。"
         ],
         "en": [
           "Row/Column/Box measure pure geometry. Node.measure may run repeatedly: never draw widgets or change business values. DrawLayout interaction slots execute once.",
           "width/height describe border-box sizes, with external margin and gap between visible direct children. DrawLayout supplies LU Rect and drawing-pixel sizeScreen; use Border for positioned nested children.",
           "AutoResizer synchronously reports current available LU space, rather than observing a DOM. WindowContainer movement/resizing are independent; callers persist Placement.",
-          "ScrollArea handles clipping/scrolling; Scrollbar provides shared overlay bars with product colors. Nonvisual mechanisms do not paint Cards, titles, backdrops or product surfaces."
+          "ScrollArea handles clipping/scrolling; Scrollbar allocates safe content viewports and separate rails and paints shared bars with product colors. Nonvisual mechanisms do not paint Cards, titles, backdrops or product surfaces.",
+          "The library routes wheel input to the container under the pointer and hands it to a scrollable ancestor at a nested boundary. Business code needs no per-container wheel handler or scroll-offset state. The standard Win32 adapter forwards pointer and wheel input; custom hosts must forward both through Runtime.Input().Pointer/Wheel before BeginFrame.",
+          "Scrollbar stably reserves thickness + 2 * inset LU per enabled axis (8 LU by default). Content availability, clipping and hit testing exclude the rails; use the available width without additional scrollbar compensation. Low-level ScrollArea overlay use requires explicit content avoidance."
         ]
       }
     }

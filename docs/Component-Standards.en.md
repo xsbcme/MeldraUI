@@ -20,7 +20,7 @@ Component boundaries use familiar frontend organization: Form/FormItem, Card, In
 | Attached display | Badge | Count/dot around a content slot with explicit allocation |
 | Floating composition | Popover | Reference/content, optional surface, nonmodal mechanism |
 | Styled container | Card | Surface, edges, clipping, header/body/footer; no fixed business fields |
-| Shared Scrollbar | UiRuntime Scrollbar | Content, geometry, overlay input/paint/visibility; product supplies colors |
+| Shared Scrollbar | UiRuntime Scrollbar | Safe content viewport, reserved rails, input/paint/visibility; product supplies colors |
 | Form scope/item | Form / FormItem | Configuration/disable propagation and arbitrary labeled field composition |
 | Product shell | Menu | Navigation, selected page, content region, appearance |
 | Application/example | Caller | Business values, field dependencies, visibility, commands, page composition |
@@ -28,6 +28,10 @@ Component boundaries use familiar frontend organization: Form/FormItem, Card, In
 Gap separates children; Spacer occupies fixed/remaining space. Avoid page-specific SettingRow substitutes. Each component has a public header and implementation; integer/float overloads share one responsibility. Widgets.h aggregates basics without implementation. Basic widgets do not depend on Form/Card/Menu/examples.
 
 Use typed caller values, stable IDs separate from text, and Context-owned temporary UI state. No universal Widget base, global business registry, shared complete widget factory, or void* model store. Different products follow the same semantics without mechanically identical internals.
+
+## Scroll containers
+
+Low-level ScrollArea provides clipping, native scrolling and optional overlay bar geometry. Shared Scrollbar owns the safe content viewport, rail geometry, hover policy and painting; products supply colors. Each enabled axis reserves thickness + 2 * inset LU (8 LU by default) inside the outer allocation and outside content, even without overflow. Available content size, clipping and hit bounds exclude the rails from the first frame; visibility never changes layout and callers need no scrollbar padding. Bars default to 4 LU and show on region/descendant hover or throughout dragging, only when content overflows. Each content slot runs once. Wheel input uses native state, including nested edge handoff; individual containers need no event handlers.
 
 ## Form and FormItem
 

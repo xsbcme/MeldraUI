@@ -1034,8 +1034,8 @@ void SlotsAndStates()
     f.Settle();
     for (std::size_t i = 0; i < f.slotCalls.size(); ++i)
         Require(f.slotCalls[i] == 1 && f.measureCalls[i] == 1 && Near(f.slotWidths[i], f.measureWidths[i]) &&
-                    Near(f.slotWidths[i], f.result.scroll.viewport.width),
-                "Pure slot measurement and one real draw receive the same allocated LU width");
+                    Near(f.slotWidths[i], f.result.scroll.viewport.width + 8),
+                "Fixed slots use their full allocation; body excludes its stable scrollbar rail");
     f.slots.footer.measure = {};
     f.Settle();
     const auto footer = f.slotPositions[2];

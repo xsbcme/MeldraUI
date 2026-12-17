@@ -82,7 +82,7 @@ void OverlayAndComposition()
                            [&] {
                                ++calls;
                                width = f.ui->Scale().Lu(ImGui::GetContentRegionAvail().x);
-                               if (Button(*f.ui, "fill", "Full width button", 300))
+                               if (Button(*f.ui, "fill", "Full width button", width))
                                    ++clicks;
                                ImGui::Dummy(f.ui->Scale().Px(500, height));
                            },
@@ -92,9 +92,10 @@ void OverlayAndComposition()
     f.Settle(draw);
     Require(!result.vertical.visible && result.horizontal.visible, "Each axis reports actual overflow");
     const float full = width;
+    Require(Near(full, 292), "Content excludes the default rail before vertical overflow exists");
     height = 600;
     f.Settle(draw);
-    Require(result.vertical.visible && Near(width, full), "Overlay never consumes content width");
+    Require(result.vertical.visible && Near(width, full), "Overflow preserves the safe content width");
     const auto thumb = result.vertical.thumb;
     auto &io = ImGui::GetIO();
     io.AddMousePosEvent(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2);

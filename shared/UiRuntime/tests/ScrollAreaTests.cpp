@@ -516,6 +516,139 @@ void SharedScrollbarTests()
     Require(!navigation.verticalShown && !body.verticalShown && !HasDrawColor(expected),
             "The shared component defaults to hidden painting outside hovered areas");
 }
+void SafeScrollbarViewportTests()
+{
+    for (bool foreign : {false, true})
+        for (float dpi : {96.f, 144.f, 192.f})
+        {
+            Fixture f;
+            f.foreign = foreign;
+            f.dpi = dpi;
+            ScrollbarOptions options;
+            ScrollbarResult result;
+            geometry::Size available;
+            geometry::Size allocation{240, 180};
+            geometry::Rect control;
+            float contentHeight = 600, clipRight = 0, clipBottom = 0;
+            int calls = 0, clicks = 0;
+            f.draw = [&] {
+                const display::ScaleContext scale(dpi);
+                result = Scrollbar(
+                    *f.runtime, "safe", allocation, scale,
+                    [&] {
+                        ++calls;
+                        const auto extent = ImGui::GetContentRegionAvail();
+                        available = {scale.Lu(extent.x), scale.Lu(extent.y)};
+                        clipRight = ImGui::GetWindowDrawList()->GetClipRectMax().x;
+                        clipBottom = ImGui::GetWindowDrawList()->GetClipRectMax().y;
+                        ImGui::BeginChild("control", {extent.x, scale.Px(35)}, ImGuiChildFlags_None,
+                                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+                        clicks += ImGui::Button("##full-width", {extent.x, scale.Px(30)});
+                        const auto min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
+                        control = {min.x, min.y, max.x - min.x, max.y - min.y};
+                        ImGui::EndChild();
+                        ImGui::Dummy(scale.Px(options.horizontal ? 500.f : available.width, contentHeight));
+                    },
+                    options);
+            };
+            f.Frame();
+            Require(calls == 1 && Near(available.width, 232, .01f) && Near(available.height, 180, .01f),
+                    "First submission receives the safe viewport once, without caller padding");
+            f.Warm();
+            Require(result.vertical.visible && clipRight <= result.vertical.track.x &&
+                        control.x + control.width <= result.vertical.track.x,
+                    "Full-width control drawing and hit bounds end before the vertical rail");
+            f.Press({control.x + control.width - dpi / 96 * 4, control.y + control.height / 2});
+            f.Release();
+            Require(clicks == 1, "The right edge of a full-width control remains clickable");
+            f.Move({control.x + 30, control.y + 40});
+            f.Wheel(0, -1);
+            Require(result.metrics.offset.y > 0, "Wheel over content works without a consumer handler");
+            const auto beforeRailWheel = result.metrics.offset.y;
+            f.Move(Center(result.vertical.thumb));
+            f.Wheel(0, -1);
+            Require(result.metrics.offset.y > beforeRailWheel,
+                    "Wheel over the reserved rail belongs to the same scrolling viewport");
+            f.Press(Center(result.vertical.thumb));
+            Require(result.vertical.held && result.verticalShown, "Rail receives native drag ownership");
+            f.Move({result.vertical.track.x, result.vertical.track.y + result.vertical.track.height + 30});
+            f.Release();
+            Require(clicks == 1 && result.metrics.offset.y > beforeRailWheel,
+                    "Dragging the rail scrolls without activating content");
+            contentHeight = 1;
+            f.Warm();
+            Require(!result.vertical.visible && result.metrics.offset.y == 0 &&
+                        Near(available.width, 232, .01f),
+                    "Overflow removal clamps offset and preserves the same safe content width");
+            options.horizontal = true;
+            contentHeight = 600;
+            f.Warm();
+            Require(Near(available.width, 232, .01f) && Near(available.height, 172, .01f) &&
+                        result.horizontal.visible && clipBottom <= result.horizontal.track.y &&
+                        result.horizontal.track.x + result.horizontal.track.width <= result.vertical.track.x,
+                    "Two axes reserve independent rails and a nonoverlapping corner");
+            options.thickness = 10;
+            options.inset = 3;
+            f.Frame();
+            Require(Near(available.width, 224, .01f) && Near(available.height, 164, .01f),
+                    "Custom bar dimensions reserve their actual scaled clearance immediately");
+            options.horizontal = options.vertical = false;
+            f.Frame();
+            Require(Near(available.width, 240, .01f) && Near(available.height, 180, .01f) &&
+                        !result.horizontal.visible && !result.vertical.visible,
+                    "Disabled axes return their complete allocation to content");
+            options = {};
+            allocation = {300, 200};
+            f.Frame();
+            Require(Near(available.width, 292, .01f) && Near(available.height, 200, .01f),
+                    "Resizing recomputes safe layout before content in the same frame");
+            for (float width : {1.f, 3.f, 8.f, 11.f, 12.f})
+            {
+                allocation.width = width;
+                f.Frame();
+                Require(std::isfinite(result.metrics.viewport.width) &&
+                            (!result.vertical.visible || clipRight <= result.vertical.track.x),
+                        "Tiny allocations clip content and omit rails that cannot fit beside it");
+            }
+        }
+}
+void NestedSharedScrollbarWheelTests()
+{
+    Fixture f;
+    ScrollbarResult outer, inner;
+    geometry::Point innerOrigin;
+    bool seekBottom = false;
+    f.draw = [&] {
+        const display::ScaleContext scale(f.dpi);
+        outer = Scrollbar(*f.runtime, "outer", {300, 240}, scale, [&] {
+            const auto start = ImGui::GetCursorScreenPos();
+            inner = Scrollbar(*f.runtime, "inner", {200, 110}, scale, [&] {
+                const auto origin = ImGui::GetWindowPos();
+                innerOrigin = {origin.x, origin.y};
+                ImGui::Dummy({100, 600});
+                if (seekBottom)
+                    ImGui::SetScrollY(10000);
+            });
+            ImGui::SetCursorScreenPos(start);
+            ImGui::Dummy({200, 900});
+        });
+    };
+    f.Warm();
+    f.Move({innerOrigin.x + 30, innerOrigin.y + 85});
+    f.Wheel(0, -1);
+    Require(inner.metrics.offset.y > 0 && outer.metrics.offset.y == 0,
+            "Nested shared Scrollbar consumes the wheel in its inner viewport");
+    seekBottom = true;
+    f.Warm();
+    seekBottom = false;
+    f.Wheel(0, -1);
+    Require(outer.metrics.offset.y > 0 && Near(inner.metrics.offset.y, inner.metrics.maximum.y),
+            "Nested edge wheel crosses the non-scrolling shells and reaches its ancestor");
+    f.Move({innerOrigin.x + 30, innerOrigin.y + 85});
+    f.Wheel(0, 1);
+    Require(inner.metrics.offset.y < inner.metrics.maximum.y,
+            "Moving and reversing restores the nested viewport's wheel ownership");
+}
 void OverlayScopeTests()
 {
     Fixture f;
@@ -615,6 +748,8 @@ int main()
         AutoResizerAndExceptionTests();
         OverlayScopeTests();
         SharedScrollbarTests();
+        SafeScrollbarViewportTests();
+        NestedSharedScrollbarWheelTests();
         std::cout << "ScrollArea native input, metrics, DPI, ownership and AutoResizer passed\n";
         return 0;
     }

@@ -231,7 +231,8 @@ void MenuComposition()
     auto *header = Find("/strip_");
     ImGuiWindow *body = nullptr;
     for (auto *w : ImGui::GetCurrentContext()->Windows)
-        if (w->Active && w->ParentWindow == header->ParentWindow && std::strstr(w->Name, "/area_"))
+        if (w->Active && w->ParentWindow && w->ParentWindow->ParentWindow == header->ParentWindow &&
+            std::strstr(w->Name, "/area_") && std::strstr(w->ParentWindow->Name, "##ScrollbarShell"))
             body = w;
     Require(body != nullptr, "Menu must contain the selected pane's scroll viewport");
     const auto p = header->Pos;

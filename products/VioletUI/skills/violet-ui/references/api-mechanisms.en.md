@@ -9,7 +9,9 @@ Generated from public headers. Declarations, parameter types, default values and
 - Row/Column/Box measure pure geometry. Node.measure may run repeatedly: never draw widgets or change business values. DrawLayout interaction slots execute once.
 - width/height describe border-box sizes, with external margin and gap between visible direct children. DrawLayout supplies LU Rect and drawing-pixel sizeScreen; use Border for positioned nested children.
 - AutoResizer synchronously reports current available LU space, rather than observing a DOM. WindowContainer movement/resizing are independent; callers persist Placement.
-- ScrollArea handles clipping/scrolling; Scrollbar provides shared overlay bars with product colors. Nonvisual mechanisms do not paint Cards, titles, backdrops or product surfaces.
+- ScrollArea handles clipping/scrolling; Scrollbar allocates safe content viewports and separate rails and paints shared bars with product colors. Nonvisual mechanisms do not paint Cards, titles, backdrops or product surfaces.
+- The library routes wheel input to the container under the pointer and hands it to a scrollable ancestor at a nested boundary. Business code needs no per-container wheel handler or scroll-offset state. The standard Win32 adapter forwards pointer and wheel input; custom hosts must forward both through Runtime.Input().Pointer/Wheel before BeginFrame.
+- Scrollbar stably reserves thickness + 2 * inset LU per enabled axis (8 LU by default). Content availability, clipping and hit testing exclude the rails; use the available width without additional scrollbar compensation. Low-level ScrollArea overlay use requires explicit content avoidance.
 
 ## meldra/layout/BoxModel.h
 
@@ -373,6 +375,7 @@ struct ScrollAreaOptions
 };
 
 // Unstyled native child. Padding belongs to the caller; bars overlay, never consume a gutter.
+// Use Scrollbar for the default safe content viewport with internally reserved rails.
 // Scope methods require this child to be current in the borrowed context. Drawing is optional
 // when Snapshot().contentVisible is false; destruction always balances the native child.
 class ScrollArea
@@ -446,8 +449,10 @@ struct ScrollbarResult
     bool horizontalShown = false, verticalShown = false;
 };
 // Size and metrics use LU. Width 0 fills available width; height must be positive.
-// Content runs synchronously once, including when clipped. Bars overlay content;
-// optional clearance for right/bottom content is the caller's layout decision.
+// Content runs synchronously once, including when clipped. Each enabled axis reserves a stable
+// rail of thickness + 2 * inset LU outside the content viewport, even without overflow or hover.
+// Available content size and metrics exclude those rails; callers need no scrollbar padding.
+// Allocations too small for a rail beside content are clipped and omit that rail.
 // Colors fall back to the current scope palette; no product palette is referenced.
 ScrollbarResult Scrollbar(ContainerRuntime &runtime, const char *id, geometry::Size size,
                           const display::ScaleContext &scale, const std::function<void()> &content,

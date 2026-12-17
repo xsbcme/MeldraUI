@@ -30,8 +30,10 @@ struct ScrollbarResult
     bool horizontalShown = false, verticalShown = false;
 };
 // Size and metrics use LU. Width 0 fills available width; height must be positive.
-// Content runs synchronously once, including when clipped. Bars overlay content;
-// optional clearance for right/bottom content is the caller's layout decision.
+// Content runs synchronously once, including when clipped. Each enabled axis reserves a stable
+// rail of thickness + 2 * inset LU outside the content viewport, even without overflow or hover.
+// Available content size and metrics exclude those rails; callers need no scrollbar padding.
+// Allocations too small for a rail beside content are clipped and omit that rail.
 // Colors fall back to the current scope palette; no product palette is referenced.
 ScrollbarResult Scrollbar(ContainerRuntime &runtime, const char *id, geometry::Size size,
                           const display::ScaleContext &scale, const std::function<void()> &content,

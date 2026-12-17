@@ -143,13 +143,13 @@ Button 单行文字超宽时按 UTF-8 边界省略并独立裁剪；不缩小字
 - PopoverContext 为同步借用，ContentWidth 返回当前可用 LU 宽度，Close 精确关闭本层和后代；不可保存到下一帧。父子项、不同 Context 与同名入口通过稳定 ID 隔离。
 - 点击内容不自动关闭，点击外部或原生 Escape 关闭相应层；编辑控件仍遵守原生键盘取消与导航。触发项完全裁剪、禁用或失焦立即关闭；本帧省略组件 / 整个菜单，在 EndFrame 清理；实例销毁仅清理所属浮层。
 - side 支持 Top/Right/Bottom/Left，alignment 支持 Start/Center/End。跟随本帧锚点、滚动、菜单位置及 DPI；主方向不足时优先翻到空间更大的对向，再限制在工作区内。极小工作区仍受原生最小窗口与内容可读尺寸约束，不承诺无限缩小。
-- width 是包含 padding 的外框 LU 宽度，maxHeight 是外框高度上限，gap 是触发项间隔。自然高度使用原生自动适配，首次打开允许原生隐藏测量帧；动态内容 / 换行 / DPI 变更的自然尺寸可能随后一帧收敛。Popover 内容超高仍使用原生滚动；独立覆盖式 Scrollbar 用于显式组合的流内区域。
+- width 是包含 padding 的外框 LU 宽度，maxHeight 是外框高度上限，gap 是触发项间隔。自然高度使用原生自动适配，首次打开允许原生隐藏测量帧；动态内容 / 换行 / DPI 变更的自然尺寸可能随后一帧收敛。Popover 内容超高仍使用原生滚动；独立 Scrollbar 用于显式组合的流内区域并自动预留轨道。
 - 浮层机制无视觉，产品 Popover 默认绘制自己的背景 / 边框 / 圆角并设置内边距；surface=false 仅关闭表面，padding 独立配置。需要完全自绘时 surface=false 与 padding=0 组合。Popover 本身不包含箭头、hover 延迟或过渡动画；Dialog、ConfirmDialog、Dropdown 分别通过独立组件实现。
 
 ## 尺寸、滚动与只读展示（0.8.0）
 
 - AutoResizer 是 UiRuntime 的无视觉空间提供器，内容回调接收当前位置非负可用 LU 大小，每次调用一次，无新窗口、无额外 item 和持久业务值；嵌套时读取各自的当前位置，不把子内容尺寸当成父可用尺寸。
-- ScrollArea 接口属于 UiRuntime，负责原生裁剪、滚动状态与无视觉滚动条输入/几何。Scrollbar 同样属于 UiRuntime/containers，统一同步内容插槽、几何、显隐和覆盖式轨道/滑块绘制。产品同名入口只提供配色和实例身份，Options/Result 直接复用公共类型；公共层不引用产品色板，未提供颜色时继承当前作用域样式。菜单导航、正文和 Card 统一使用公共默认 4 LU 粗细，不另设区域专属参数。轨道不参与流内尺寸，不凭空减少正文宽度；防遮挡间距由组合方显式安排。尺寸/偏移为 LU，返回轨道/滑块矩形为 ImGui 屏幕绘制坐标。
+- ScrollArea 接口属于 UiRuntime，负责原生裁剪、滚动状态与无视觉滚动条输入/几何。Scrollbar 同样属于 UiRuntime/containers，统一同步内容插槽、安全正文视口、轨道几何、显隐和绘制。产品同名入口只提供配色和实例身份，Options/Result 直接复用公共类型；公共层不引用产品色板，未提供颜色时继承当前作用域样式。菜单导航、正文和 Card 统一使用公共默认 4 LU 粗细，不另设区域专属参数。外框包含正文与轨道；每个启用轴在正文视口外固定预留 thickness + 2 * inset LU（默认 8 LU），即使当前无溢出或未显示也保留。正文可用尺寸、裁剪和命中排除轨道，使用方无需手动避让。低层 ScrollArea 保留覆盖式组合能力。尺寸/偏移为 LU，返回轨道/滑块矩形为 ImGui 屏幕绘制坐标。
 - Scrollbar 默认 visibility=Hover：仅在鼠标位于滚动区域或其后代内容时显示，拖动期间移出仍显示，释放并离开后隐藏；没有溢出始终不画。Always 仅表示溢出时常显，不制造滚动范围。几何 visible 表示溢出，horizontalShown/verticalShown 表示本帧是否绘制，两者不得混用。显隐不改变正文尺寸、滚动偏移或内容执行次数。
 - UiRuntime 的 ScrollArea::PaintOverlay 提供跟随所属区域裁剪、位于内容后代之上的无输入绘制层，由公共 Scrollbar 使用；自定义绘制也可直接使用这一低层机制。它保持原生窗口/浮层遮挡顺序，不使用全局前景列表，不参与布局，不提交交互控件；悬停策略、默认粗细和圆角绘制归公共 Scrollbar，颜色由宿主或产品提供。
 - Card 用 Column 组合固定 header/footer 和可收缩的 body。页脚默认基于上一帧实测逻辑高度收敛，支持明确 footerHeight；不为测量重放业务回调。无内容溢出时滚轮继续交给父滚动容器。bodyScroll=false 只裁剪，不保留一套隐藏滚动状态。

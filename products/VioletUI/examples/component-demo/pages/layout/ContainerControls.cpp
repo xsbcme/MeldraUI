@@ -30,9 +30,10 @@ void DrawContainerControls(Context &ui, ContainerControlsState &state)
                      Slider(ui, "rows", state.rows, 1, 30,
                             ui.Scale().Lu(ui.Runtime().Draw().AvailablePx().x));
                      Checkbox(ui, "horizontal", "同时允许横向滚动", state.horizontal);
-                     Checkbox(ui, "clearance", "正文自行预留右侧空隙", state.clearance);
+                     Checkbox(ui, "clearance", "额外正文留白（可选）", state.clearance);
                      Checkbox(ui, "custom", "使用自定义滚动条颜色", state.custom);
                      Text("减少行数可观察滚动条消失，正文宽度不变。", true);
+                     Text("滚动条空间由库统一预留，无需手动避让。", true);
                  }},
         DemoCard{"overlay", "Scrollbar / 双轴与自定义内容", 330,
                  [&] {

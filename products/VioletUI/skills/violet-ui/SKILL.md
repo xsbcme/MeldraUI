@@ -7,6 +7,15 @@ description: Integrate and compose VioletUI C++ menus using public components, l
 
 Use this skill with the matching VioletUI source package. It supplies API references and compilable recipes, not a renderer or the library implementation. The snapshot product/version and input digests are in [references/source-manifest.json](references/source-manifest.json).
 
+## Before integrating or upgrading
+
+Read the new-project and custom Win32 conversion sections in [host integration](references/host-integration.en.md) ([中文](references/host-integration.md)) before wiring a host, creating a preview or upgrading a package.
+
+- Verify the actual CMake package/link paths and source snapshot or package digests. Updated skills do not update linked libraries; replace matching headers, Debug/Release libraries and required resources together, then relink and verify deployment.
+- Map sources for Pointer, Button, Wheel, Keyboard, Text and Focus. Position/button polling does not provide wheel deltas or text. Report missing input capabilities and forward each event once through a shared host adapter rather than adding page-specific handlers.
+- Custom Win32 wheel deltas come from WPARAM, not LPARAM; normalize by floating-point WHEEL_DELTA and negate horizontal deltas. Wheel LPARAM holds screen coordinates; mouse-move LPARAM holds client coordinates. Standard adapters already convert these values.
+- Choose scroll ownership per page. For a filling Table use a bounded parent with MenuOptions.pageScroll=false or CardOptions.bodyScroll=false, plus TabsOptions.bodyScroll=false inside bounded Tabs. Ordinary long pages may keep page scrolling. Use allocated content widths without extra scrollbar deductions; confirm the actual package implements that contract.
+
 ## Choose the needed reference
 
 Start with [the API index](references/api-index.en.md) ([中文](references/api-index.md)) to find the relevant header group. Read only groups needed for the task:
@@ -43,6 +52,7 @@ Read [recipes and parameter conventions](references/recipes.en.md) ([中文](ref
 - Link `VioletUI::VioletUI`, use C++20 and `violet_ui/...` public headers. Keep Dear ImGui/private protocols out of application code; host integration is separate.
 - Create Runtime before Context and destroy it afterward. Persist Context, MenuState and business values across frames. Access them on the UI thread; end each FrameScope once.
 - In a real host, forward input before BeginFrame, report current system display metrics, then draw, End, submit the resulting RenderFrame and Present. Headless fixtures are not a production window loop.
+- Scrolling is library-owned: use the available content width without extra scrollbar padding. Shared Scrollbar reserves separate rails (8 LU per enabled axis by default), and nested wheel input passes to a scrollable ancestor at the edge. Do not add per-container wheel handlers. The standard Win32 adapter forwards pointer/wheel input; custom hosts forward both through Runtime.Input().Pointer/Wheel before BeginFrame. See the mechanisms reference; low-level ScrollArea retains explicit overlay behavior.
 - For frame-local canvas drawing, use BackgroundCanvas for the input-transparent layer below UI windows and Painter for the current window. Canvas coordinates are pixels; MeasureText uses the drawing font settings. Runtime::FrameRate reports the average from host-supplied frame intervals and starts at zero.
 - DrawMenu establishes StyleScope. Independent widgets need StyleScope plus a container. Use LU for widget sizes; convert pixel allocations once. Theme replacement happens outside that Context's active StyleScopes.
 - Read each width/sentinel/result contract. Input has distinct changed/submitted/cleared flags; Button activation differs from selection. Use stable IDs separate from labels and writable zero-terminated input buffers.
@@ -52,6 +62,14 @@ Read [recipes and parameter conventions](references/recipes.en.md) ([中文](ref
 - ColorField composes ColorSwatch/ColorPicker/Popover; use its pure measure in FormItem. Color channels are caller-owned normalized floats. Read-only can inspect; disabled cannot open. HEX drafts validate on Enter/blur, Escape restores an edit first. Alpha editing policy never changes the actual-opacity preview. See the forms reference for all options and defaults.
 - Tabs never wrap; arrows browse overflow without selecting. For a stationary header, use a bounded non-scrolling parent (`MenuOptions.pageScroll=false` or `CardOptions.bodyScroll=false`) with `TabsOptions.height=0.f` (fill) or positive total LU height. Unset height preserves natural inline content and follows parent scrolling. Selection/layout changes reveal the active tab; a label wider than the viewport keeps its leading edge visible.
 - Process application work outside drawing using caller-owned requests. Preserve the user's selected product, backend and scope; this skill does not authorize publishing, pushing or other external actions.
+
+## Diagnose host scrolling failures
+
+When a scrollbar drags but wheel scrolling fails, read the scrolling troubleshooting section in [host integration](references/host-integration.en.md) ([中文](references/host-integration.md)) before changing consumer code. Dragging does not establish wheel delivery. `Win32::Frame()` can refresh pointer state while missing wheel messages; the adapter must also receive `ProcessMessage()` calls. Its `false` result does not mean input was not queued.
+
+- Trace host wheel reception, forwarding to the drawing Runtime, enqueueing before BeginFrame on its UI thread, pointer coordinates, fractional wheel units and actual scroll eligibility. Never gate UI input forwarding on previous-frame capture flags or drain Input().Take() for logging.
+- Compare real wheel delivery with one diagnostic public Pointer/Wheel injection after layout stabilizes. If verified input still fails, investigate library routing with a minimal reproduction. Do not assume either the host or library is responsible without evidence, or add per-container handlers, manual scroll-offset state or repeated ScrollTo compensation.
+- Validate body wheel, rail wheel, thumb dragging, nested edge handoff and focus restoration separately in the actual host. State which checks were performed; demo or automated success does not establish that a consumer's reported failure is fixed.
 
 ## Table composition
 

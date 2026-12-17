@@ -54,7 +54,7 @@ Caller state owns open and LU placement; runtime borrows it only during the scop
 
 Omitting the component or menu clears its owned native layers. On resumed submission, open synchronizes to false rather than silently reopening; explicitly set true to open again. Runtime does not retain caller state pointers across frames.
 
-Header/content/footer are synchronous borrowed slots, executed at most once when open and allocated visible space exists. Default header displays the title; an absent footer reserves no area. Column layout fixes head/foot, fills body and uses Row for title/close alignment. Body composes the product Scrollbar, overlaid and hover-visible only on overflow. ContentWidth is the current slot's LU width.
+Header/content/footer are synchronous borrowed slots, executed at most once when open and allocated visible space exists. Default header displays the title; an absent footer reserves no area. Column layout fixes head/foot, fills body and uses Row for title/close alignment. Body composes the product Scrollbar with a separate reserved rail, hover-visible only on overflow; content needs no manual clearance. ContentWidth is the current slot's LU width.
 
 headerHeight/footerHeight are section baselines. Constrained height shrinks body to zero first, then head/foot; oversized content clips without replaying measurement. A tiny menu can have no body and skip its callback. DialogContext expires after its slot.
 

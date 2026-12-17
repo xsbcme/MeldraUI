@@ -9,7 +9,9 @@
 - Row/Column/Box 的测量是纯计算；Node.measure 可能多次调用，不绘制控件、不修改业务值。DrawLayout 的交互插槽仅执行一次。
 - width/height 描述 border-box，margin 外计，gap 只作用于直接可见子项。DrawLayout 回调 Rect 为 LU、sizeScreen 为绘制像素；嵌套已定位子树用 Border 锚点。
 - AutoResizer 同步读取当前位置可用 LU 大小，不是 DOM 观察器。WindowContainer 的 movable/resizable 独立；Placement 由调用方跨帧持有。
-- ScrollArea 管裁剪和滚动，Scrollbar 管公共覆盖滚动条，产品传配色。无视觉机制不画 Card、标题、遮罩或产品背景。
+- ScrollArea 管裁剪和滚动，Scrollbar 自动分配安全正文视口与独立轨道并绘制滚动条，产品传配色。无视觉机制不画 Card、标题、遮罩或产品背景。
+- 滚轮由库内部根据指针位置选择滚动容器，嵌套区域到边后向可滚动父级传递，无需业务逐容器绑定事件或维护滚动偏移。标准 Win32 接入已转发鼠标位置和滚轮；自定义宿主须在 BeginFrame 前统一转发到 Runtime.Input().Pointer/Wheel。
+- Scrollbar 按启用轴稳定预留 thickness + 2 * inset LU（默认 8 LU），正文可用尺寸、裁剪与命中均排除轨道；使用可用宽度，不另加滚动条补偿。低层 ScrollArea 的覆盖式能力需显式管理内容避让。
 
 ## meldra/layout/BoxModel.h
 
@@ -373,6 +375,7 @@ struct ScrollAreaOptions
 };
 
 // Unstyled native child. Padding belongs to the caller; bars overlay, never consume a gutter.
+// Use Scrollbar for the default safe content viewport with internally reserved rails.
 // Scope methods require this child to be current in the borrowed context. Drawing is optional
 // when Snapshot().contentVisible is false; destruction always balances the native child.
 class ScrollArea
@@ -446,8 +449,10 @@ struct ScrollbarResult
     bool horizontalShown = false, verticalShown = false;
 };
 // Size and metrics use LU. Width 0 fills available width; height must be positive.
-// Content runs synchronously once, including when clipped. Bars overlay content;
-// optional clearance for right/bottom content is the caller's layout decision.
+// Content runs synchronously once, including when clipped. Each enabled axis reserves a stable
+// rail of thickness + 2 * inset LU outside the content viewport, even without overflow or hover.
+// Available content size and metrics exclude those rails; callers need no scrollbar padding.
+// Allocations too small for a rail beside content are clipped and omit that rail.
 // Colors fall back to the current scope palette; no product palette is referenced.
 ScrollbarResult Scrollbar(ContainerRuntime &runtime, const char *id, geometry::Size size,
                           const display::ScaleContext &scale, const std::function<void()> &content,

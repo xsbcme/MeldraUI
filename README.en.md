@@ -29,7 +29,7 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
   <tr>
     <td width="50%" valign="top">
       <a href="docs/assets/screenshots/violet-containers.png"><img src="docs/assets/screenshots/violet-containers.png" alt="Content containers" width="100%"></a>
-      <br><strong>Content containers</strong><br><sub>Size measurement, overlay scrollbars and fixed slots</sub>
+      <br><strong>Content containers</strong><br><sub>Size measurement, safe scrolling and fixed slots</sub>
     </td>
     <td width="50%" valign="top">
       <a href="docs/assets/screenshots/violet-colors.png"><img src="docs/assets/screenshots/violet-colors.png" alt="Color panels" width="100%"></a>
@@ -83,7 +83,7 @@ The verified development environment is Windows x64 with Visual Studio 2022. UI-
 - **Automatic display adaptation**: 96-DPI logical units with the system window DPI; resolution changes available space, with reflow or scrolling when needed.
 - **Menu interaction**: whole-menu movement, independently configurable movement and resizing, and dialogs centered and constrained inside the menu.
 - **Product-owned styling**: palette, semantic colors, spacing, typography, radii, borders, motion, and component overrides.
-- **Overlay scrollbars**: 4 LU by default, no content-width gutter, hover visibility and persistent visibility during dragging; products supply colors.
+- **Scroll containers**: 4 LU bars with stable internal 8 LU rails outside the content viewport, hover visibility and persistent visibility during dragging; products supply colors.
 - **Rendering separation**: the same product source produces neutral drawing frames for an optional adapter or an application renderer.
 
 This is an immediate-mode C++ UI. It does not implement browser DOM, CSS parsing, Vue reactivity, or an application business framework. Replacing a graphics submission adapter and replacing the UI engine are separate tasks.

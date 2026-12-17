@@ -31,7 +31,7 @@ DrawLayout 的矩形为 LU，回调 size 为绘制像素。递归提交已定位
 
 ## 滚动与事件
 
-ScrollArea 提供无视觉裁剪和单份滚动状态；Scrollbar 在它之上组合几何、交互和绘制。默认垂直、4 LU、2 LU 内缩、24 LU 最小滑块，覆盖正文不占宽；只有真实溢出且区域或后代 hover 时显示，拖动时保持。颜色可由产品提供，防遮挡留白由外层显式安排。
+ScrollArea 提供无视觉裁剪和单份滚动状态；Scrollbar 在它之上组合几何、交互和绘制。默认垂直、4 LU、2 LU 内缩、24 LU 最小滑块，内部按启用轴固定预留 thickness + 2 * inset LU 轨道区域（默认 8 LU），正文可用尺寸与裁剪排除轨道；只有真实溢出且区域或后代 hover 时显示，拖动时保持。颜色可由产品提供，显隐不改变正文尺寸，使用方无需额外留白。低层 ScrollArea 仍提供覆盖式组合。
 
 ScrollMetrics 的 viewport/content/offset/maximum 为 LU，滚动条矩形为绘制像素。首次或新增溢出的命中范围可在下一帧收敛，不回放内容。ScrollTo 下一次进入生效；PaintOverlay 只借用受局部裁剪的非交互层。
 
@@ -42,3 +42,5 @@ ScrollMetrics 的 viewport/content/offset/maximum 为 LU，滚动条矩形为绘
 FloatingContainer 负责非模态附着浮层，失焦关闭；DialogContainer 管模态范围、位置和生命周期，失焦只取消拖动并保持打开。OverlayContainer 提供局部覆盖绘制层，不拥有消息队列或产品颜色。产品自行组合表面与内容。
 
 模态输入作用于所属 Runtime；菜单内几何和遮罩不等于多个菜单拥有独立模态上下文。具体产品支持哪些浮层组件，以该产品 API 为准。
+
+滚轮由库内部沿用原生滚动状态处理，包括嵌套容器到边界后的父级接续、轨道区域滚轮、拖动捕获与 DPI 换算。标准平台接入自动转发系统滚轮；自定义宿主只需将输入送入 Runtime.Input().Wheel，无需为每个滚动容器编写事件处理。

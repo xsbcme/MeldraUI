@@ -22,7 +22,10 @@ bool Near(float a, float b)
 ImGuiWindow *Window(const char *part)
 {
     for (auto *window : ImGui::GetCurrentContext()->Windows)
-        if (window->Active && window->ParentWindow && !window->ParentWindow->ParentWindow &&
+        if (window->Active && window->ParentWindow &&
+            (!window->ParentWindow->ParentWindow ||
+             (!window->ParentWindow->ParentWindow->ParentWindow &&
+              std::strstr(window->ParentWindow->Name, "##ScrollbarShell"))) &&
             std::strstr(window->Name, part))
             return window;
     throw std::runtime_error("Expected active menu child not found");

@@ -107,8 +107,8 @@
         "en": "Content containers"
       },
       "description": {
-        "zh": "尺寸检测、覆盖滚动条与固定头尾",
-        "en": "Size measurement, overlay scrollbars and fixed slots"
+        "zh": "尺寸检测、安全滚动区域与固定头尾",
+        "en": "Size measurement, safe scrolling and fixed slots"
       },
       "featured": true
     },

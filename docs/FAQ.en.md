@@ -44,7 +44,7 @@ Examples use ordered rows, not masonry. An odd final card belongs on the left. B
 
 ## Why are scrollbars usually invisible?
 
-The shared default is 4 LU, overlaid without a gutter, visible on area/descendant hover and retained during dragging, only on actual overflow. Products supply colors. Do not additionally enable native gutter scrollbars or count insets twice.
+The shared default is 4 LU with a stable 8 LU internal rail outside the content viewport, visible on area/descendant hover and retained during dragging, only on actual overflow. Products supply colors. Do not additionally enable native gutter scrollbars or count insets twice.
 
 ## Is a clicked outline the same as selection?
 

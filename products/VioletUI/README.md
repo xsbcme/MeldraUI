@@ -126,7 +126,7 @@ int main()
 - Input 的可写缓冲区必须含零结尾。带 Options 的 Input 返回 changed/submitted/cleared；Button 返回激活，Slider/Select 返回实际值变化。
 - Form 的 required/status/help/message 用来展示调用方状态，不提供规则校验、模型注册或自动保存。
 - Popover 外宽包含 padding，内部用 `ContentWidth()`；ColorPicker 不自带浮层或完成按钮；ColorField 提供可见当前颜色的字段与浮层，见[颜色控件参数](docs/Colors.md)。Dialog 打开时在菜单内居中，失焦保留打开状态；模态输入范围为所属 Runtime。
-- Card/Dialog 的头尾固定，正文独立滚动；公共滚动条默认 hover 显示、4 LU、覆盖内容而不占沟槽。
+- Card/Dialog 的头尾固定，正文独立滚动；公共滚动条默认 hover 显示、4 LU，内部固定预留 8 LU 轨道区域，正文自动避让。
 - Table 的 `height=0` 填满有界父区域，只有正文纵向滚动、表头横向同步；自动列按权重分配剩余宽度并遵守最小/最大值，放不下时横向溢出。调用方用稳定键持有单选/多选，本页全选保留跨页键。明确插槽高度或纯测量避免自然高度的一帧收敛，插槽只执行一次且不执行业务。详见[表格指南](docs/Table.md)。
 
 ## 修改样式

@@ -263,6 +263,10 @@ bool ScrollEnabled(ImGuiWindow *window, ImGuiAxis axis)
 {
     return (ScrollOptions(window) & (1 << axis)) != 0;
 }
+ImGuiWindow *ScrollShell(ImGuiWindow *window)
+{
+    return (ScrollOptions(window) & 8) ? window->ParentWindow : window;
+}
 struct BarSettings
 {
     float thickness = 6, inset = 2, minimum = 24;
@@ -326,9 +330,11 @@ ScrollbarGeometry BarGeometry(ImGuiWindow *window, ImGuiAxis axis, float scale, 
     const auto other = axis == ImGuiAxis_X ? ImGuiAxis_Y : ImGuiAxis_X;
     const auto otherSettings = ReadBar(window, other);
     const float inset = settings.inset * scale;
-    const auto inner = window->InnerRect;
+    const auto *shell = ScrollShell(window);
+    const auto inner = shell->InnerRect;
     const float thickness = ImMin(settings.thickness * scale, ImMax(0.f, inner.GetSize()[other] - 2 * inset));
-    const float corner = ScrollEnabled(window, other) && content[other] > viewport[other]
+    const float corner = shell != window ? ImMax(0.f, inner.Max[axis] - window->InnerRect.Max[axis])
+                         : ScrollEnabled(window, other) && content[other] > viewport[other]
                              ? (otherSettings.thickness + otherSettings.inset) * scale
                              : 0.f;
     const float length = ImMax(0.f, inner.GetSize()[axis] - 2 * inset - corner);
@@ -347,6 +353,11 @@ ScrollbarGeometry BarGeometry(ImGuiWindow *window, ImGuiAxis axis, float scale, 
         result.track = {inner.Max.x - inset - thickness, inner.Min.y + inset, thickness, length};
         result.thumb = {result.track.x, result.track.y + start, thickness, thumb};
     }
+    // Native children have a minimum size. If the allocation cannot fit both that viewport and
+    // its rail, clipping content is preferable to painting an overlapping, unusable scrollbar.
+    if (shell != window && (axis == ImGuiAxis_X ? result.track.y < window->InnerRect.Max.y
+                                                : result.track.x < window->InnerRect.Max.x))
+        return {};
     result.visible = true;
     return result;
 }
@@ -358,15 +369,19 @@ void ReserveBar(ImGuiWindow *window, ImGuiAxis axis, float scale)
 {
     auto &g = *GImGui;
     const auto bar = BarGeometry(window, axis, scale, window->ContentSize, window->Scroll[axis]);
+    auto hit = NativeRect(bar.track);
+    hit.ClipWith(ScrollShell(window)->ClipRect);
     if (!bar.visible || !g.HoveredWindow || !ImGui::IsWindowContentHoverable(window) ||
-        !ImGui::IsMouseHoveringRect(NativeRect(bar.track).Min, NativeRect(bar.track).Max))
+        !ImGui::IsMouseHoveringRect(hit.Min, hit.Max, false))
         return;
     // A descendant under an overlay must not claim the hit first. A foreign window/popup never
     // gets replaced. This is native hover ownership, not mouse capture or an input replay.
     auto *hovered = g.HoveredWindow;
-    while (hovered && hovered != window && (hovered->Flags & ImGuiWindowFlags_ChildWindow))
+    const auto *shell = ScrollShell(window);
+    while (hovered && hovered != window && hovered != shell &&
+           (hovered->Flags & ImGuiWindowFlags_ChildWindow))
         hovered = hovered->ParentWindow;
-    if (hovered != window)
+    if (hovered != window && hovered != shell)
         return;
     const auto id = ImGui::GetWindowScrollbarID(window, axis);
     if (g.HoveredId && g.HoveredId != id)
@@ -453,7 +468,10 @@ void BeginScrollArea(ScrollAreaOptions options, float scale)
     auto *window = ImGui::GetCurrentWindow();
     auto &storage = window->StateStorage;
     const auto scaleKey = ScrollKey(window, "##UiCore.Scroll.Scale");
-    const int mask = (options.horizontal ? 1 : 0) | (options.vertical ? 2 : 0) | 4;
+    // Shell ownership is structural. Preserve it before reserving hits so a previous frame's
+    // safe viewport is never temporarily treated as an overlay over rightmost nested controls.
+    const int mask =
+        (options.horizontal ? 1 : 0) | (options.vertical ? 2 : 0) | 4 | (ScrollOptions(window) & 8);
     if (ImGui::GetIO().AppFocusLost || (GImGui->CurrentItemFlags & ImGuiItemFlags_Disabled) ||
         window->SkipItems)
         CancelNativeScroll(window->ID);
@@ -472,6 +490,23 @@ void BeginScrollArea(ScrollAreaOptions options, float scale)
         ReserveBar(window, axis, scale);
     }
     TranslateScrollOrigin(window, previous);
+}
+geometry::Size ScrollbarViewportSize(float scale, bool horizontal, bool vertical, float thickness,
+                                     float inset)
+{
+    const auto extent = ImGui::GetCurrentWindow()->InnerRect.GetSize();
+    const float clearance = (thickness + 2 * inset) * scale;
+    // Keep an explicit positive size: zero means native fill, and children have a 4px minimum.
+    return {ImMax(ImMin(4.f, extent.x), extent.x - (vertical ? clearance : 0.f)) / scale,
+            ImMax(ImMin(4.f, extent.y), extent.y - (horizontal ? clearance : 0.f)) / scale};
+}
+void UseScrollbarShell()
+{
+    auto *window = ImGui::GetCurrentWindow();
+    window->StateStorage.SetInt(ScrollKey(window, "##UiCore.Scroll.Options"), ScrollOptions(window) | 8);
+    // Native wheel targeting uses the completed hover rectangle on the next NewFrame. Include
+    // the rails in that window ownership without widening content clipping or layout.
+    window->OuterRectClipped = window->ParentWindow->OuterRectClipped;
 }
 ScrollMetrics ScrollAreaMetrics(float scale)
 {
@@ -548,9 +583,14 @@ ScrollbarGeometry ScrollAreaBar(ScrollAxis requestedAxis, float scale, float thi
                        ImGuiCol_ScrollbarGrabActive})
         ImGui::PushStyleColor(color, ImVec4(0, 0, 0, 0));
     window->DrawList->PushClipRect({0, 0}, {0, 0}, false);
+    // The safe viewport excludes the rails. Only native bar interaction may use the shell clip;
+    // ordinary content keeps the smaller drawing AND input clip throughout its submission.
+    const auto contentClip = window->ClipRect;
+    window->ClipRect = ScrollShell(window)->ClipRect;
     result.held =
         ImGui::ScrollbarEx(NativeRect(result.track), id, axis, &scroll, static_cast<ImS64>(viewport[axis]),
                            static_cast<ImS64>(content[axis]), ImDrawFlags_None);
+    window->ClipRect = contentClip;
     result.hovered = GImGui->HoveredId == id;
     window->DrawList->PopClipRect();
     ImGui::PopStyleColor(4);
@@ -583,12 +623,13 @@ void PaintScrollAreaOverlay(const std::function<void(ImDrawList &)> &paint)
     if (parent->SkipItems || parent->ClipRect.IsInverted())
         return;
     const auto lastItem = g.LastItemData;
-    const auto clip = parent->ClipRect;
+    const auto *shell = ScrollShell(parent);
+    const auto clip = shell->ClipRect;
     const char *name;
     ImFormatStringToTempBuffer(&name, nullptr, "%s/##ScrollOverlay_%08X", parent->Name,
                                parent->GetID("##ScrollOverlay"));
-    ImGui::SetNextWindowPos(parent->InnerRect.Min);
-    ImGui::SetNextWindowSize(parent->InnerRect.GetSize());
+    ImGui::SetNextWindowPos(shell->InnerRect.Min);
+    ImGui::SetNextWindowSize(shell->InnerRect.GetSize());
     // A last native child sorts after the parent's entire content subtree, while retaining
     // the parent's clipping and window z-order. A global foreground list would cover popups.
     ImGui::Begin(name, nullptr,

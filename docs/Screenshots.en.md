@@ -26,7 +26,7 @@ The demo UI currently uses Chinese labels. SlateUI is a small, independent archi
   <tr>
     <td width="50%" valign="top">
       <a href="assets/screenshots/violet-containers.png"><img src="assets/screenshots/violet-containers.png" alt="Content containers" width="100%"></a>
-      <br><strong>Content containers</strong><br><sub>Size measurement, overlay scrollbars and fixed slots</sub>
+      <br><strong>Content containers</strong><br><sub>Size measurement, safe scrolling and fixed slots</sub>
     </td>
     <td width="50%"></td>
   </tr>

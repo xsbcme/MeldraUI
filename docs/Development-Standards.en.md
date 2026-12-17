@@ -77,7 +77,7 @@ Runtime owns the UI engine session, input, fonts, images and frames; the host ow
 
 Font registration copies data. Images are neutral Runtime-owned CPU RGBA8 handles, never cast GPU addresses. Canvas/Drawing/ItemRef expire at frame end; RenderFrame owns mesh and texture-version snapshots. Before renderer reset or destruction, the host waits for relevant GPU use to finish.
 
-AutoResizer reports synchronous size; ScrollArea clips/scrolls; common Scrollbar owns geometry, input and hover visibility. Default thickness is 4 LU, overlaid without a reserved gutter; products supply colors. Read actual ranges after one content execution, and keep overlays inside parent clipping/window order.
+AutoResizer reports synchronous size; ScrollArea clips/scrolls; common Scrollbar owns geometry, input and hover visibility. Default thickness is 4 LU. Each enabled axis reserves a stable internal rail of thickness + 2 * inset LU (8 LU by default), excluded from content layout, clipping and hit bounds from the first frame. Hover/overflow changes never resize content. Callers need no scrollbar padding; products supply colors. Low-level ScrollArea remains available for explicit overlay composition. Read actual ranges after one content execution, and keep overlays inside parent clipping/window order.
 
 Card and Dialog have fixed header/footer and independently scrolling body. Natural footer sizing may converge on the next frame; cache by instance/stable ID, explain this behavior and never replay slots to measure.
 

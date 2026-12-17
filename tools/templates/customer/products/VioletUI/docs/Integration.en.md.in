@@ -96,7 +96,7 @@ Standalone controls run in a FrameScope and StyleScope, optionally composed with
 
 IDs are separate from visible text; dynamic lists use stable business IDs. Callers retain business values. InputResult separates edit, submit and clear; buffers are writable and zero-terminated. Form configures layout/disabling, FormItem decorates a field without registering a global model. Measurement is pure and slots execute once.
 
-ColorPicker edits inline and writes immediately, without a completion button; compose it with Popover for a popup. Popover width includes padding; ContentWidth returns LU. Card/Dialog have fixed head/foot and separately scrolling bodies. Scrollbar is 4 LU, overlaid and hover-visible by default.
+ColorPicker edits inline and writes immediately, without a completion button; compose it with Popover for a popup. Popover width includes padding; ContentWidth returns LU. Card/Dialog have fixed head/foot and separately scrolling bodies. Scrollbar defaults to 4 LU and hover visibility, with a stable internal 8 LU rail outside content; callers need no extra padding.
 
 Message APIs may queue outside drawing on the UI thread; retain at most three newest entries. DrawMenu draws them once. Submit Dialog in the final menu overlay callback: it opens centered within the menu, can move and survives application focus loss. Modal input belongs to the Runtime, not independently to each menu. Pagination owns no data fetching and switches to simple mode when the full row does not fit.
 

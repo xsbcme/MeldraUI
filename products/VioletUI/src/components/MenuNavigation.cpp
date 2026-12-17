@@ -22,6 +22,6 @@ void DrawMenuNavigation(Context &ui, std::span<const Page> pages, int &selectedP
         }
     } restore;
     Scrollbar(ui, "navigation", {widthLU, heightLU},
-              [&] { NavigationMenu(ui, "pages", items, selectedPage, widthLU, {.iconOnly = true}); });
+              [&] { NavigationMenu(ui, "pages", items, selectedPage, 0, {.iconOnly = true}); });
 }
 } // namespace violet_ui::detail

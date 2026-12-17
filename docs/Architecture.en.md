@@ -76,7 +76,7 @@ Measurement is pure and may run more than once; interactive content slots execut
 
 ContainerRuntime, FloatingRuntime, and DialogRuntime explicitly borrow Runtime and must be destroyed first. Product Context owns normal mechanism instances. Root menus move as a whole; movement and resizing are independent. Child containers provide local layout, clipping, and scrolling. Semantic notifications travel synchronously from registered target to parent; they do not replay input or reverse completed operations.
 
-Public containers draw no background, border, or resize decoration. Products draw those surfaces. Shared Scrollbar reuses geometry, input, overlay painting, and visibility; products supply colors. Its default is 4 LU, without a gutter, visible on region/descendant hover and during dragging. AutoResizer reports available size synchronously without a DOM observer.
+Public containers draw no background, border, or resize decoration. Products draw those surfaces. Shared Scrollbar reuses geometry, input, overlay painting, and visibility; products supply colors. Its default is 4 LU with a stable internal 8 LU rail outside the content viewport, visible on region/descendant hover and during dragging. AutoResizer reports available size synchronously without a DOM observer.
 
 Card/Dialog use fixed header/footer sections and a flexible scrolling body. Popover/Select/Dropdown use nonmodal floating mechanisms. Dialogs open centered inside the menu and remain constrained there; losing application focus cancels dragging but preserves the open dialog and its data. Temporary nonmodal popovers close on focus loss.
 

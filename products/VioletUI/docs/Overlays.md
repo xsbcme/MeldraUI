@@ -61,7 +61,7 @@ Dialog 在 DrawMenu 的最后一个 overlay 回调中提交，页面滚动/卡�
 
 DialogState 由调用方拥有 open 和 LU placement，运行时只借用当前作用域，不保存业务状态指针。Close、右上角关闭、允许的 Escape 会将 open 设为 false；外部设置 false 同样关闭原生层与后代。应用失焦只取消正在进行的拖动，保留弹窗、嵌套模态层、当前位置和业务数据；恢复焦点不会重新打开或居中，也不会生成 ConfirmDialog 结果。省略组件或整个菜单消失会清理所属原生弹层，恢复调用时同步 open=false，避免隐式重新打开；需要再次打开时显式设置 true。
 
-header/content/footer 都是同步借用插槽，内容仅在打开且有可用区域时执行，每帧最多一次。header 不提供时使用 title，footer 缺省不预留区域。内部 Column 使用 padding 和 sectionGap 分配固定头尾与 Fill 正文，标题及叉号通过 Row 对齐；正文组合产品 Scrollbar，内容实际溢出才可滚动，默认覆盖且悬停显示。ContentWidth 返回当前插槽的可用 LU 宽度。headerHeight / footerHeight 是分区基准，空间不足时先收缩正文到零，再收缩头尾；超高插槽内容裁剪，不重复执行测量。极小菜单可能没有可用正文，此时跳过正文回调。
+header/content/footer 都是同步借用插槽，内容仅在打开且有可用区域时执行，每帧最多一次。header 不提供时使用 title，footer 缺省不预留区域。内部 Column 使用 padding 和 sectionGap 分配固定头尾与 Fill 正文，标题及叉号通过 Row 对齐；正文组合产品 Scrollbar，内容实际溢出才可滚动，内部固定预留轨道，默认悬停显示；正文无需手动避让。ContentWidth 返回当前插槽的可用 LU 宽度。headerHeight / footerHeight 是分区基准，空间不足时先收缩正文到零，再收缩头尾；超高插槽内容裁剪，不重复执行测量。极小菜单可能没有可用正文，此时跳过正文回调。
 
 默认提供遮罩、圆角表面、边框和关闭按钮，参数来自 Theme。surface=false 关闭表面及边框，backdrop=false 关闭遮罩，padding=0 取消内边距；这三者相互独立。关闭按钮可由 showClose 禁用，Escape 由 closeOnEscape 控制。自定义 header 不接管默认关闭按钮；标题空间会为其预留。DialogContext 只在本次插槽有效，不可保存。
 

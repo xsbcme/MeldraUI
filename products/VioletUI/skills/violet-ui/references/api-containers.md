@@ -8,7 +8,7 @@
 
 - DrawMenu 的 Page 包含 id/title/description/icon，MenuOptions 提供 movable/resizable/minimum/footerText，overlay 回调在页面之后。
 - Card 的 sizeLU 传逻辑尺寸，header/body/footer 各最多一次，正文独立滚动。自动页脚高度首次用上一帧结果，可显式给 footerHeight。
-- 产品 Scrollbar 从通用层组合默认覆盖条：4 LU、hover 显示、不占正文宽度。Collapse 的开关状态由调用方持有。
+- 产品 Scrollbar 复用通用层：4 LU、hover 显示，每个启用轴在正文视口外固定预留 8 LU 轨道，无需调用方补边距。Collapse 的开关状态由调用方持有。
 - MenuOptions.pageScroll 默认 true；固定标签页使用 false，由 Tabs.height=0.f 管理正文滚动。Card 中同样使用 bodyScroll=false，避免嵌套外层滚动。
 
 ## violet_ui/Menu.h

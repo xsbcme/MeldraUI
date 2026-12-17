@@ -26,7 +26,7 @@ VioletUI 演示目前使用中文文案；SlateUI 是少量独立组件的架构
   <tr>
     <td width="50%" valign="top">
       <a href="assets/screenshots/violet-containers.png"><img src="assets/screenshots/violet-containers.png" alt="内容容器" width="100%"></a>
-      <br><strong>内容容器</strong><br><sub>尺寸检测、覆盖滚动条与固定头尾</sub>
+      <br><strong>内容容器</strong><br><sub>尺寸检测、安全滚动区域与固定头尾</sub>
     </td>
     <td width="50%"></td>
   </tr>

@@ -31,7 +31,7 @@ DrawLayout Rect uses LU; callback size uses drawing pixels. Positioned recursive
 
 ## Scrolling and notifications
 
-ScrollArea supplies nonvisual clipping and a single scroll state. Scrollbar adds geometry, interaction and drawing: vertical by default, 4 LU thickness, 2 LU inset, 24 LU minimum thumb, overlaid without a gutter. Bars show only on actual overflow and region/descendant hover, remaining visible while dragging. Products may supply colors; any content clearance is explicit outer-layout policy.
+ScrollArea supplies nonvisual clipping and a single scroll state. Scrollbar adds geometry, interaction and drawing: vertical by default, 4 LU thickness, 2 LU inset, 24 LU minimum thumb. Each enabled axis reserves thickness + 2 * inset LU (8 LU by default) outside the safe content viewport. Bars show only on actual overflow and region/descendant hover, remaining visible while dragging. Products may supply colors. Visibility never resizes content and callers need no extra padding. Low-level ScrollArea still supports explicit overlay composition.
 
 ScrollMetrics viewport/content/offset/maximum use LU; scrollbar rectangles use drawing pixels. First/new overflow hit geometry may converge the next frame without replaying content. ScrollTo applies on next entry; PaintOverlay borrows a locally clipped noninteractive layer.
 
@@ -42,3 +42,5 @@ Container events synchronously notify from target to parent in the current frame
 FloatingContainer manages nonmodal attached layers that close on focus loss. DialogContainer manages modal bounds, placement and lifetime; focus loss cancels dragging while retaining open state. OverlayContainer supplies a local overlay without owning messages or product colors. Products compose surfaces/content themselves.
 
 Input modality belongs to Runtime. Menu-shaped bounds/backdrops do not establish independent modal contexts for multiple menus. Consult the selected product API for supported overlay components.
+
+The library uses the native scroll state for wheel input, nested edge handoff, wheel input over rails, drag capture and DPI conversion. Standard platform adapters forward system wheel events. A custom host only feeds Runtime.Input().Wheel; individual scrolling containers need no event handlers.

@@ -29,7 +29,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
   <tr>
     <td width="50%" valign="top">
       <a href="docs/assets/screenshots/violet-containers.png"><img src="docs/assets/screenshots/violet-containers.png" alt="内容容器" width="100%"></a>
-      <br><strong>内容容器</strong><br><sub>尺寸检测、覆盖滚动条与固定头尾</sub>
+      <br><strong>内容容器</strong><br><sub>尺寸检测、安全滚动区域与固定头尾</sub>
     </td>
     <td width="50%" valign="top">
       <a href="docs/assets/screenshots/violet-colors.png"><img src="docs/assets/screenshots/violet-colors.png" alt="颜色面板" width="100%"></a>
@@ -83,7 +83,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 - **自动显示适配**：96 DPI 逻辑单位，使用系统窗口 DPI；分辨率改变可用空间，空间不足时重排或滚动。
 - **菜单交互**：整个菜单移动，移动/调整大小独立开关；弹窗在菜单内居中并受其边界约束。
 - **统一样式配置**：产品内基础色板、语义颜色、间距、字号、圆角、边框、动效和组件覆盖。
-- **覆盖滚动条**：默认 4 LU，不挤占内容宽度，悬停显示、拖动保持，产品提供颜色。
+- **滚动容器**：默认 4 LU，内部固定预留 8 LU 轨道区域，正文自动避让，悬停显示、拖动保持，产品提供颜色。
 - **渲染解耦**：相同产品源码生成中立绘制帧，交给可选提交器或应用自己的渲染实现。
 
 这是一套即时模式 C++ UI，不实现浏览器 DOM、CSS 解析、Vue 响应式模型或应用业务框架。更换图形提交器与更换 UI 引擎是两个独立工程任务。

@@ -445,7 +445,7 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
     }
     const float padding = t.metrics.cardPadding;
     const float contentWidth = std::max(0.f, width - 2 * padding);
-    const auto allocated = Allocate(ui, columns, contentWidth, options.selectionMode);
+    auto allocated = Allocate(ui, columns, contentWidth, options.selectionMode);
     const float minimumContent = std::max(
         {t.metrics.buttonHeight, MeasureCheckbox(ui, "").preferred.height, s.Lu(flow::TextHeight())});
     const float rowHeight = std::max(options.rowHeight.value_or(t.metrics.tableRowHeight),
@@ -541,26 +541,31 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
         result.scroll =
             Scrollbar(ui, "body", {body.width, body.height},
                       [&] {
+                          const auto available = flow::Available();
+                          const float viewportWidth = std::max(0.f, s.Lu(available.x));
+                          const float viewportHeight = std::max(0.f, s.Lu(available.y));
+                          allocated = Allocate(ui, columns, viewportWidth, options.selectionMode);
                           if (options.loading || keys.empty())
                           {
                               const auto &custom = options.loading ? slots.loading : slots.empty;
                               const auto &measure = options.loading ? slots.loadingMeasure : slots.emptyMeasure;
                               const float contentHeight =
-                                  measure ? std::max(0.f, measure(body.width))
+                                  measure ? std::max(0.f, measure(viewportWidth))
                                   : !custom && !options.loading
-                                      ? MeasureEmpty(ui, body.width,
-                                                     {.description = options.emptyText, .width = body.width})
+                                      ? MeasureEmpty(
+                                            ui, viewportWidth,
+                                            {.description = options.emptyText, .width = viewportWidth})
                                             .preferred.height
-                                      : body.height;
-                              DrawCenteredContent(ui, body.width, body.height, contentHeight, [&] {
+                                      : viewportHeight;
+                              DrawCenteredContent(ui, viewportWidth, viewportHeight, contentHeight, [&] {
                                   if (custom)
-                                      custom({body.width, body.height});
+                                      custom({viewportWidth, viewportHeight});
                                   else if (options.loading)
-                                      Loading(ui, "loading", {body.width, body.height}, true, [] {},
+                                      Loading(ui, "loading", {viewportWidth, viewportHeight}, true, [] {},
                                               {.text = options.loadingText});
                                   else
-                                      Empty(ui, "empty", {.description = options.emptyText,
-                                                           .width = body.width});
+                                      Empty(ui, "empty",
+                                            {.description = options.emptyText, .width = viewportWidth});
                               });
                           }
                           else if (!allocated.native.empty())
@@ -572,23 +577,23 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
         if (!options.loading && !keys.empty())
         {
             const float leftX = origin.x + s.Px(body.x + allocated.selection);
-            const float verticalGutter = result.scroll.maximum.y > 0 ? 6.f : 0.f;
-            const float rightX = origin.x + s.Px(body.x + body.width - allocated.rightPinnedWidth -
-                                                 verticalGutter);
+            const float rightX =
+                origin.x + s.Px(body.x + result.scroll.viewport.width - allocated.rightPinnedWidth);
             const float bodyY = origin.y + s.Px(body.y);
-            const float bodyHeight = std::max(0.f, body.height -
-                (result.scroll.maximum.x > 0 ? 6.f : 0.f));
+            const float bodyHeight = result.scroll.viewport.height;
             if (!allocated.leftPinned.empty())
-                PinnedRows(ui, columns, allocated, allocated.leftPinned, keys, selection, options,
-                           leftX, bodyY, std::max(0.f, body.width - allocated.rightPinnedWidth),
+                PinnedRows(ui, columns, allocated, allocated.leftPinned, keys, selection, options, leftX,
+                           bodyY, std::max(0.f, result.scroll.viewport.width - allocated.rightPinnedWidth),
                            bodyHeight, rowHeight, result.scroll.offset.y, "left-pinned-rows");
             if (!allocated.rightPinned.empty())
-                PinnedRows(ui, columns, allocated, allocated.rightPinned, keys, selection, options,
-                           rightX, bodyY, std::min(allocated.rightPinnedWidth, body.width),
+                PinnedRows(ui, columns, allocated, allocated.rightPinned, keys, selection, options, rightX,
+                           bodyY, std::min(allocated.rightPinnedWidth, result.scroll.viewport.width),
                            bodyHeight, rowHeight, result.scroll.offset.y, "right-pinned-rows");
         }
     }
-    const auto header = gridNode.children[0].box.border;
+    auto header = gridNode.children[0].box.border;
+    if (VisibleSize(ui, body))
+        header.width = result.scroll.viewport.width;
     if (options.showHeader && VisibleSize(ui, header) && !allocated.native.empty())
     {
         Position(ui, origin, header);
@@ -606,8 +611,7 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
         const float headerX = origin.x + s.Px(header.x);
         const float headerY = origin.y + s.Px(header.y);
         const float leftX = headerX + s.Px(allocated.selection);
-        const float verticalGutter = result.scroll.maximum.y > 0 ? 6.f : 0.f;
-        const float rightX = headerX + s.Px(header.width - allocated.rightPinnedWidth - verticalGutter);
+        const float rightX = headerX + s.Px(header.width - allocated.rightPinnedWidth);
         if (!allocated.leftPinned.empty())
             PinnedHeader(ui, columns, allocated, allocated.leftPinned, leftX, headerY, header.height,
                          "left-pinned-header");

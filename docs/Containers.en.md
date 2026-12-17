@@ -103,11 +103,13 @@ VioletUI supplies menu bounds and draws the backdrop there. Modal input still bl
 
 AutoResizer reports current nonnegative available LU width/height synchronously. It creates no native window/item, saved callback, asynchronous observer, or extra footprint. Its dependency on an active UI session puts it in UiRuntime, not pure Layout.
 
-ScrollArea is a nonvisual child RAII scope using the engine's single scroll state. Metrics describe currently submitted content in LU. Actual overflow determines scrollbar geometry without changing content width; axes are independent. Low-level ScrollArea does not paint bars; shared Scrollbar does, with product-provided colors.
+ScrollArea is a nonvisual child RAII scope using the engine's single scroll state. Metrics describe currently submitted content in LU. Low-level ScrollArea provides overlay bar geometry only for actual overflow, without reserving content space or painting bars. Axes are independent. Normal composition uses shared Scrollbar, which allocates a safe content viewport and separate rails, with product-provided colors.
 
 Overlay hit regions are prepared before content using the previous completed extent; Bar updates metrics/paint afterward. Custom Bar options must be declared through PrepareBar first. Shared Scrollbar handles that automatically. First/new overflow may converge one frame later rather than replaying content.
 
-Default shared bars are 4 LU, visible on region/descendant hover and throughout dragging. Products may supply track/thumb/hover/active colors, otherwise the current style is inherited. Navigation, page, and Card do not override thickness. Explicit content padding is caller policy. ChildContainer remains available for clipping-only or native-scroll cases.
+Default shared bars are 4 LU, visible on region/descendant hover and throughout dragging. Products may supply track/thumb/hover/active colors, otherwise the current style is inherited. Navigation, page, and Card do not override thickness. The outer allocation includes stable rails of thickness + 2 * inset LU per enabled axis (8 LU by default). Content layout, clipping, hit bounds and Metrics.viewport exclude these rails from the first frame. Hover/overflow changes do not resize content; no caller padding is needed. ChildContainer remains available for clipping-only or native-scroll cases.
+
+The library uses the native scroll state for wheel input, nested edge handoff, wheel input over rails, drag capture and DPI conversion. Standard platform adapters forward system wheel events. A custom host only feeds Runtime.Input().Wheel; individual scrolling containers need no event handlers.
 
 ## Extending the mechanism
 

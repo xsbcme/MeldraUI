@@ -3,8 +3,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <functional>
-#include <meldra/layout/AutoResizer.h>
 #include <iostream>
+#include <meldra/layout/AutoResizer.h>
 #include <optional>
 #include <stdexcept>
 #include <thread>
@@ -14,6 +14,7 @@
 #include <violet_ui/Widgets.h>
 #include <violet_ui/components/Dialog.h>
 #include <violet_ui/components/Popover.h>
+#include <violet_ui/containers/Scrollbar.h>
 #ifdef IMGUI_VERSION
 #error The product leaks its private UI engine into customer headers.
 #endif
@@ -139,6 +140,53 @@ void PublicInteraction()
     c.runtime.Input().Focus(true);
     c.Frame(draw, overlay);
     Require(dialog.open, "Regaining focus preserves modal state");
+}
+void PublicScrolling()
+{
+    for (float dpi : {96.f, 144.f, 192.f})
+    {
+        Client c;
+        c.info.display.dpi = dpi;
+        violet_ui::ScrollbarResult result;
+        meldra::Vec2 contentPoint, fieldMax, sliderMax;
+        std::array<char, 32> text{};
+        int value = 250, calls = 0;
+        const auto draw = [&] {
+            result = violet_ui::Scrollbar(c.ui, "scrolling", {300, 160}, [&] {
+                ++calls;
+                meldra::layout::AutoResizer(c.ui.Scale(), [&](meldra::geometry::Size size) {
+                    Require(std::abs(size.width - 292) < .01f,
+                            "Customer layout receives safe width without extra padding");
+                    const auto cursor = c.runtime.Draw().CursorPx();
+                    contentPoint = {cursor.x + 20, cursor.y + 20};
+                    violet_ui::Slider(c.ui, "interval", value, 0, 500, size.width);
+                    sliderMax = c.runtime.Draw().ItemMaxPx();
+                    violet_ui::Input(c.ui, "rightmost-field", text, size.width);
+                    fieldMax = c.runtime.Draw().ItemMaxPx();
+                    for (int i = 0; i < 40; ++i)
+                        violet_ui::Text(c.ui, "Scrollable content");
+                });
+            });
+        };
+        c.Frame(draw);
+        Require(calls == 1 && result.vertical.visible && sliderMax.x <= result.vertical.track.x &&
+                    fieldMax.x <= result.vertical.track.x,
+                "First public frame keeps slider badge and input outside the scrollbar");
+        c.Frame(draw);
+        c.runtime.Input().Pointer(contentPoint);
+        c.Frame(draw);
+        c.runtime.Input().Wheel({0, -1});
+        c.Frame(draw);
+        Require(result.metrics.offset.y > 0, "Public input queue scrolls content without a wheel callback");
+        const float before = result.metrics.offset.y;
+        c.runtime.Input().Pointer({result.vertical.thumb.x + result.vertical.thumb.width / 2,
+                                   result.vertical.thumb.y + result.vertical.thumb.height / 2});
+        c.Frame(draw);
+        c.runtime.Input().Wheel({0, -1});
+        c.Frame(draw);
+        Require(result.metrics.offset.y > before,
+                "Public input queue also scrolls while the pointer is over the rail");
+    }
 }
 void PublicFocusFeedback()
 {
@@ -388,6 +436,7 @@ int main()
                     build.label == "v" + std::string(build.version) + "+" + std::to_string(build.revision),
                 "Public version information matches the compiled library");
         PublicInteraction();
+        PublicScrolling();
         PublicFocusFeedback();
         ResourcesAndLifecycle();
         BoxLayoutIntegration();

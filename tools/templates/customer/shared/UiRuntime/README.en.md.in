@@ -68,9 +68,11 @@ Snapshots hold current-frame geometry. Events notify synchronously from target t
 
 AutoResizer synchronously reports available LU at its call location without a window, ID, observer or footprint. It is not an asynchronous ResizeObserver and does not measure the content subsequently drawn by its callback. Each invocation calls the callback once.
 
-Scrollbar defaults to vertical, 4 LU thickness, 2 LU inset and a 24 LU minimum thumb. Bars overlay content without a gutter. They paint only for actual overflow on region/descendant hover and stay visible while dragging. Products supply raw RGBA colors; shared drawing applies Alpha once. ScrollbarOptions controls axes, visibility and dimensions. Width 0 fills available width; height must be positive. Optional content clearance belongs to outer layout.
+Scrollbar defaults to vertical, 4 LU thickness, 2 LU inset and a 24 LU minimum thumb. Bars use a separate reserved rail outside the safe content viewport. They paint only for actual overflow on region/descendant hover and stay visible while dragging. Products supply raw RGBA colors; shared drawing applies Alpha once. ScrollbarOptions controls axes, visibility and dimensions. Width 0 fills available width; height must be positive. Each enabled axis reserves thickness + 2 * inset LU (8 LU by default). Available content size and Metrics.viewport exclude the rails from the first frame and remain stable across overflow/visibility changes. No caller padding is needed.
 
 ScrollMetrics viewport/content/offset/maximum use LU; ScrollbarGeometry uses drawing/input pixels. Query current metrics after content. Submit Bar at most once per axis per frame; declare changed hit geometry with PrepareBar before content. Initial overflow hit regions use the previous completed frame and metrics update after submission. ScrollTo applies on the next entry. PaintOverlay only borrows a locally clipped noninteractive layer without extending content or covering unrelated windows.
+
+The library uses the native scroll state for wheel input, nested edge handoff, wheel input over rails, drag capture and DPI conversion. Standard platform adapters forward system wheel events. A custom host only feeds Runtime.Input().Wheel; individual scrolling containers need no event handlers.
 
 ## Overlays
 

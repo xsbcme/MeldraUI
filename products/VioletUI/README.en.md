@@ -126,7 +126,7 @@ Real frame flow: forward all platform input → BeginFrame → DrawMenu → End 
 - Input buffers are writable and zero-terminated. Input with Options reports changed/submitted/cleared; Button reports activation; Slider/Select report value changes.
 - Form required/status/help/message only present caller-owned state, without validation rules, model registration or automatic saving.
 - Popover width includes padding; use ContentWidth inside. ColorPicker has no popup or completion button. ColorField adds a visible color field and popup; see [color control parameters](docs/Colors.en.md). Dialog opens centered within the menu and remains open on focus loss; modal input belongs to the Runtime.
-- Card/Dialog headers and footers stay fixed while bodies scroll. Shared scrollbars default to 4-LU hover overlays without a content gutter.
+- Card/Dialog headers and footers stay fixed while bodies scroll. Shared scrollbars default to 4 LU, show on hover, and reserve stable internal 8 LU rails outside content.
 - Table `height=0` fills a bounded parent; only rows scroll vertically and the header follows horizontal scrolling. Automatic columns share remaining width by weight within min/max bounds, with horizontal overflow when narrow. Caller-owned single/multiple selection uses stable keys; current-page select-all preserves off-page keys. Explicit slot height or pure measurement avoids natural one-frame convergence; slots run once without business work. See [Table](docs/Table.en.md).
 
 ## Customize appearance

@@ -8,7 +8,7 @@ Generated from public headers. Declarations, parameter types, default values and
 
 - DrawMenu Page has id/title/description/icon. MenuOptions exposes movable/resizable/minimum/footerText. The overlay callback runs after page content.
 - Pass Card logical sizeLU; header/body/footer execute at most once with independently scrolling body. Automatic footer height uses the prior frame; supply footerHeight for explicit allocation.
-- Product Scrollbar composes the shared 4-LU hover overlay without a content gutter. Callers own Collapse state.
+- Product Scrollbar uses shared 4-LU hover bars with a stable internal 8-LU rail per enabled axis, outside content and without caller padding. Callers own Collapse state.
 - MenuOptions.pageScroll defaults to true. Use false with Tabs.height=0.f for a fixed header and pane-owned scrolling. In Card, use bodyScroll=false to avoid an outer scroll region.
 
 ## violet_ui/Menu.h
