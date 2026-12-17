@@ -1,4 +1,4 @@
-# VioletUI 0.12.0 · 可选宿主接入
+# VioletUI 0.13.0 · 可选宿主接入
 
 **中文** | [English](api-host.en.md)
 

@@ -1,4 +1,4 @@
-# VioletUI 0.12.0 · 公共布局、容器和滚动机制
+# VioletUI 0.13.0 · 公共布局、容器和滚动机制
 
 **中文** | [English](mechanisms.en.md)
 

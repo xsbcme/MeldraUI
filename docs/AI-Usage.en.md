@@ -6,7 +6,7 @@ Each product maintains a separate skill for source consumers: components, public
 
 | Product | Usage | API | Skill |
 |---|---|---|---|
-| VioletUI 0.12.0 | [Usage and recipes](../products/VioletUI/docs/Usage.en.md) | [Complete index](../products/VioletUI/docs/api/index.en.md) | [violet-ui](../products/VioletUI/skills/violet-ui/SKILL.md) |
+| VioletUI 0.13.0 | [Usage and recipes](../products/VioletUI/docs/Usage.en.md) | [Complete index](../products/VioletUI/docs/api/index.en.md) | [violet-ui](../products/VioletUI/skills/violet-ui/SKILL.md) |
 | SlateUI 0.3.0 | [Usage and recipes](../products/SlateUI/docs/Usage.en.md) | [Complete index](../products/SlateUI/docs/api/index.en.md) | [slate-ui](../products/SlateUI/skills/slate-ui/SKILL.md) |
 
 VioletUI is the full component library, including Table data presentation and 16 component demo pages (indices 0–15). Table opens with `--page=15`; see the [demo catalog](Component-Demos.en.md). SlateUI only supplies Button, Input, Select, Card and Menu. Similar naming does not imply feature parity. Future products can reuse the documentation structure while implementing their own components.

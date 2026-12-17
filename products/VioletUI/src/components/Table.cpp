@@ -14,9 +14,9 @@
 #include <numeric>
 #include <stdexcept>
 #include <unordered_set>
+#include <violet_ui/Layout.h>
 #include <violet_ui/components/Empty.h>
 #include <violet_ui/components/Loading.h>
-#include <violet_ui/Layout.h>
 #include <violet_ui/components/Table.h>
 #include <violet_ui/widgets/Checkbox.h>
 #include <violet_ui/widgets/Radio.h>
@@ -120,6 +120,66 @@ void Cell(Context &ui, float width, float height, const std::function<void(float
     // The native grid supplies column clipping and Available(). The explicit allocation given
     // to custom cells excludes both insets, so controls can use it without measuring/replay.
     content(contentWidth, contentHeight);
+}
+float VerticalOffset(float height, float contentHeight, TableVerticalAlign align)
+{
+    const float remaining = std::max(0.f, height - contentHeight);
+    return align == TableVerticalAlign::Bottom   ? remaining
+           : align == TableVerticalAlign::Center ? remaining / 2
+                                                 : 0.f;
+}
+void AlignedContent(Context &ui, float width, float height, TableVerticalAlign align,
+                    const std::function<float()> &measure, const std::function<void()> &content)
+{
+    const auto key = flow::Id("##TableContentHeight");
+    const auto &s = ui.Scale();
+    float naturalHeight = height;
+    if (measure)
+    {
+        naturalHeight = measure();
+        ValidateTableDimension(naturalHeight);
+    }
+    else
+    {
+        const auto &cache = UiAccess::Get(ui).tableCellHeights_;
+        const auto found = cache.find(key);
+        if (found != cache.end() && found->second.width == width && found->second.scale == s.Factor())
+            naturalHeight = found->second.height;
+    }
+    const auto origin = flow::Cursor();
+    flow::Cursor({origin.x, origin.y + s.Px(VerticalOffset(height, naturalHeight, align))});
+    {
+        GroupScope group;
+        content();
+    }
+    const float actualHeight = std::max(0.f, s.Lu(flow::ItemSize().y));
+    // Callbacks may submit nested tables and rehash the cache. Retain no references across them.
+    UiAccess::RememberTableCellHeight(ui, key, actualHeight, width, s.Factor(),
+                                      meldra::ui::session::FrameIndex());
+}
+void BodyCell(Context &ui, const TableColumnView &column, const TableCellContext &cell)
+{
+    if (!column.customCell)
+    {
+        column.cell(cell);
+        return;
+    }
+    AlignedContent(ui, cell.width, cell.height, column.verticalAlign,
+                   column.cellMeasure ? std::function<float()>([&] { return column.cellMeasure(cell); })
+                                      : std::function<float()>{},
+                   [&] { column.cell(cell); });
+}
+void HeadingCell(Context &ui, const TableColumnView &column, float width, float height)
+{
+    if (column.header)
+        AlignedContent(ui, width, height, column.verticalAlign,
+                       column.headerMeasure
+                           ? std::function<float()>([&] { return column.headerMeasure(width); })
+                           : std::function<float()>{},
+                       [&] { column.header(width, height); });
+    else
+        DrawTableText(ui, column.title, width, height, TextTone::Muted, column.align, TextSize::Small,
+                      column.verticalAlign);
 }
 struct Columns
 {
@@ -235,8 +295,9 @@ void Rows(Context &ui, std::span<const TableColumnView> columns, const Columns &
                 continue;
             IdScope columnId(ui, column.id);
             Cell(ui, allocated.widths[i], height, [&](float width, float contentHeight) {
-                column.cell({row, keys[row], width, contentHeight,
-                             selectionEnabled && selection.Contains(keys[row])});
+                BodyCell(ui, column,
+                         {row, keys[row], width, contentHeight,
+                          selectionEnabled && selection.Contains(keys[row])});
             });
         }
         if (focus || theme.metrics.borderWidth > 0)
@@ -298,13 +359,8 @@ void Header(Context &ui, std::span<const TableColumnView> columns, const Columns
         if (column.pin != TableColumnPin::None)
             continue;
         IdScope columnId(ui, column.id);
-        Cell(ui, allocated.widths[i], height, [&](float width, float contentHeight) {
-            if (column.header)
-                column.header(width, contentHeight);
-            else
-                DrawTableText(ui, column.title, width, contentHeight, TextTone::Muted, column.align,
-                              TextSize::Small);
-        });
+        Cell(ui, allocated.widths[i], height,
+             [&](float width, float contentHeight) { HeadingCell(ui, column, width, contentHeight); });
     }
 }
 void PinnedHeader(Context &ui, std::span<const TableColumnView> columns, const Columns &allocated,
@@ -313,8 +369,11 @@ void PinnedHeader(Context &ui, std::span<const TableColumnView> columns, const C
     if (pinned.empty())
         return;
     const auto &s = ui.Scale();
-    const float width = pinned.empty() ? 0.f : std::accumulate(
-        pinned.begin(), pinned.end(), 0.f, [&](float total, std::size_t i) { return total + allocated.widths[i]; });
+    const float width =
+        pinned.empty() ? 0.f
+                       : std::accumulate(pinned.begin(), pinned.end(), 0.f, [&](float total, std::size_t i) {
+                             return total + allocated.widths[i];
+                         });
     flow::Cursor({x, y});
     meldra::containers::ChildContainer area(UiAccess::Containers(ui), id, {width, height}, s,
                                             {false, false, false, false});
@@ -336,20 +395,15 @@ void PinnedHeader(Context &ui, std::span<const TableColumnView> columns, const C
             continue;
         const auto &column = columns[i];
         IdScope columnId(ui, column.id);
-        Cell(ui, allocated.widths[i], height, [&](float cellWidth, float cellHeight) {
-            if (column.header)
-                column.header(cellWidth, cellHeight);
-            else
-                DrawTableText(ui, column.title, cellWidth, cellHeight, TextTone::Muted, column.align,
-                              TextSize::Small);
-        });
+        Cell(ui, allocated.widths[i], height,
+             [&](float cellWidth, float cellHeight) { HeadingCell(ui, column, cellWidth, cellHeight); });
     }
 }
 
 void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Columns &allocated,
                 std::span<const std::size_t> pinned, std::span<const std::string> keys,
-                TableSelection &selection, const TableOptions &options, float x, float y,
-                float width, float height, float rowHeight, float verticalOffset, const char *id)
+                TableSelection &selection, const TableOptions &options, float x, float y, float width,
+                float height, float rowHeight, float verticalOffset, const char *id)
 {
     if (pinned.empty() || keys.empty())
         return;
@@ -370,7 +424,8 @@ void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Col
     for (std::size_t row = 0; row < keys.size(); ++row)
     {
         grid::NextRow(s.Px(rowHeight));
-        const bool selected = options.selectionMode != TableSelectionMode::None && selection.Contains(keys[row]);
+        const bool selected =
+            options.selectionMode != TableSelectionMode::None && selection.Contains(keys[row]);
         auto background = selected ? theme.colors.selected : theme.colors.card;
         if (!selected && options.striped && row % 2)
             background = style::Mix(theme.colors.card, theme.colors.element, .5f);
@@ -383,10 +438,9 @@ void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Col
             const auto &column = columns[i];
             IdScope rowId(ui, keys[row].c_str());
             IdScope columnId(ui, column.id);
-            Cell(ui, allocated.widths[i], rowHeight,
-                 [&](float cellWidth, float cellHeight) {
-                     column.cell({row, keys[row], cellWidth, cellHeight, selected});
-                 });
+            Cell(ui, allocated.widths[i], rowHeight, [&](float cellWidth, float cellHeight) {
+                BodyCell(ui, column, {row, keys[row], cellWidth, cellHeight, selected});
+            });
         }
         if (theme.metrics.borderWidth > 0)
         {
@@ -403,7 +457,7 @@ void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Col
 } // namespace
 
 void DrawTableText(Context &ui, std::string_view text, float width, float height, TextTone tone,
-                   TextAlign align, TextSize size)
+                   TextAlign align, TextSize size, TableVerticalAlign verticalAlign)
 {
     const TextOptions options{.tone = tone,
                               .layout = TextLayout::Ellipsis,
@@ -413,8 +467,8 @@ void DrawTableText(Context &ui, std::string_view text, float width, float height
                               .align = align};
     const auto measured = MeasureText(ui, text, options);
     const auto origin = flow::Cursor();
-    flow::Cursor(
-        {origin.x, origin.y + ui.Scale().Px(std::max(0.f, (height - measured.preferred.height) / 2))});
+    flow::Cursor({origin.x, origin.y + ui.Scale().Px(VerticalOffset(height, measured.preferred.height,
+                                                                    verticalAlign))});
     Text(ui, text, options);
 }
 
@@ -539,40 +593,40 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
     {
         Position(ui, origin, body);
         result.scroll =
-            Scrollbar(ui, "body", {body.width, body.height},
-                      [&] {
-                          const auto available = flow::Available();
-                          const float viewportWidth = std::max(0.f, s.Lu(available.x));
-                          const float viewportHeight = std::max(0.f, s.Lu(available.y));
-                          allocated = Allocate(ui, columns, viewportWidth, options.selectionMode);
-                          if (options.loading || keys.empty())
-                          {
-                              const auto &custom = options.loading ? slots.loading : slots.empty;
-                              const auto &measure = options.loading ? slots.loadingMeasure : slots.emptyMeasure;
-                              const float contentHeight =
-                                  measure ? std::max(0.f, measure(viewportWidth))
-                                  : !custom && !options.loading
-                                      ? MeasureEmpty(
-                                            ui, viewportWidth,
-                                            {.description = options.emptyText, .width = viewportWidth})
-                                            .preferred.height
-                                      : viewportHeight;
-                              DrawCenteredContent(ui, viewportWidth, viewportHeight, contentHeight, [&] {
-                                  if (custom)
-                                      custom({viewportWidth, viewportHeight});
-                                  else if (options.loading)
-                                      Loading(ui, "loading", {viewportWidth, viewportHeight}, true, [] {},
-                                              {.text = options.loadingText});
-                                  else
-                                      Empty(ui, "empty",
-                                            {.description = options.emptyText, .width = viewportWidth});
-                              });
-                          }
-                          else if (!allocated.native.empty())
-                              Rows(ui, columns, allocated, keys, eligibility, selection, options, result,
-                                   rowHeight);
-                      },
-                      {.horizontal = true})
+            Scrollbar(
+                ui, "body", {body.width, body.height},
+                [&] {
+                    const auto available = flow::Available();
+                    const float viewportWidth = std::max(0.f, s.Lu(available.x));
+                    const float viewportHeight = std::max(0.f, s.Lu(available.y));
+                    allocated = Allocate(ui, columns, viewportWidth, options.selectionMode);
+                    if (options.loading || keys.empty())
+                    {
+                        const auto &custom = options.loading ? slots.loading : slots.empty;
+                        const auto &measure = options.loading ? slots.loadingMeasure : slots.emptyMeasure;
+                        const float contentHeight =
+                            measure ? std::max(0.f, measure(viewportWidth))
+                            : !custom && !options.loading
+                                ? MeasureEmpty(ui, viewportWidth,
+                                               {.description = options.emptyText, .width = viewportWidth})
+                                      .preferred.height
+                                : viewportHeight;
+                        DrawCenteredContent(ui, viewportWidth, viewportHeight, contentHeight, [&] {
+                            if (custom)
+                                custom({viewportWidth, viewportHeight});
+                            else if (options.loading)
+                                Loading(ui, "loading", {viewportWidth, viewportHeight}, true, [] {},
+                                        {.text = options.loadingText});
+                            else
+                                Empty(ui, "empty",
+                                      {.description = options.emptyText, .width = viewportWidth});
+                        });
+                    }
+                    else if (!allocated.native.empty())
+                        Rows(ui, columns, allocated, keys, eligibility, selection, options, result,
+                             rowHeight);
+                },
+                {.horizontal = true})
                 .metrics;
         if (!options.loading && !keys.empty())
         {

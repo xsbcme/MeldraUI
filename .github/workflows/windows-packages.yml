@@ -112,6 +112,8 @@ jobs:
           $assets = @(Get-ChildItem -LiteralPath $directory -File | ForEach-Object FullName)
           & gh release upload $env:RELEASE_TAG @assets
           if ($LASTEXITCODE -ne 0) { throw 'Asset upload failed; the release remains a draft' }
-          $prerelease = ($metadata.version -match '^0\.' -or $env:RELEASE_TAG.Contains('-')).ToString().ToLowerInvariant()
-          & gh release edit $env:RELEASE_TAG --draft=false "--prerelease=$prerelease" --latest=false
+          $isPrerelease = $env:RELEASE_TAG.Contains('-')
+          $prerelease = $isPrerelease.ToString().ToLowerInvariant()
+          $latest = (-not $isPrerelease).ToString().ToLowerInvariant()
+          & gh release edit $env:RELEASE_TAG --draft=false "--prerelease=$prerelease" "--latest=$latest"
           if ($LASTEXITCODE -ne 0) { throw 'Could not publish the release' }

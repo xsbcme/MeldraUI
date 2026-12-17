@@ -248,6 +248,20 @@ class ExportProductTests(unittest.TestCase):
         self.assertNotIn("documentation", metadata)
         self.assertTrue((self.output / "AI-Guide.md").is_file())
 
+    def test_customer_exports_linked_component_checklists(self):
+        self.customer_materials()
+        self.write("products/Amber/docs/usage.json", json.dumps({
+            "skill": "amber-ui", "groups": [], "recipes": [], "componentChecks": {}}))
+        self.write("products/Amber/skills/amber-ui/SKILL.md",
+                   "[Checks](references/component-checklists.en.md)\n")
+        for suffix in (".md", ".en.md"):
+            self.write(f"products/Amber/skills/amber-ui/references/component-checklists{suffix}",
+                       "# Component checks\n")
+        exporter.export_product(self.root, "Amber", self.output, customer=True, maintainer="Maintainer")
+        for suffix in (".md", ".en.md"):
+            self.assertTrue((self.output / "products/Amber/skills/amber-ui/references" /
+                             f"component-checklists{suffix}").is_file())
+
     def test_customer_renderer_exports_keep_compiled_program_inputs(self):
         self.customer_materials()
         self.write("integration/renderers/CMakeLists.txt", "# optional adapters\n")

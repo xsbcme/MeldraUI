@@ -2,7 +2,7 @@
 
 [中文](Integration.md) | **English**
 
-VioletUI 0.12.0 provides an independent menu, controls and layout. Runtime owns the UI session and frames; customers own windows, devices, commands and Present. Ordinary integration includes no imgui.h and calls no native frame functions.
+VioletUI 0.13.0 provides an independent menu, controls and layout. Runtime owns the UI session and frames; customers own windows, devices, commands and Present. Ordinary integration includes no imgui.h and calls no native frame functions.
 
 ## Build
 
@@ -112,16 +112,16 @@ Advanced MELDRA_UI_IMGUI_TARGET reuse resolves CMake aliases and configures a ma
 
 The [box model](../../../docs/Box-Model.en.md) uses border-box constraints, Spec.box margin/border/padding and four Node.box rectangles. Measure returns outer occupancy; Arrange receives that occupancy. Migrate Spec.padding to Spec.box.padding and Node.rect to Node.box.border. Use LayoutAnchor::Border for already-positioned nested subtrees. Do not add a component's internal padding again externally.
 
-GetBuildInfo in violet_ui/Version.h returns immutable version/revision/label, e.g. v0.12.0+3. The base comes from product.json; relevant source changes increment the build-directory revision, unchanged rebuilds do not. Configurations/backends share the count within that build directory; a new directory starts a new count. MenuOptions.footerText is borrowed for the call; empty hides it. The demo shows version and Build on two fixed sidebar-footer lines. Exported CMake generation needs no Python.
+GetBuildInfo in violet_ui/Version.h returns immutable version/revision/label, e.g. v0.13.0+3. The base comes from product.json; relevant source changes increment the build-directory revision, unchanged rebuilds do not. Configurations/backends share the count within that build directory; a new directory starts a new count. MenuOptions.footerText is borrowed for the call; empty hides it. The demo shows version and Build on two fixed sidebar-footer lines. Exported CMake generation needs no Python.
 
 ## Export
 
 From the workspace:
 
 ```text
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.12.0
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.12.0-integrations --with-integrations
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.12.0-demos --with-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.0
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.0-integrations --with-integrations
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.0-demos --with-demos
 ```
 
 Outputs must not exist. Packages contain one product and its pinned closure, source-manifest.json and a verified ZIP; no workspace fallback or dependency download. Only the ImGui UI engine exists today. See [engine isolation](../../../docs/Engine-Isolation-Design.en.md) for replacing the UI engine versus graphics submission.

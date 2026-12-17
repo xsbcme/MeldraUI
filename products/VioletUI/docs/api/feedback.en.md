@@ -1,4 +1,4 @@
-# VioletUI 0.12.0 · Feedback, messages and tooltip
+# VioletUI 0.13.0 · Feedback, messages and tooltip
 
 [中文](feedback.md) | **English**
 

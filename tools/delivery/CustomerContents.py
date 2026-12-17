@@ -28,6 +28,8 @@ def select_customer_files(files, root, manifest):
             documents.add(product / f"docs/api/{group}{suffix}")
             documents.add(skill_root / f"references/api-{group}{suffix}")
     for suffix in (".md", ".en.md"):
+        if "componentChecks" in catalog:
+            documents.add(skill_root / f"references/component-checklists{suffix}")
         documents.add(skill_root / f"references/recipes{suffix}")
         documents.add(skill_root / f"references/host-integration{suffix}")
         documents.add(skill_root / f"references/api-host{suffix}")

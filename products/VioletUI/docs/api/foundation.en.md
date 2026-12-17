@@ -1,4 +1,4 @@
-# VioletUI 0.12.0 · Context, theme and utilities
+# VioletUI 0.13.0 · Context, theme and utilities
 
 [中文](foundation.md) | **English**
 

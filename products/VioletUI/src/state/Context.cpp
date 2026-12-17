@@ -41,6 +41,7 @@ void Context::SetTheme(const Theme &theme)
     // Slot heights depend on typography, padding and line spacing, not only DPI.
     s.cardFooterHeights_.clear();
     s.tableRegions_.clear();
+    s.tableCellHeights_.clear();
 }
 void detail::UiAccess::BeginFrame(Context &ui, const meldra::display::DisplayMetrics &metrics)
 {
@@ -58,6 +59,8 @@ void detail::UiAccess::BeginFrame(Context &ui, const meldra::display::DisplayMet
         std::erase_if(s.colorDrafts_, [frame](const auto &p) { return frame - p.second.lastFrame > 300; });
         std::erase_if(s.tabStrips_, [frame](const auto &p) { return frame - p.second.lastFrame > 300; });
         std::erase_if(s.tableRegions_, [frame](const auto &p) { return frame - p.second.lastFrame > 300; });
+        std::erase_if(s.tableCellHeights_,
+                      [frame](const auto &p) { return frame - p.second.lastFrame > 300; });
         s.lastPrune_ = frame;
     }
 }

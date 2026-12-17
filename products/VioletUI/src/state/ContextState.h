@@ -64,6 +64,12 @@ struct Context::Impl
         int lastFrame = -1;
     };
     std::unordered_map<meldra::ControlId, TableRegions> tableRegions_;
+    struct TableCellHeight
+    {
+        float height, width, scale;
+        int lastFrame;
+    };
+    std::unordered_map<meldra::ControlId, TableCellHeight> tableCellHeights_;
     std::unordered_map<meldra::ControlId, Animation> animations_;
     std::unordered_map<meldra::ControlId, CardFooterHeight> cardFooterHeights_;
     int lastPrune_ = 0;
@@ -75,6 +81,12 @@ namespace detail
 {
 struct UiAccess
 {
+    static void RememberTableCellHeight(Context &ui, meldra::ControlId id, float height, float width,
+                                        float scale, int frame)
+    {
+        Get(ui).tableCellHeights_.insert_or_assign(
+            id, Context::Impl::TableCellHeight{height, width, scale, frame});
+    }
     static Context::Impl &Get(Context &ui)
     {
         return *ui.impl_;

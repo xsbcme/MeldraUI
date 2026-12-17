@@ -50,6 +50,20 @@ class UsageSkillsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "coverage mismatch"):
             self.generated()
 
+    def test_component_checklist_requires_all_product_headers_and_both_languages(self):
+        path = self.root / "products/VioletUI/docs/usage.json"
+        original = json.loads(path.read_text(encoding="utf-8"))
+        for language in (None, "zh", "en"):
+            with self.subTest(language=language):
+                catalog = json.loads(json.dumps(original))
+                if language is None:
+                    del catalog["componentChecks"]["Table"]
+                else:
+                    catalog["componentChecks"]["Table"][language] = []
+                path.write_text(json.dumps(catalog), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "[Cc]hecklist"):
+                    self.generated()
+
     def test_foreign_product_header_is_rejected(self):
         path = self.root / "products/SlateUI/docs/usage.json"
         source = path.read_text(encoding="utf-8")

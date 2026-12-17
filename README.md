@@ -66,9 +66,9 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 
 | 项目 | 当前范围 |
 |---|---|
-| VioletUI `0.12.0` | 完整的当前组件实现；16 页组件、布局与组合演示 |
+| VioletUI `0.13.0` | 完整的当前组件实现；16 页组件、布局与组合演示 |
 | SlateUI `0.3.0` | Button、Input、Select、Card、Menu 的独立风格架构验证 |
-| 工作区 `0.4.3` | 多产品构建、公共机制、可选接入和单产品源码导出 |
+| 工作区 `0.5.0` | 多产品构建、公共机制、可选接入和单产品源码导出 |
 | UI 引擎 | 已实现 Dear ImGui `1.92.5-docking`；未实现第二套 UI 引擎 |
 | 演示后端 | Windows x64：Direct3D 9 / 11 / 12、Vulkan |
 | 客户接口 | C++20，`Runtime` / `FrameScope` / 产品组件 / `RenderFrame` |
@@ -92,7 +92,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 
 ## 快速运行
 
-只想体验界面：在 Releases 下载 `MeldraUI-0.4.3-demos-windows-x64.zip`，完整解压后双击 `Start.cmd`。包内包含六个 Release 演示程序、字体和许可证，无需安装开发工具或 VC++ 运行库。默认 DX11；`Start-WARP.cmd` 使用软件渲染。Vulkan 演示需要系统驱动。详情见[自动发布说明](docs/GitHub-Actions.md)。
+只想体验界面：在 Releases 下载 `MeldraUI-0.5.0-demos-windows-x64.zip`，完整解压后双击 `Start.cmd`。包内包含六个 Release 演示程序、字体和许可证，无需安装开发工具或 VC++ 运行库。默认 DX11；`Start-WARP.cmd` 使用软件渲染。Vulkan 演示需要系统驱动。详情见[自动发布说明](docs/GitHub-Actions.md)。
 
 从源码构建：
 
@@ -203,9 +203,9 @@ cmake/ tools/        构建、版本生成、源码导出与检查
 ## 单产品源码导出
 
 ```powershell
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.12.0-source
-python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.12.0-integrations
-python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.12.0-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.0-source
+python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.13.0-integrations
+python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.13.0-demos
 ```
 
 每个输出路径必须尚不存在。结果为独立源码目录、同名 ZIP 和目录内的 SHA-256 清单；不是预编译 SDK。默认仅带本产品、公共层、当前引擎和必要依赖；可选加入正式接入和演示，不复制另一套产品或内部测试。源码包保留项目与依赖的许可证。

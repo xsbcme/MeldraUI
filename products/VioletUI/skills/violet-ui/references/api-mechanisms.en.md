@@ -1,4 +1,4 @@
-# VioletUI 0.12.0 · Shared layout, containers and scrolling
+# VioletUI 0.13.0 · Shared layout, containers and scrolling
 
 [中文](api-mechanisms.md) | **English**
 

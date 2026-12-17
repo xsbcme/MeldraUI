@@ -46,6 +46,6 @@ Use the matching executable for SlateUI. Sample and Recipes generate neutral dra
 
 The root CMake project defines the workspace version; each `product.json` defines its product version. Release tags use the workspace version. The `GetBuildInfo` build revision counter does not replace the source commit or tag.
 
-[GitHub Actions](GitHub-Actions.en.md) creates development artifacts for ordinary commits. Matching `v*` tags publish prereleases after builds, regressions, independent consumers and demo-package checks pass. Uploads begin as drafts and become public only when complete. Published tags, releases and same-name assets are never overwritten; fixes use a new version.
+[GitHub Actions](GitHub-Actions.en.md) creates development artifacts for ordinary commits. Matching `v*` tags create Releases after builds, regressions, independent consumers and demo-package checks pass. Tags without suffixes, including `0.x`, publish regular releases marked Latest; suffixes such as `-rc` publish prereleases. Uploads begin as drafts and become public only when complete. Published tags, releases and same-name assets are never overwritten; fixes use a new version.
 
 Release notes describe user-visible changes, migration, dependencies, build configurations and actual verification limits. Before release, check links and generated usage/skills, gallery and shaders, plus regressions relevant to the change. See [validation](Validation.en.md) and [repository contents](Repository-Contents.en.md).

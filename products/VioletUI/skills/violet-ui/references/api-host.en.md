@@ -1,4 +1,4 @@
-# VioletUI 0.12.0 · Optional host integration
+# VioletUI 0.13.0 · Optional host integration
 
 [中文](api-host.md) | **English**
 

@@ -1,8 +1,8 @@
 {
   "skill": "violet-ui",
   "scope": {
-    "zh": "VioletUI 0.12.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
-    "en": "VioletUI 0.12.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
+    "zh": "VioletUI 0.13.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
+    "en": "VioletUI 0.13.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
   },
   "groups": [
     {
@@ -159,7 +159,7 @@
           "cell 覆盖 text，可组合 Tag、Button；使用分配的内容宽高。行激活与单元格操作分开，业务请求在绘制外消费。",
           "filters/toolbar/footerStart/footerEnd 的 height 优先，否则用纯 measure 返回高度；两者均省略时自然高度允许一帧收敛。插槽每帧最多一次，不为测量回放，不执行业务。",
           "应用负责筛选和分页切片，Pagination 仅修改页码和条数；Table 不负责排序、虚拟化或自动取数。",
-          "默认表头使用 TextSize::Small、正文使用 TextSize::Body，默认文字在分配的表头/行内容区垂直居中；自定义 header/cell 自行排布。",
+          "默认表头使用 TextSize::Small、正文使用 TextSize::Body，所有列默认垂直居中；verticalAlign 可选 Top/Center/Bottom，含自定义 header/cell。自定义内容不重放：首帧/宽度变化后用实际高度缓存对齐；cellMeasure/headerMeasure 可纯测量自然高度以确保首帧定位。复杂内容内部组合仍由项目排布。",
           "footerStart 放左侧附加信息，footerEnd 放右侧 Pagination；footerStartWidth 可覆盖左侧分配。原 footer 是全宽互斥替代方案，不能混用；左右插槽按各自分配宽度独立测量。"
         ],
         "en": [
@@ -171,7 +171,7 @@
           "cell overrides text and can compose Tag/Button using allocated content width/height. Row activation and cell actions are separate; consume business requests outside drawing.",
           "filters/toolbar/footerStart/footerEnd prefer explicit height, otherwise pure measure. With neither, natural height may converge one frame later. Slots run at most once per frame without replay for measurement or business work.",
           "Applications filter and slice records. Pagination changes page/size only; Table does not own sorting, virtualization or automatic fetching.",
-          "Default header labels use TextSize::Small and default body text uses TextSize::Body, vertically centered in their allocated content areas. Custom header/cell callbacks arrange their own content.",
+          "Default header labels use TextSize::Small and default body text uses TextSize::Body; every column defaults to vertical center, including custom header/cell content. Set verticalAlign to Top/Center/Bottom. Content is never replayed: alignment uses cached actual height after the first frame or a width change. Pure cellMeasure/headerMeasure callbacks provide natural height for exact first-frame placement. Applications still arrange the internals of complex content.",
           "footerStart presents left-side information and footerEnd right-side Pagination; footerStartWidth optionally controls the left allocation. The original full-width footer is an exclusive alternative. Measure split slots independently at their allocated widths."
         ]
       }
@@ -448,5 +448,473 @@
         "en": "Table.height=0 fills a bounded non-scrolling parent; only body rows scroll vertically and the header follows horizontal scrolling. Automatic columns share remaining width by weight within min/max bounds. Fixed-width columns default to centered text and may pin to either edge while the center overflows horizontally. Callers filter, slice and own single/multiple stable-key selection; current-page select-all preserves off-page keys. Tag/Button cells record intent only. Explicit slot height or pure measure avoids natural one-frame convergence; slots run once without business work. See the accompanying Table guide. Search uses prefixIcon=IconName::Search; footerStart shows selection statistics and footerEnd contains Pagination. Default header labels are Small, body text is Body, and default text is vertically centered."
       }
     }
-  ]
+  ],
+  "componentChecks": {
+    "Context": {
+      "zh": [
+        "绑定 Runtime；跨帧保存，UI 线程使用。"
+      ],
+      "en": [
+        "Bind to Runtime; persist across frames on its UI thread."
+      ]
+    },
+    "Style": {
+      "zh": [
+        "独立控件需 StyleScope 和容器；退出恢复字体与样式。"
+      ],
+      "en": [
+        "Standalone controls need StyleScope and a container; exit restores font/style."
+      ]
+    },
+    "Theme": {
+      "zh": [
+        "复制 GetTheme 后修改；在所有本实例 StyleScope 外 SetTheme。"
+      ],
+      "en": [
+        "Edit a GetTheme copy; SetTheme outside all scopes of that Context."
+      ]
+    },
+    "Version": {
+      "zh": [
+        "核对实际包版本、头文件与链接库；更新技能不会更新 SDK。"
+      ],
+      "en": [
+        "Check actual package, headers and linked libraries; skill updates do not update SDKs."
+      ]
+    },
+    "Widgets": {
+      "zh": [
+        "仅聚合基础控件；Table 等组合组件需显式包含头文件。"
+      ],
+      "en": [
+        "Basic-widget aggregate only; explicitly include component headers such as Table."
+      ]
+    },
+    "ControlSize": {
+      "zh": [
+        "minimum/preferred 是当前字体下的 LU；测量和绘制选项一致。"
+      ],
+      "en": [
+        "minimum/preferred use scoped-font LU; match measurement and drawing options."
+      ]
+    },
+    "FieldStatus": {
+      "zh": [
+        "只展示调用方校验结果，不执行校验。"
+      ],
+      "en": [
+        "Displays caller validation results; does not validate."
+      ]
+    },
+    "Text": {
+      "zh": [
+        "布局分配宽度用 Fixed（含零）；测量与绘制同字号、宽度、布局。"
+      ],
+      "en": [
+        "Use Fixed for allocated widths, including zero; match measured font, width and layout."
+      ]
+    },
+    "Icon": {
+      "zh": [
+        "核对实际 IconName；尺寸为 LU。"
+      ],
+      "en": [
+        "Check available IconName values; dimensions use LU."
+      ]
+    },
+    "Button": {
+      "zh": [
+        "激活、selected、Primary 独立；width=0 为自然宽度，不是填满。"
+      ],
+      "en": [
+        "Activation, selected and Primary are independent; width=0 is natural, not fill."
+      ]
+    },
+    "IconButton": {
+      "zh": [
+        "字形尺寸与命中区独立；说明文字另组合 Tooltip。"
+      ],
+      "en": [
+        "Glyph size differs from hit area; compose Tooltip for explanation."
+      ]
+    },
+    "CloseButton": {
+      "zh": [
+        "返回关闭意图；显示状态由调用方更新。"
+      ],
+      "en": [
+        "Returns close intent; caller updates visibility."
+      ]
+    },
+    "Avatar": {
+      "zh": [
+        "只传所属 Runtime 的 ImageHandle，不传 GPU 地址。"
+      ],
+      "en": [
+        "Use an ImageHandle from the owning Runtime, never a GPU address."
+      ]
+    },
+    "Divider": {
+      "zh": [
+        "分隔线自带少量纵向 inset；避免重复补同一间距。"
+      ],
+      "en": [
+        "Includes a small vertical inset; avoid duplicate spacing."
+      ]
+    },
+    "Tag": {
+      "zh": [
+        "只读单行；精确首帧对齐需测自然高度，不能猜文本行高。"
+      ],
+      "en": [
+        "Read-only single line; exact first-frame alignment needs natural height, not guessed text height."
+      ]
+    },
+    "Badge": {
+      "zh": [
+        "content 只执行一次；布局已预留徽标外伸，勿重复补偿。"
+      ],
+      "en": [
+        "content runs once; layout reserves badge overhang, so avoid extra compensation."
+      ]
+    },
+    "Input": {
+      "zh": [
+        "可写零结尾缓冲区；区分 changed/submitted/cleared；前缀图标不执行搜索。"
+      ],
+      "en": [
+        "Writable zero-terminated buffer; distinguish changed/submitted/cleared; prefix icons do not search."
+      ]
+    },
+    "Textarea": {
+      "zh": [
+        "可写零结尾缓冲区；测量使用实际宽度及相同选项。"
+      ],
+      "en": [
+        "Writable zero-terminated buffer; measure actual width with matching options."
+      ]
+    },
+    "InputNumber": {
+      "zh": [
+        "commitOnEnter 决定公开值何时更新；整数边界和 step 必须为整数。"
+      ],
+      "en": [
+        "commitOnEnter controls public value updates; integer bounds/step must be integral."
+      ]
+    },
+    "Keybind": {
+      "zh": [
+        "可空绑定由调用方持有；松开提交、Esc 取消；冲突与 Hold/Toggle 属于业务。"
+      ],
+      "en": [
+        "Caller owns optional binding; release commits, Esc cancels; conflicts and Hold/Toggle are application policy."
+      ]
+    },
+    "Switch": {
+      "zh": [
+        "跨帧保存 bool；返回值表示变化，不是当前开关值。"
+      ],
+      "en": [
+        "Persist bool; return indicates change, not current state."
+      ]
+    },
+    "Slider": {
+      "zh": [
+        "连续拖动，无输入弹窗；最小 40 LU，低于 100 LU 隐藏数值徽标。"
+      ],
+      "en": [
+        "Continuous drag, no input popup; minimum 40 LU, value badge hidden below 100 LU."
+      ]
+    },
+    "Checkbox": {
+      "zh": [
+        "调用方保存勾选值；勾选变化与表格行激活分开。"
+      ],
+      "en": [
+        "Caller owns checked state; distinguish checkbox changes from table-row activation."
+      ]
+    },
+    "Radio": {
+      "zh": [
+        "同组选项共享一个选中值，ID 各自稳定唯一。"
+      ],
+      "en": [
+        "Share one selected value per group; give each option a stable unique ID."
+      ]
+    },
+    "Segmented": {
+      "zh": [
+        "窄宽自动纵排；未知选中值不会自动改成第一项。"
+      ],
+      "en": [
+        "Narrow width becomes vertical; unknown selection does not silently select the first item."
+      ]
+    },
+    "ColorPicker": {
+      "zh": [
+        "有限 0..1 RGBA；不自带弹窗；alpha=false 仅禁止 Alpha 编辑。"
+      ],
+      "en": [
+        "Finite 0..1 RGBA; no built-in popup; alpha=false disables Alpha editing only."
+      ]
+    },
+    "CheckboxGroup": {
+      "zh": [
+        "过滤隐藏的未知选中值保留；wrap/gap 需与测量一致。"
+      ],
+      "en": [
+        "Unknown selected values survive filtering; match wrap/gap when measuring."
+      ]
+    },
+    "RadioGroup": {
+      "zh": [
+        "选项值与 ID 稳定唯一；测量与绘制使用相同宽度和选项。"
+      ],
+      "en": [
+        "Stable unique option values/IDs; match allocated width and options when measuring."
+      ]
+    },
+    "Form": {
+      "zh": [
+        "配置与禁用继承；不负责模型校验或业务提交。"
+      ],
+      "en": [
+        "Configuration/disabled inheritance only; no model validation or business submission."
+      ]
+    },
+    "FormItem": {
+      "zh": [
+        "measure 用实际分配宽度；contentHeight 优先；测量不得提交控件。"
+      ],
+      "en": [
+        "measure uses allocated width; contentHeight wins; never submit controls during measurement."
+      ]
+    },
+    "Select": {
+      "zh": [
+        "optional<int> 表示空值；选项身份与文案分离，业务筛选另处理。"
+      ],
+      "en": [
+        "optional<int> represents empty selection; separate option identity from labels and application filtering."
+      ]
+    },
+    "ColorRgba": {
+      "zh": [
+        "有限 0..1 浮点；非用户编辑不要主动量化。"
+      ],
+      "en": [
+        "Finite 0..1 floats; avoid passive quantization."
+      ]
+    },
+    "ColorSwatch": {
+      "zh": [
+        "只展示颜色；编辑使用 ColorPicker/ColorField。"
+      ],
+      "en": [
+        "Display only; use ColorPicker/ColorField for editing."
+      ]
+    },
+    "ColorField": {
+      "zh": [
+        "测量仅收起字段；弹窗宽含 padding；HEX 在 Enter/失焦校验，Esc 先恢复草稿。"
+      ],
+      "en": [
+        "Measure collapsed field only; popup width includes padding; HEX validates on Enter/blur, Esc restores draft first."
+      ]
+    },
+    "NavigationMenu": {
+      "zh": [
+        "只做流式导航，不带路由、页面或滚动条；宿主分配空间。"
+      ],
+      "en": [
+        "Flow navigation only, without routing, pages or scrollbar; parent supplies allocation."
+      ]
+    },
+    "Dropdown": {
+      "zh": [
+        "reference 遵守单项锚点；只在激活帧返回动作，不保存选择。"
+      ],
+      "en": [
+        "reference follows single-item anchor contract; returns action on activation only, retains no selection."
+      ]
+    },
+    "Tabs": {
+      "zh": [
+        "height 未设为自然布局，0 填满有界父级；表格页设 bodyScroll=false；表头不换行。"
+      ],
+      "en": [
+        "Unset height is natural, 0 fills bounded parent; set bodyScroll=false for Table panes; headers never wrap."
+      ]
+    },
+    "TabPane": {
+      "zh": [
+        "值和 ID 唯一；只借用本次调用；未知选择不绘制内容。"
+      ],
+      "en": [
+        "Unique values/IDs; borrowed for this call; unknown selection renders no content."
+      ]
+    },
+    "Pagination": {
+      "zh": [
+        "调用方保存页码/页长并切片取数；组件不请求数据。"
+      ],
+      "en": [
+        "Caller owns page/size and data slicing/fetching; component does not fetch."
+      ]
+    },
+    "Table": {
+      "zh": [
+        "默认垂直居中；align 仅水平，verticalAlign 设垂直；固定列与自动列水平默认不同。",
+        "cell/header 每帧只画一次；纯 cellMeasure/headerMeasure 返回相同宽度、字体、布局下的自然高度 LU，不含单元格 padding，不写业务。",
+        "无测量：首帧或宽度/DPI 缓存失效帧从顶部绘制，后续按实际高度缓存对齐；内容高度变化也可能延后一帧；复杂内容只对整体盒对齐，内部由项目排版，勿再补垂直偏移。",
+        "height=0 需有界父级；按层关闭 Menu.pageScroll/Card.bodyScroll/Tabs.bodyScroll，正文滚动由库处理；轨道已预留，不再扣宽。",
+        "rowKey 非空、唯一、稳定且借用已存数据；固定列需显式宽度；左右 footer 各按分配宽度测量，不混用全宽 footer。",
+        "新增字段须用同版头文件和静态库并重新链接；C++ 指定初始化顺序遵循头文件，cellMeasure 在 cell/header 后。"
+      ],
+      "en": [
+        "Vertical center by default; align is horizontal, verticalAlign is vertical; fixed/auto columns have different horizontal defaults.",
+        "Draw cell/header once per frame; pure cellMeasure/headerMeasure return natural height in LU at matching width/font/layout, excluding cell padding and business mutations.",
+        "Without measures: first/invalid-width-or-DPI frame draws at top, subsequent frames align from measured height; content-height changes can lag one frame. Align the overall box; caller lays out its internals without another vertical offset.",
+        "height=0 needs a bounded parent; disable enclosing Menu.pageScroll/Card.bodyScroll/Tabs.bodyScroll as applicable. Library owns body scrolling; reserved rails need no extra width deduction.",
+        "rowKey is nonempty, unique, stable and borrowed from stored data; pinned columns need explicit widths; measure split footers at their allocated widths, never mix with full-width footer.",
+        "Use matching headers/libraries and relink for new fields; C++ designated initializers follow header order, with cellMeasure after cell/header."
+      ]
+    },
+    "Menu": {
+      "zh": [
+        "填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗。"
+      ],
+      "en": [
+        "Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay."
+      ]
+    },
+    "Layout": {
+      "zh": [
+        "纯测量可重复调用；交互内容一次；嵌套已定位子树使用 Border 锚点。"
+      ],
+      "en": [
+        "Pure measures may repeat, interaction content runs once; positioned nested subtrees use Border anchoring."
+      ]
+    },
+    "Card": {
+      "zh": [
+        "子组件负责滚动时 bodyScroll=false；自然 footer 首帧为零，精确分配用 footerHeight。"
+      ],
+      "en": [
+        "Use bodyScroll=false for child-owned scrolling; natural footer starts at zero, use footerHeight for exact allocation."
+      ]
+    },
+    "Scrollbar": {
+      "zh": [
+        "正文尺寸已排除独立轨道，勿再扣宽；可拖拽不代表宿主已转发滚轮。"
+      ],
+      "en": [
+        "Content excludes reserved rails, so do not deduct again; working drag does not prove host wheel delivery."
+      ]
+    },
+    "Collapse": {
+      "zh": [
+        "展开状态由调用方保存；重排后仍用稳定项值和 ID。"
+      ],
+      "en": [
+        "Caller owns expansion; retain stable item values/IDs after reordering."
+      ]
+    },
+    "CollapseItem": {
+      "zh": [
+        "仅展开时执行 content；闭包和数据只同步借用。"
+      ],
+      "en": [
+        "content runs only while expanded; closures/data are borrowed synchronously."
+      ]
+    },
+    "Progress": {
+      "zh": [
+        "有限 fraction，夹到 0..1；显示状态不代表业务任务完成。"
+      ],
+      "en": [
+        "Finite fraction clamps to 0..1; display status does not complete application work."
+      ]
+    },
+    "Spinner": {
+      "zh": [
+        "仅活动提示；不启动任务、不报告完成比例。"
+      ],
+      "en": [
+        "Activity indicator only; neither starts work nor reports completion fraction."
+      ]
+    },
+    "Loading": {
+      "zh": [
+        "只组合遮罩和内容；任务启动、取消由业务处理。"
+      ],
+      "en": [
+        "Composes overlay/content only; application starts/cancels tasks."
+      ]
+    },
+    "Empty": {
+      "zh": [
+        "插槽只执行一次；MeasureEmpty 不回放内容。"
+      ],
+      "en": [
+        "Slots run once; MeasureEmpty does not replay content."
+      ]
+    },
+    "Alert": {
+      "zh": [
+        "返回关闭意图；调用方决定是否移除。"
+      ],
+      "en": [
+        "Returns close intent; caller decides removal."
+      ]
+    },
+    "Message": {
+      "zh": [
+        "UI 线程排队；最多三条；duration=0 仍可被上限淘汰；DrawMenu 绘制一次。"
+      ],
+      "en": [
+        "Enqueue on UI thread; maximum three; duration=0 can still be evicted; DrawMenu draws once."
+      ]
+    },
+    "Tooltip": {
+      "zh": [
+        "紧跟目标项；只显示文字，交互内容用 Popover。"
+      ],
+      "en": [
+        "Submit immediately after target; text only, use Popover for interactions."
+      ]
+    },
+    "Popover": {
+      "zh": [
+        "reference 最后一个条目为锚点；宽度含 padding，内部用 ContentWidth；失焦关闭。"
+      ],
+      "en": [
+        "Last reference item is anchor; width includes padding, use ContentWidth inside; closes on focus loss."
+      ]
+    },
+    "Dialog": {
+      "zh": [
+        "在菜单 overlay 提交；模态范围为 Runtime；失焦保留打开状态。"
+      ],
+      "en": [
+        "Submit in menu overlay; modal scope is Runtime; remains open on focus loss."
+      ]
+    },
+    "DialogActions": {
+      "zh": [
+        "按实际宽度/文案纯测量；只返回当帧动作，关闭和业务由调用方处理。"
+      ],
+      "en": [
+        "Pure-measure actual width/labels; returns one-frame action, caller handles closing/business."
+      ]
+    },
+    "ConfirmDialog": {
+      "zh": [
+        "区分 Confirmed/Cancelled/Dismissed；只在动作帧消费，不保留业务回调。"
+      ],
+      "en": [
+        "Distinguish Confirmed/Cancelled/Dismissed; consume on action frame, no retained business callback."
+      ]
+    }
+  }
 }

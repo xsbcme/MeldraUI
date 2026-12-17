@@ -68,6 +68,7 @@ struct Fixture
     ImGuiWindow *allocation = nullptr, *body = nullptr, *header = nullptr;
     ImGuiID focusRequest = 0, rowCheckboxId = 0, selectAllId = 0;
     ImVec2 available, occupied, selectAll, rowCheckbox, cellCheckbox, cellButton;
+    ImVec2 alignedCellCursor;
     ImVec2 parentScroll;
     std::vector<CellGeometry> cells;
     std::vector<HeaderGeometry> headings;
@@ -196,7 +197,11 @@ struct Fixture
                         cellButton = Center(LastRect());
                 }
                 else
-                    ImGui::Dummy({1, 1});
+                {
+                    if (i == 0 && cell.rowIndex == 0)
+                        alignedCellCursor = ImGui::GetCursorScreenPos();
+                    ImGui::Dummy({1, i == 0 ? 10.f : 1.f});
+                }
             };
         }
     }
@@ -530,13 +535,13 @@ void PinnedColumnsStayInPlace()
     const float centerCellX = f.Cell("alpha", 1).bounds.Min.x;
     const float leftHeaderX = f.Heading(0).bounds.Min.x;
     const float rightHeaderX = f.Heading(2).bounds.Min.x;
-    Require(f.result.scroll.maximum.x > 0, "Pinned columns retain horizontal overflow from the center columns");
+    Require(f.result.scroll.maximum.x > 0,
+            "Pinned columns retain horizontal overflow from the center columns");
     ImGui::SetScrollX(f.Body(), f.Body()->ScrollMax.x);
     f.Settle();
     Require(Near(f.Cell("alpha", 0).bounds.Min.x, leftCellX) &&
                 Near(f.Cell("alpha", 2).bounds.Min.x, rightCellX) &&
-                Near(f.Heading(0).bounds.Min.x, leftHeaderX) &&
-                Near(f.Heading(2).bounds.Min.x, rightHeaderX),
+                Near(f.Heading(0).bounds.Min.x, leftHeaderX) && Near(f.Heading(2).bounds.Min.x, rightHeaderX),
             "Left and right pinned cells and headings stay stationary during horizontal scrolling");
     Require(f.Cell("alpha", 1).bounds.Min.x < centerCellX,
             "Unpinned center columns follow the horizontal scroll offset");
@@ -1055,12 +1060,11 @@ void SlotsAndStates()
     f.selection.keys = {"off-page"};
     f.rows.clear();
     f.Settle();
-    Require(f.emptyMeasureCalls > 0 && f.emptyCalls == 1 && f.loadingCalls == 0 && f.cells.empty() && f.stateSize.width > 0 &&
-                f.stateSize.height > 0 && f.changes == 0 &&
+    Require(f.emptyMeasureCalls > 0 && f.emptyCalls == 1 && f.loadingCalls == 0 && f.cells.empty() &&
+                f.stateSize.width > 0 && f.stateSize.height > 0 && f.changes == 0 &&
                 f.selection.keys == std::vector<std::string>{"off-page"},
             "Empty data calls only the empty-state slot once and retains caller selection");
-    const float expectedStateY =
-        f.stateClip.Min.y + (f.stateClip.GetHeight() - 36.f * f.Scale()) / 2.f;
+    const float expectedStateY = f.stateClip.Min.y + (f.stateClip.GetHeight() - 36.f * f.Scale()) / 2.f;
     Require(Near(f.stateCursor.y, expectedStateY),
             "Measured table empty content is vertically centered through LU layout at the active DPI");
     f.options.loading = true;
@@ -1122,6 +1126,35 @@ void TinyBounds()
     Require(!f.cells.empty() && !f.headings.empty() && f.slotCalls == std::array<int, 3>{1, 1, 1},
             "Restoring space after tiny bounds restores cells and slots without stale native state");
 }
+void CustomCellVerticalAlignment()
+{
+    for (const float dpi : {96.f, 144.f, 192.f})
+    {
+        Fixture f;
+        f.Columns(1);
+        auto &column = f.columns[0];
+        column.cellMeasure = [](const Row &, float) { return 10.f; };
+        f.dpi = dpi;
+        for (const auto [align, expectedOffset] :
+             {std::pair{TableVerticalAlign::Top, 0.f}, std::pair{TableVerticalAlign::Center, 13.f},
+              std::pair{TableVerticalAlign::Bottom, 26.f}})
+        {
+            column.verticalAlign = align;
+            f.Settle();
+            const float expected = f.Cell("alpha").bounds.Min.y + (4.f + expectedOffset) * f.Scale();
+            Require(Near(f.alignedCellCursor.y, expected),
+                    "Custom cell content honors top, center and bottom alignment at each DPI");
+        }
+    }
+    Fixture cached;
+    cached.Columns(1);
+    cached.Frame();
+    Require(Near(cached.alignedCellCursor.y, cached.Cell("alpha").bounds.Min.y + 4.f),
+            "Unmeasured custom content starts at the top before its natural height is known");
+    cached.Frame();
+    Require(Near(cached.alignedCellCursor.y, cached.Cell("alpha").bounds.Min.y + 17.f),
+            "Unmeasured custom content centers using its previous frame height");
+}
 } // namespace
 
 int main()
@@ -1138,6 +1171,7 @@ int main()
         DisabledInheritance();
         SlotsAndStates();
         TinyBounds();
+        CustomCellVerticalAlignment();
         std::cout << "Table checks passed\n";
         return 0;
     }

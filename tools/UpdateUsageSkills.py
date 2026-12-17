@@ -42,6 +42,19 @@ def load_product(root):
         missing = sorted(str(p.relative_to(ROOT)) for p in expected - set(assigned))
         extra = sorted(str(p.relative_to(ROOT)) for p in set(assigned) - expected)
         raise ValueError(f"Public API coverage mismatch: missing={missing}, extra={extra}")
+    checks = config.get("componentChecks")
+    if checks is not None:
+        components = {p.stem for p in (root / "include").rglob("*.h")}
+        if set(checks) != components:
+            raise ValueError(f"Component checklist coverage mismatch: "
+                             f"missing={sorted(components - set(checks))}, "
+                             f"extra={sorted(set(checks) - components)}")
+        for component, localized in checks.items():
+            for language in ("zh", "en"):
+                items = localized.get(language)
+                if not isinstance(items, list) or not items or any(
+                        not isinstance(item, str) or not item.strip() for item in items):
+                    raise ValueError(f"Invalid {language} checklist: {component}")
     assets = [root / "samples/Frame.cpp", root / "samples/Recipes.cpp"]
     assets += [relative_file(root, recipe["file"]) for recipe in config["recipes"]]
     if len({p.name for p in assets}) != len(assets):
@@ -133,6 +146,32 @@ def recipes_document(manifest, config, language, portable):
     return "\n".join(lines)
 
 
+def component_checklists(root, config, language):
+    english = language == "en"
+    suffix = ".en.md" if english else ".md"
+    lines = ["# Component checklists" if english else "# 组件核对清单", "",
+             "[中文](component-checklists.md) | **English**" if english else
+             "**中文** | [English](component-checklists.en.md)", "",
+             ("Read only affected rows, then the linked API. Shared contracts: LU once, stable IDs, "
+              "caller-owned state, pure measurement, single content submission. "
+              "After a verified issue, update its row in docs/usage.json; regenerate instead of editing this file."
+              if english else
+              "只读受影响组件及所链 API。共同约定：LU 只换算一次、稳定 ID、状态由调用方持有、纯测量、内容只提交一次。"
+              "新问题验证后更新 docs/usage.json 对应条目并重新生成，不手改此文件。"), ""]
+    for group in config["groups"]:
+        headers = [p for p in group["headers"] if (ROOT / p).is_relative_to(root / "include")]
+        if not headers:
+            continue
+        lines += [f"## {group['title'][language]}", "",
+                  "| Component | Check |" if english else "| 组件 | 核对项 |", "|---|---|"]
+        for header in headers:
+            component = Path(header).stem
+            items = " ".join("☐ " + item for item in config["componentChecks"][component][language])
+            lines.append(f"| [{component}](api-{group['id']}{suffix}) | {items} |")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def outputs(root):
     manifest, config, headers, assets = load_product(root)
     skill = root / "skills" / config["skill"]
@@ -149,6 +188,8 @@ def outputs(root):
     host_guides = []
     for language in ("zh", "en"):
         suffix = ".en.md" if language == "en" else ".md"
+        if "componentChecks" in config:
+            result[skill / f"references/component-checklists{suffix}"] = component_checklists(root, config, language)
         guide = relative_file(ROOT, f"docs/Host-Integration-Migration{suffix}")
         host_guides.append(guide)
         result[skill / f"references/host-integration{suffix}"] = guide.read_text(encoding="utf-8").replace(

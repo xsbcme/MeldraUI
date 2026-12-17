@@ -42,12 +42,20 @@ by [Menu.h](../samples/recipes/Menu.h). The component demo has a dedicated data 
 | `text` | Produces display text from a typed row. Default cells use ellipsis, `align` and `tone`. |
 | `cell` | Overrides `text` with a synchronous custom control composition. |
 | `header` | Optional custom header receiving the content width and height after cell padding. |
+| `verticalAlign` | Overall vertical alignment for body/header text and custom content: `Top`, `Center` (default), `Bottom`. |
+| `cellMeasure`, `headerMeasure` | Pure natural-height measurements in LU at the allocated content width, for exact first-frame custom alignment. |
 
 Default header labels use `TextSize::Small`; default body text uses `TextSize::Body`. Both are vertically
 centered in their allocated header/row content area, so the header and records remain visually distinct.
 Default text alignment distinguishes fixed-width and automatic columns.
-This default text placement does not center arbitrary custom controls; custom `header`/`cell` callbacks
-arrange their own content within the allocation. With no custom empty slot, Table reuses Empty and centers it vertically in the body.
+`align` controls default text horizontally; `verticalAlign` controls the overall vertical placement of all content,
+including custom `header`/`cell` callbacks. Callers arrange multi-control internals without adding another whole-cell centering offset.
+
+Custom content runs once per frame. `cellMeasure`/`headerMeasure` use matching font, width and layout and return natural height
+without cell padding; never draw controls or mutate business data there. Without measurement, the first frame or a width/DPI
+cache invalidation frame draws at the top; later frames align from actual measured height. Content-height changes can also lag
+one frame. Provide pure measurements for exact first-frame placement. Increase minimum row height for taller controls.
+With no custom empty slot, Table reuses Empty and centers it vertically in the body.
 
 Automatic columns divide the **remaining width by weight**, after explicit columns and selection space,
 while respecting their minima and maxima. A 2:1 weight requests twice the remaining share until a bound

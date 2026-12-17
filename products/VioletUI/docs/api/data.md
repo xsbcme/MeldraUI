@@ -1,4 +1,4 @@
-# VioletUI 0.12.0 · 数据展示与表格
+# VioletUI 0.13.0 · 数据展示与表格
 
 **中文** | [English](data.en.md)
 
@@ -14,7 +14,7 @@
 - cell 覆盖 text，可组合 Tag、Button；使用分配的内容宽高。行激活与单元格操作分开，业务请求在绘制外消费。
 - filters/toolbar/footerStart/footerEnd 的 height 优先，否则用纯 measure 返回高度；两者均省略时自然高度允许一帧收敛。插槽每帧最多一次，不为测量回放，不执行业务。
 - 应用负责筛选和分页切片，Pagination 仅修改页码和条数；Table 不负责排序、虚拟化或自动取数。
-- 默认表头使用 TextSize::Small、正文使用 TextSize::Body，默认文字在分配的表头/行内容区垂直居中；自定义 header/cell 自行排布。
+- 默认表头使用 TextSize::Small、正文使用 TextSize::Body，所有列默认垂直居中；verticalAlign 可选 Top/Center/Bottom，含自定义 header/cell。自定义内容不重放：首帧/宽度变化后用实际高度缓存对齐；cellMeasure/headerMeasure 可纯测量自然高度以确保首帧定位。复杂内容内部组合仍由项目排布。
 - footerStart 放左侧附加信息，footerEnd 放右侧 Pagination；footerStartWidth 可覆盖左侧分配。原 footer 是全宽互斥替代方案，不能混用；左右插槽按各自分配宽度独立测量。
 
 ## violet_ui/components/Table.h
@@ -44,6 +44,13 @@ enum class TableColumnPin
     None,
     Left,
     Right
+};
+
+enum class TableVerticalAlign
+{
+    Top,
+    Center,
+    Bottom
 };
 
 // Caller-owned, owning stable keys. Off-page keys are preserved by current-page select-all.
@@ -89,7 +96,7 @@ template <class Entry> struct TableColumn
     std::optional<float> width; // Unset distributes remaining width with other automatic columns.
     float minWidth = 64;
     std::optional<float> maxWidth;
-    float weight = 1; // Positive automatic-column allocation weight.
+    float weight = 1;                          // Positive automatic-column allocation weight.
     TableColumnPin pin = TableColumnPin::None; // Pinned columns require an explicit width.
     std::optional<TextAlign> align; // Defaults to Center for fixed widths and Left for automatic widths.
     TextTone tone = TextTone::Normal;
@@ -97,6 +104,11 @@ template <class Entry> struct TableColumn
     // cell overrides text; compose public controls here. Contents must fit the allocated cell.
     std::function<void(const Entry &, const TableCellContext &)> cell;
     std::function<void(float width, float height)> header;
+    // Applies to text, custom cells and headings. Custom content runs once; without a pure
+    // measure, alignment uses its previous-frame natural height after the first/changed-width frame.
+    TableVerticalAlign verticalAlign = TableVerticalAlign::Center;
+    std::function<float(const Entry &, float width)> cellMeasure; // Natural content height in LU.
+    std::function<float(float width)> headerMeasure;              // Natural content height in LU.
 };
 template <class Entry> struct TableData
 {
@@ -144,9 +156,13 @@ struct TableColumnView
     std::function<void(float, float)> header;
     std::function<void(const TableCellContext &)> cell;
     TextTone tone;
+    TableVerticalAlign verticalAlign;
+    bool customCell;
+    std::function<float(const TableCellContext &)> cellMeasure;
+    std::function<float(float)> headerMeasure;
 };
 void DrawTableText(Context &ui, std::string_view text, float width, float height, TextTone tone,
-                   TextAlign align, TextSize size);
+                   TextAlign align, TextSize size, TableVerticalAlign verticalAlign);
 TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnView> columns,
                       std::size_t rowCount, const std::function<std::string_view(std::size_t)> &rowKey,
                       const std::function<bool(std::size_t)> &selectable, TableSelection &selection,
@@ -166,21 +182,27 @@ TableResult Table(Context &ui, const char *id, const TableData<Entry> &data,
     for (const auto &column : columns)
     {
         const auto *source = &column;
-        views.push_back({column.id, column.title, column.width, column.minWidth, column.maxWidth,
-                         column.weight, column.pin,
-                         column.align.value_or(column.width ? TextAlign::Center : TextAlign::Left), column.header,
-                         [&, source](const TableCellContext &cell) {
-                             const auto &entry = data.rows[cell.rowIndex];
-                             if (source->cell)
-                                 source->cell(entry, cell);
-                             else if (source->text)
-                                 detail::DrawTableText(ui, source->text(entry), cell.width, cell.height,
-                                                       source->tone,
-                                                       source->align.value_or(source->width ? TextAlign::Center
-                                                                                           : TextAlign::Left),
-                                                       TextSize::Body);
-                         },
-                         column.tone});
+        views.push_back(
+            {column.id, column.title, column.width, column.minWidth, column.maxWidth, column.weight,
+             column.pin, column.align.value_or(column.width ? TextAlign::Center : TextAlign::Left),
+             column.header,
+             [&, source](const TableCellContext &cell) {
+                 const auto &entry = data.rows[cell.rowIndex];
+                 if (source->cell)
+                     source->cell(entry, cell);
+                 else if (source->text)
+                     detail::DrawTableText(
+                         ui, source->text(entry), cell.width, cell.height, source->tone,
+                         source->align.value_or(source->width ? TextAlign::Center : TextAlign::Left),
+                         TextSize::Body, source->verticalAlign);
+             },
+             column.tone, column.verticalAlign, static_cast<bool>(column.cell),
+             source->cellMeasure
+                 ? std::function<float(const TableCellContext &)>([&, source](const TableCellContext &cell) {
+                       return source->cellMeasure(data.rows[cell.rowIndex], cell.width);
+                   })
+                 : std::function<float(const TableCellContext &)>{},
+             column.headerMeasure});
     }
     return detail::DrawTable(
         ui, id, views, data.rows.size(),

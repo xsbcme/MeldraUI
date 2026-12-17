@@ -6,7 +6,7 @@
 
 | 产品 | 使用说明 | API | Skill |
 |---|---|---|---|
-| VioletUI 0.12.0 | [用法与模板](../products/VioletUI/docs/Usage.md) | [完整索引](../products/VioletUI/docs/api/index.md) | [violet-ui](../products/VioletUI/skills/violet-ui/SKILL.md) |
+| VioletUI 0.13.0 | [用法与模板](../products/VioletUI/docs/Usage.md) | [完整索引](../products/VioletUI/docs/api/index.md) | [violet-ui](../products/VioletUI/skills/violet-ui/SKILL.md) |
 | SlateUI 0.3.0 | [用法与模板](../products/SlateUI/docs/Usage.md) | [完整索引](../products/SlateUI/docs/api/index.md) | [slate-ui](../products/SlateUI/skills/slate-ui/SKILL.md) |
 
 VioletUI 为完整组件库，包含 Table 数据表格，组件演示共 16 页（索引 0–15）；Table 位于 `--page=15`，目录见[组件演示](Component-Demos.md)。SlateUI 仅有 Button、Input、Select、Card 与 Menu。相似命名不代表功能相同。未来产品可以沿用资料结构，控件仍独立实现。

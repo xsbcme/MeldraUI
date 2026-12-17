@@ -66,9 +66,9 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
 
 | Item | Implemented scope |
 |---|---|
-| VioletUI `0.12.0` | Full current component implementation; 16 component, layout, and composition demo pages |
+| VioletUI `0.13.0` | Full current component implementation; 16 component, layout, and composition demo pages |
 | SlateUI `0.3.0` | Independent light-style architecture sample: Button, Input, Select, Card, and Menu |
-| Workspace `0.4.3` | Multi-product builds, shared mechanisms, optional integrations, and product source export |
+| Workspace `0.5.0` | Multi-product builds, shared mechanisms, optional integrations, and product source export |
 | UI engine | Dear ImGui `1.92.5-docking`; no second UI engine implemented |
 | Demo backends | Windows x64: Direct3D 9 / 11 / 12 and Vulkan |
 | Application API | C++20, `Runtime`, `FrameScope`, product components, and `RenderFrame` |
@@ -92,7 +92,7 @@ This is an immediate-mode C++ UI. It does not implement browser DOM, CSS parsing
 
 ## Quick start
 
-To try the UI, download `MeldraUI-0.4.3-demos-windows-x64.zip` from Releases, extract it completely, and double-click `Start.cmd`. It includes six Release demos, the font, and licenses. No development tools or separate VC++ runtime installation is required. DX11 is the default; `Start-WARP.cmd` uses software rendering. Vulkan requires a system driver. See [automatic publishing](docs/GitHub-Actions.en.md).
+To try the UI, download `MeldraUI-0.5.0-demos-windows-x64.zip` from Releases, extract it completely, and double-click `Start.cmd`. It includes six Release demos, the font, and licenses. No development tools or separate VC++ runtime installation is required. DX11 is the default; `Start-WARP.cmd` uses software rendering. Vulkan requires a system driver. See [automatic publishing](docs/GitHub-Actions.en.md).
 
 To build from source:
 
@@ -203,9 +203,9 @@ cmake/ tools/        Build configuration, version generation, export, and checks
 ## Export one product
 
 ```powershell
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.12.0-source
-python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.12.0-integrations
-python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.12.0-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.0-source
+python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.13.0-integrations
+python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.13.0-demos
 ```
 
 Each output path must be new. Export produces a standalone source directory, a matching ZIP, and a SHA-256 source manifest; it is not a prebuilt SDK. The default contains one product, shared modules, the current engine, and required dependencies. Optional modes add integrations and demos, never another product or internal tests. Source packages retain project and dependency licenses.

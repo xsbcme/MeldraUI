@@ -51,6 +51,10 @@ std::vector<float> ResolveTableColumns(std::span<const TableColumnView> columns,
     for (std::size_t i = 0; i < columns.size(); ++i)
     {
         const auto &column = columns[i];
+        if (column.verticalAlign != TableVerticalAlign::Top &&
+            column.verticalAlign != TableVerticalAlign::Center &&
+            column.verticalAlign != TableVerticalAlign::Bottom)
+            throw std::invalid_argument("Unknown Table vertical alignment");
         if (!column.id || !*column.id || !ids.insert(column.id).second)
             throw std::invalid_argument("Table column IDs must be nonempty and unique");
         ValidateTableDimension(column.minWidth);
