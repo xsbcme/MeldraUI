@@ -62,7 +62,7 @@ while (overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
 | `title` | `L"MeldraUI Overlay"` | 窗口标题；构造时复制，不借用调用方内存 |
 | `x`, `y` | `0` | 物理屏幕像素位置；仅在显式指定宽高时使用，支持负坐标的副屏布局 |
 | `width`, `height` | `0` | 物理客户区像素；同时为 `0` 时铺满主显示器工作区并忽略 `x/y`；只给一个或超过 `32767` 会拒绝 |
-| `topMost` | `true` | 置顶 DWM 合成层与 `HWND_TOPMOST` |
+| `topMost` | `true` | 全局顶层带。独立浮动窗口可保持 `true`；绑定目标时设为 `false`，窗口以目标为 owner（不设 `WS_EX_TOPMOST`），紧贴目标上方并随目标一起被其他普通窗口覆盖 |
 | `clickThrough` | `true` | 零接触鼠标穿透；为 `false` 时可被点击激活并通过私有 Win32 绑定接收鼠标、键盘、文本与 IME |
 | `excludeFromCapture` | `false` | Windows 10 2004+ 的 `WDA_EXCLUDEFROMCAPTURE` 显示亲和性：实体屏幕正常显示，遵循该亲和性的截图/录屏看不到本窗口；系统拒绝时构造失败 |
 | `targetWindow` | `0` | 可选目标 HWND 整数值；非零时默认启用内置目标跟随 |
@@ -97,7 +97,9 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 叠加层宿主不解释“功能菜单是否显示”，也不内置 `Insert` 键：`DrawMenu` 是无状态即时调用，调用方决定这一帧是否执行它。菜单可见性属于业务状态；演示默认用 `GetAsyncKeyState(VK_INSERT)` 边沿切换 `menuVisible`，并可通过 `SceneOptions::toggleVirtualKey`/`--toggle-key` 自定义。隐藏菜单时业务可以把 `SetStateProvider` 返回的状态设为 `visible=false` 来隐藏交互层窗口，HUD 层与主机循环继续运行。宿主库只拥有窗口/表面可见性，不拥有菜单业务状态；这样自定义按键、配置项、业务条件或外部输入系统接管都不需要修改组件库。
 
-多个顶层叠加层或目标移动时，几何更新使用 `SWP_NOZORDER`：已经带 `WS_EX_TOPMOST` 的窗口只移动位置，不反复重排 z-order。目标保持普通窗口，叠加层保持顶层，点击目标或透明区域不会把目标抬到叠加层上方造成闪烁。
+目标绑定且 `topMost=false` 时，叠加层以 `targetWindow` 为 Win32 owner 创建，并紧贴 owner 上方；它不会出现在桌面其它普通窗口之上。目标被其他窗口完整遮挡时，叠加层也一起被遮挡，不会出现“HUD 画在遮挡目标窗口的窗口上”的错觉。目标激活或被抬升时，owned 叠加层随之位于目标上方；目标最小化/隐藏时由内置策略隐藏。`topMost=true` 仍保留给不绑定目标的独立浮动 HUD。
+
+多个叠加层或目标移动时，几何更新使用 `SWP_NOZORDER`，不反复重排 z-order；owned 层创建顺序决定 HUD 在下、菜单在上的稳定次序。点击目标或透明区域不会让目标越过自己的叠加层，避免撕裂。
 
 ## 截图与录屏排除
 

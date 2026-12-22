@@ -54,6 +54,8 @@ struct Win32OverlayOptions
     // Physical client pixels. Zero for both selects the primary monitor work area and ignores x/y.
     int width = 0;
     int height = 0;
+    // true keeps a global topmost band (standalone overlays). For a target-owned overlay set false:
+    // it is created owned by targetWindow, stays directly above that target, and is covered with it.
     bool topMost = true;
     // WS_EX_LAYERED | WS_EX_TRANSPARENT passthrough. False allows the overlay to take focus and input.
     bool clickThrough = true;

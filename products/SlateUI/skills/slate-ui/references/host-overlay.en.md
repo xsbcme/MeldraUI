@@ -62,7 +62,7 @@ The public header does not include `Windows.h`, so it can be included in either 
 | `title` | `L"MeldraUI Overlay"` | Window title, copied on construction; caller storage is not borrowed |
 | `x`, `y` | `0` | Physical screen-pixel position; used only with explicit width and height, and may be negative for secondary monitors |
 | `width`, `height` | `0` | Physical client pixels; when both are `0` the overlay covers the primary monitor work area and ignores `x/y`; only one zero or a value above `32767` is rejected |
-| `topMost` | `true` | Topmost DWM composition target and `HWND_TOPMOST` |
+| `topMost` | `true` | Global topmost band. Standalone floating HUDs may keep `true`; a target-bound overlay sets `false`, is created owned by the target without `WS_EX_TOPMOST`, sits directly above it and is covered together with the target by other normal windows |
 | `clickThrough` | `true` | Zero-touch pointer passthrough; `false` allows click activation and mouse, keyboard, text and IME input through the private Win32 binding |
 | `excludeFromCapture` | `false` | Windows 10 2004+ `WDA_EXCLUDEFROMCAPTURE` display affinity: physical screens show the overlay while capture tools honoring the affinity omit it; construction fails if the OS rejects the call |
 | `targetWindow` | `0` | Optional target HWND integer; nonzero enables built-in target tracking by default |
@@ -97,7 +97,9 @@ To draw a non-interactive HUD (graphics, text, moving markers) alongside an inte
 
 The overlay host does not interpret "is the function menu shown" and has no built-in `Insert` key: `DrawMenu` is an immediate, stateless call and the caller decides whether to execute it this frame. Menu visibility is business state; the demo toggles `menuVisible` on the `GetAsyncKeyState(VK_INSERT)` edge by default and allows `SceneOptions::toggleVirtualKey` / `--toggle-key` customization. While hidden, business can return a `visible=false` state from `SetStateProvider` to hide the interactive window while the HUD and host loop keep running. The library owns only window/surface visibility, not menu business state, so custom keys, settings, business conditions or an external input system never require changing the component library.
 
-Geometry updates for multiple overlays or a moving target use `SWP_NOZORDER`: a window already carrying `WS_EX_TOPMOST` moves without being re-raised in the z-order. The target stays a normal window and overlays stay topmost, so clicking the target or transparent regions does not lift the target above the overlay and cause flicker.
+With a target and `topMost=false`, the overlay is created with `targetWindow` as its Win32 owner and placed directly above that owner; it never floats above unrelated normal windows. When another window fully covers the target, the overlay is covered with it, so HUD graphics cannot appear painted onto the covering window. When the target is activated or raised, its owned overlays stay above it; when it is minimized/hidden, the built-in policy hides them. `topMost=true` remains for independent floating HUDs without a target.
+
+Geometry updates for multiple overlays or a moving target use `SWP_NOZORDER` and never re-rank the z-order; owned-window creation order gives a stable HUD-below-menu order. Clicking the target or transparent regions does not let the target cross its overlays and cause tearing.
 
 ## Screenshot and recording exclusion
 

@@ -157,6 +157,10 @@ int main(int argc, char **argv)
             trackedOptions.draggable = true;
             meldra::hosting::Win32Overlay overlay(runtime, trackedOptions);
             const HWND window = reinterpret_cast<HWND>(overlay.NativeWindowHandle());
+            Require(GetWindow(window, GW_OWNER) == target,
+                    "Target-bound non-topmost overlay is not owned by the target window");
+            Require((GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0,
+                    "Target-bound overlay unexpectedly carries WS_EX_TOPMOST");
             auto draw = [&](bool count = true) {
                 const bool alive = overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &) {
                     if (count)

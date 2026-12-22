@@ -96,6 +96,13 @@ struct Win32Overlay::Impl
         platform_ = std::make_unique<platforms::Win32>(runtime_, window_);
         ApplySurfaceState(Win32OverlaySurfaceState{bounds_.left, bounds_.top, static_cast<int>(width_),
                                                     static_cast<int>(height_), true});
+        if (!options_.topMost && options_.targetWindow != 0 &&
+            options_.targetBinding != Win32OverlayTargetBinding::None)
+        {
+            HWND target = reinterpret_cast<HWND>(options_.targetWindow);
+            if (IsWindow(target) && GetWindow(window_, GW_OWNER) == target)
+                SetWindowPos(window_, target, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
     }
     void CreateOverlayWindow()
     {
@@ -126,9 +133,17 @@ struct Win32Overlay::Impl
             exStyle |= WS_EX_TOPMOST;
         if (options_.clickThrough)
             exStyle |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+        HWND owner = nullptr;
+        if (!options_.topMost && options_.targetWindow != 0 &&
+            options_.targetBinding != Win32OverlayTargetBinding::None)
+        {
+            HWND target = reinterpret_cast<HWND>(options_.targetWindow);
+            if (IsWindow(target))
+                owner = target;
+        }
         window_ = CreateWindowExW(exStyle, className_.c_str(), options_.title.c_str(), WS_POPUP, bounds_.left,
                                   bounds_.top, bounds_.right - bounds_.left, bounds_.bottom - bounds_.top,
-                                  nullptr, nullptr, module_, this);
+                                  owner, nullptr, module_, this);
         if (!window_)
             ThrowLastError("CreateWindowExW");
         if (options_.clickThrough)
