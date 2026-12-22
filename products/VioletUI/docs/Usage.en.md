@@ -2,7 +2,7 @@
 
 [中文](Usage.md) | **English**
 
-VioletUI 0.13.1 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components.
+VioletUI 0.14.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components.
 
 ## Frame and state
 

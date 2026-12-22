@@ -1,17 +1,26 @@
 ---
 name: violet-ui
-description: Integrate and compose VioletUI C++ menus using public components, layout, theme, caller-owned state and optional host interfaces. Use for VioletUI consumers and examples, including forms, tables, dialogs, threading and renderer integration.
+description: Integrate and compose VioletUI C++ menus using public components, layout, theme, caller-owned state and the chosen hosting scheme, including the optional zero-touch Win32 DirectComposition overlay static library. Use for VioletUI source packages, the installed static SDK, forms, tables, dialogs and host/renderer integration.
 ---
 
 # VioletUI usage
 
-Use with the matching source/SDK; this skill contains references and recipes, not the library. Check [source digests](references/source-manifest.json) against actual CMake/link/deployment paths. Replace matching headers, libraries and resources together, then relink.
+Use with the matching source package or installed SDK; this skill contains references and recipes, not the library. Check [source digests](references/source-manifest.json) against actual CMake/link/deployment paths, then replace matching headers, libraries and resources together and relink.
+
+## Choose the hosting scheme first
+
+Read [hosting schemes](references/schemes.en.md) ([中文](references/schemes.md)). It lists only schemes declared for VioletUI and the targets each package form actually exposes.
+
+- **Pure UI / own frame consumer (`source-ui`)**: link `VioletUI::VioletUI`; start from [assets/Frame.cpp](assets/Frame.cpp) and [recipes](references/recipes.en.md). No Win32 or GPU dependency is added.
+- **Business-owned window and device (`source-own-host`)**: read [host integration](references/host-integration.en.md) ([中文](references/host-integration.md)) and the [adapter index](references/api-adapters.en.md); link `MeldraUI.Platform.Win32` plus one renderer. The customer owns HWND, swap chain, synchronization and Present.
+- **Zero-touch overlay (`source-overlay`)**: read [overlay host](references/host-overlay.en.md) ([中文](references/host-overlay.md)) and the [Win32Overlay API](references/api-adapter-host-win32-overlay.en.md); start from [assets/source-overlay](assets/source-overlay/main.cpp). Link `MeldraUI::Hosting::Win32Overlay`. This requires a `--with-integrations` source package; the installed static SDK does not contain this target. Set `excludeFromCapture=true` for `WDA_EXCLUDEFROMCAPTURE` anti-screenshot/recording behavior, or toggle `SetCaptureExclusion`; read the guide's real capture boundaries.
+- **Worker thread (`source-execution`)**: read [execution](references/host-execution.en.md) ([中文](references/host-execution.md)) and the [adapter index](references/api-adapters.en.md). The SerialWorker is optional and the product target does not require it.
+- **Installed static SDK (`static-sdk-dx11`)**: read [static SDK](references/static-sdk.en.md) ([中文](references/static-sdk.md)) and start from [assets/static-sdk](assets/static-sdk/main.cpp). It contains VioletUI, DX11, Execution and optional SerialWorker only: no Win32 platform binding, overlay host, DX9/DX12/Vulkan or SlateUI.
 
 ## Read only what applies
 
-- **Component work:** find its row in [component checklists](references/component-checklists.en.md) ([中文](references/component-checklists.md)), then follow its API link. Every public product header has a row; exact overloads/defaults come from the linked declarations or installed headers.
-- **New project, SDK upgrade or custom host:** read [host integration](references/host-integration.en.md) ([中文](references/host-integration.md)); check optional targets in [adapter declarations](references/api-host.en.md).
-- **Layout/scrolling:** [mechanisms](references/api-mechanisms.en.md); **frame/input/resources:** [runtime](references/api-runtime.en.md); **all headers:** [API index](references/api-index.en.md).
+- **Component work:** find its row in [component checklists](references/component-checklists.en.md) ([中文](references/component-checklists.md)), then follow its API link. Every public product header has a row; exact overloads and defaults come from the linked declarations or installed headers.
+- **Layout/scrolling:** [mechanisms](references/api-mechanisms.en.md); **frame/input/resources:** [runtime](references/api-runtime.en.md); **all product headers:** [API index](references/api-index.en.md).
 - **Starting code:** [recipes](references/recipes.en.md) ([中文](references/recipes.md)); copy [assets/Frame.cpp](assets/Frame.cpp) or [assets/Recipes.cpp](assets/Recipes.cpp) with their directory structure. Headless samples do not establish real-window behavior.
 
 ## Shared contracts
@@ -20,18 +29,11 @@ Use with the matching source/SDK; this skill contains references and recipes, no
 - Real host: forward input → BeginFrame → draw → End → submit RenderFrame → Present. DrawMenu owns StyleScope; independent widgets need StyleScope and a container. Process business requests outside drawing.
 - Use system display metrics and LU sizes; convert DPI once. IDs are stable and label-independent. Borrowed spans/views/slots remain within their synchronous call. Measurement is pure; content/interaction is submitted once.
 - The library routes scrolling and reserves Scrollbar rails. Use allocated content size without extra padding; pick a bounded scroll owner for filling children. Low-level ScrollArea overlay use needs explicit content avoidance.
-
-## Scrollbar drags, wheel fails
-
-Read host integration troubleshooting. Dragging/pointer polling does not establish wheel delivery: standard Win32 needs `ProcessMessage()` as well as `Frame()`. Its false return does not mean input was not queued.
-
-- Trace wheel receipt → one forwarding to the drawing Runtime/UI thread before BeginFrame; check pointer drawing coordinates, fractional deltas, focus and actual overflow. Never gate forwarding on previous-frame capture or drain `Input().Take()` to log.
-- Custom Win32: WPARAM carries delta; divide by floating-point WHEEL_DELTA, negate horizontal delta. Wheel LPARAM is screen coordinates; mouse-move LPARAM is client coordinates. Standard adapters convert these already.
-- Compare real input with one diagnostic Pointer/Wheel injection after layout stabilizes. Verified delivery still failing requires a library reproduction. Do not add per-container handlers, manual offsets or repeated ScrollTo compensation.
-- Verify body/rail wheel, thumb drag, nested edge handoff and focus return in the actual host; report automatic checks separately from observed host behavior.
+- Overlay host `Draw` already owns BeginFrame/End: submit the frame once inside its callback, never begin a nested Runtime frame. The default is topmost with click-through; set `clickThrough=false` for an interactive overlay. `RequestClose` may be called from another thread.
+- For wheel/focus/shutdown diagnosis, read the relevant section in [host integration](references/host-integration.en.md): dragging does not establish wheel delivery; the standard Win32 adapter needs `ProcessMessage()` as well as `Frame()`.
 
 ## Maintain the checklists
 
 After verifying a new pitfall, edit that component's bilingual `componentChecks` entry in `docs/usage.json` and regenerate references. Keep each check to symptom/constraint → action; merge duplicates, preserve exact API contracts, avoid speculative warnings. New public product headers require a checklist row. Keep this entrypoint short; update detailed API/host references at their source.
 
-Preserve the user's product/backend/scope. This skill grants no permission to publish, push or send messages.
+Preserve the user's product, package form, backend and scope. This skill grants no permission to publish, push or send messages.

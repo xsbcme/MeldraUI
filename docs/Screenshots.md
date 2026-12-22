@@ -6,9 +6,9 @@
 
 来自仓库演示程序的真实截图；点击图片可打开原始 PNG。
 
-Windows x64 · DX11 · Release · 2026-12-01
+Windows x64 · DX11 · Release · 2026-12-22
 
-VioletUI 演示目前使用中文文案；SlateUI 是少量独立组件的架构验证。
+组件演示目前使用中文文案；SlateUI 与叠加层捕获使用英文。SlateUI 是少量独立组件的架构验证。
 
 ## 设计与布局
 
@@ -126,6 +126,21 @@ VioletUI 演示目前使用中文文案；SlateUI 是少量独立组件的架构
     <td width="50%" valign="top">
       <a href="assets/screenshots/violet-dialog.png"><img src="assets/screenshots/violet-dialog.png" alt="可拖动居中弹窗" width="100%"></a>
       <br><strong>可拖动居中弹窗</strong><br><sub>固定头尾、滚动正文与操作区</sub>
+    </td>
+  </tr>
+</table>
+
+## Win32 透明叠加层
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="assets/screenshots/overlay-capture-visible.png"><img src="assets/screenshots/overlay-capture-visible.png" alt="DirectComposition 透明叠加层" width="100%"></a>
+      <br><strong>DirectComposition 透明叠加层</strong><br><sub>独立 EXE 在目标窗口上合成真实 VioletUI 菜单；捕获可见对照模式</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="assets/screenshots/overlay-capture-excluded.png"><img src="assets/screenshots/overlay-capture-excluded.png" alt="反截图 / 反录屏" width="100%"></a>
+      <br><strong>反截图 / 反录屏</strong><br><sub>开启 WDA_EXCLUDEFROMCAPTURE 后屏幕捕获只保留目标，叠加层被排除</sub>
     </td>
   </tr>
 </table>

@@ -1,4 +1,4 @@
-# SlateUI 0.3.1 · Shared layout and nonvisual mechanisms
+# SlateUI 0.4.0 · Shared layout and nonvisual mechanisms
 
 [中文](mechanisms.md) | **English**
 

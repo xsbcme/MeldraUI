@@ -2,7 +2,7 @@
 
 **中文** | [English](recipes.en.md)
 
-SlateUI 0.3.1 仅为独立浅色架构验证，提供 Button/Input/Select/Card/Menu 子集，不是完整第二组件库。
+SlateUI 0.4.0 仅为独立浅色架构验证，提供 Button/Input/Select/Card/Menu 子集，不是完整第二组件库。
 
 ## 帧与状态
 

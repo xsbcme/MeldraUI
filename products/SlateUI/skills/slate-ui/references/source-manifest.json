@@ -1,11 +1,11 @@
 {
   "product": "SlateUI",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "skill": "slate-ui",
   "inputs": {
     "docs/Host-Integration-Migration.en.md": "f5377d2f31dc24c8c7efe0afa51d684652945dab89a548dc2e813853e71cc961",
     "docs/Host-Integration-Migration.md": "d5f010c51c71d584c6de7f41d4bf207206176f0e9102f088703a95a4df3d2622",
-    "products/SlateUI/docs/usage.json": "d976592e3d1db0caf2a1e0484a7d66dd2f8a1eff90be7a8700fe369c9c3454ff",
+    "products/SlateUI/docs/usage.json": "df0f6b143bd1c62e37d2a2e78b75905c793fd4fd7d890b55b17d8e4eff4dbaac",
     "products/SlateUI/include/slate_ui/components/Select.h": "e802d82bfaf88229be047d7348608a5752a37bcf3555379815029b90c9ba8c06",
     "products/SlateUI/include/slate_ui/containers/Card.h": "dba8596c92b2d1a705f33b472be74e5b8d4bef48547af7ab72be25aaffd2487c",
     "products/SlateUI/include/slate_ui/Context.h": "32475e478782ffcda4629515f807ae47efbfd100d52f740229d83f17b8f1e352",
@@ -14,7 +14,7 @@
     "products/SlateUI/include/slate_ui/Theme.h": "5a78d6eaed23faeac444859aab58b2c217ce4f8ca1b4b7c086b8ad4b8706679f",
     "products/SlateUI/include/slate_ui/widgets/Button.h": "f9b5377ec4618b29d896d9f31823d462a84fa6106c3c7852f3d72fcba547892c",
     "products/SlateUI/include/slate_ui/widgets/Input.h": "d545fa94ead78f73043a356ec7f81f1ffe0bb70a8135f618487c0ed1df24658a",
-    "products/SlateUI/product.json": "c905c2058e60892b84691a8cac705ae2de3713845f3d015f8b51518bf2a6c04a",
+    "products/SlateUI/product.json": "4b9b32aa2306c6dbda1faec5bcebb3f15debe25f06b1402965369d646b9ff72d",
     "products/SlateUI/samples/Frame.cpp": "136dc0ee7e6ace414e54e3ff596a518ba570e404b72ce3c3716240d64696dbc1",
     "products/SlateUI/samples/recipes/Menu.h": "6e49c013e0d9d38c31ef169ee92a60f637821fecb4582f9d686c056bf506b6b5",
     "products/SlateUI/samples/recipes/Settings.h": "f2f8144f00d95715a7e723cb4a9d80f8c574ff05d4e961877fa6621bc7f3b12c",
@@ -41,6 +41,9 @@
     "shared/UiRuntime/include/meldra/runtime/Runtime.h": "7a6bb883556adc1855cfad9bd4be8700d8d52f6dbe636b332b4f1e623fa2832f"
   },
   "optionalInputs": {
+    "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h": "93dc566bbec07f3d4c36a7bd5ea3f5f9234e6808b055738e0fae245011f4a329",
+    "integration/hosting/Win32Overlay/README.en.md": "733a1f668184f9cea8b56ee356d2c5851b27c443f6fa6bb2897ab2d07a4b40d3",
+    "integration/hosting/Win32Overlay/README.md": "6ce781c778333be2e26673637393f484dcb3cfeb0266a2a2728c51a49195dce7",
     "integration/platforms/Win32/include/meldra/platforms/Win32.h": "c396a6cc26fa2b55b122265494287298916b290ddf3d6b4bb43420fccc005c50",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11.h": "e5136a8b1a98e6efd58816a0c8f143e0587d6bd640e7c9c972507bd11e71d1bd",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11Options.h": "ead9707855eb0fd127bf6b1f806a85a5b8a5db9c824d9843b9ca24f2bc654542",
@@ -49,5 +52,96 @@
     "integration/renderers/Dx12/include/meldra/renderers/Dx12Shaders.h": "141b21b913edb7c71c6062170a15781e5f0fc5fb4ddac0692c430e69edef7766",
     "integration/renderers/Dx9/include/meldra/renderers/Dx9.h": "d73dc670af20a4387e138a222e12f5f1bcd1f719e9f1007f5a1c9280dd1a7855",
     "integration/renderers/Vulkan/include/meldra/renderers/Vulkan.h": "20543ed597a41a55b077897af449e9c93bd6866712021f3836d8946453f12068"
+  },
+  "skillSources": {
+    "skills-src/catalog.json": "61caf22d9bad9c34d5da15e4ac9e7dd702e23d66e99e90c34e87e861cc8819a2",
+    "skills-src/templates/SlateUI/source-overlay/CMakeLists.txt": "ef7b1163f739a346ff82ad299a71a76ca6e32a062a1ee9bc2783f89650105e13",
+    "skills-src/templates/SlateUI/source-overlay/main.cpp": "1135a792912787f8c2a1a42acd2a7e10257df7e1a351e6a627fb621e61676917"
+  },
+  "schemes": {
+    "source-ui": {
+      "targets": [
+        "SlateUI::SlateUI"
+      ],
+      "adapters": [],
+      "guides": [],
+      "asset": "source-ui"
+    },
+    "source-own-host": {
+      "targets": [
+        "SlateUI::SlateUI",
+        "MeldraUI.Platform.Win32",
+        "MeldraUI.Renderer.Dx9",
+        "MeldraUI.Renderer.Dx11",
+        "MeldraUI.Renderer.Dx12",
+        "MeldraUI.Renderer.Vulkan"
+      ],
+      "adapters": [
+        "platform-win32",
+        "renderer-dx9",
+        "renderer-dx11",
+        "renderer-dx12",
+        "renderer-vulkan"
+      ],
+      "guides": [
+        "host-integration"
+      ],
+      "asset": null
+    },
+    "source-overlay": {
+      "targets": [
+        "SlateUI::SlateUI",
+        "MeldraUI::Hosting::Win32Overlay",
+        "MeldraUI::Hosting::Win32Overlay.D3D12"
+      ],
+      "adapters": [
+        "host-win32-overlay"
+      ],
+      "guides": [
+        "host-overlay"
+      ],
+      "asset": "source-overlay"
+    }
+  },
+  "adapters": {
+    "host-win32-overlay": {
+      "module": "integration/hosting/Win32Overlay",
+      "headers": [
+        "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h"
+      ]
+    },
+    "platform-win32": {
+      "module": "integration/platforms/Win32",
+      "headers": [
+        "integration/platforms/Win32/include/meldra/platforms/Win32.h"
+      ]
+    },
+    "renderer-dx9": {
+      "module": "integration/renderers",
+      "headers": [
+        "integration/renderers/Dx9/include/meldra/renderers/Dx9.h"
+      ]
+    },
+    "renderer-dx11": {
+      "module": "integration/renderers",
+      "headers": [
+        "integration/renderers/Dx11/include/meldra/renderers/Dx11.h",
+        "integration/renderers/Dx11/include/meldra/renderers/Dx11Options.h",
+        "integration/renderers/Dx11/include/meldra/renderers/Dx11Shaders.h"
+      ]
+    },
+    "renderer-dx12": {
+      "module": "integration/renderers",
+      "headers": [
+        "integration/renderers/Dx12/include/meldra/renderers/Dx12.h",
+        "integration/renderers/Dx12/include/meldra/renderers/Dx12Shaders.h"
+      ]
+    },
+    "renderer-vulkan": {
+      "module": "integration/renderers",
+      "headers": [
+        "integration/renderers/Vulkan/include/meldra/renderers/Vulkan.h"
+      ]
+    }
   }
 }

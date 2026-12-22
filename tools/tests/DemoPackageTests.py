@@ -56,7 +56,7 @@ class DemoPackageTests(unittest.TestCase):
         self.metadata = self.root / "release-info.json"
         self.metadata.write_text(json.dumps({"product": "MeldraUI", "version": "0.4.1",
             "commit": "a" * 40, "tag": "v0.4.1", "source_dirty": False}), encoding="utf-8")
-        for name in packager.EXECUTABLES:
+        for name in packager.BINARIES:
             self.write(self.binaries / name, executable())
         self.write(self.binaries / "assets/NotoSansSC-Regular.otf", b"pinned font")
         self.write(self.binaries / "unrelated-tests.exe", b"must not ship")
@@ -88,6 +88,7 @@ class DemoPackageTests(unittest.TestCase):
         with zipfile.ZipFile(self.output) as bundle:
             files = {name.split("/", 1)[1]: bundle.read(name) for name in bundle.namelist()}
         self.assertEqual(sorted(name for name in files if name.endswith(".exe")), sorted(packager.EXECUTABLES))
+        self.assertTrue(all(name in files for name in packager.LIBRARIES))
         self.assertNotIn("developer.pdb", files)
         self.assertEqual(files["LICENSE"], (ROOT / "LICENSE").read_bytes())
         self.assertEqual(files["assets/NotoSansSC-Regular.otf"], b"pinned font")
@@ -96,6 +97,8 @@ class DemoPackageTests(unittest.TestCase):
         self.assertEqual(metadata["demo_bundle"]["runtime"], "/MT")
         self.assertIn(b"--warp", files["Start-WARP.cmd"])
         self.assertIn(b'pushd "%~dp0"', files["Start.cmd"])
+        self.assertIn(b"VioletUI.Overlay.DirectDemo.exe", files["Start-Overlay-Direct.cmd"])
+        self.assertIn(b"VioletUI.Overlay.Injector.exe", files["Start-Overlay-Injected.ps1"])
         for name in ("README.md", "README.en.md", "THIRD_PARTY_NOTICES.md", "THIRD_PARTY_NOTICES.en.md"):
             for target in re.findall(r"\]\(([^)]+)\)", files[name].decode("utf-8")):
                 self.assertIn(target, files, (name, target))

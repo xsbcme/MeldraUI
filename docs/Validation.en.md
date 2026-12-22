@@ -4,6 +4,16 @@
 
 This page records workspace validation baselines and reproduction steps. Results depend on source version, build options and environment. Consult the matching commit's Actions run for automated build results.
 
+## Win32 overlay and skill-scheme refactor (December 22, 2026)
+
+Windows x64 / Visual Studio 2022, separate build directory `build/overlay-verify` (`MELDRA_UI_BUILD_DEMOS=OFF`, `MELDRA_UI_BUILD_SAMPLES=OFF`, `MELDRA_UI_DEMO_VULKAN=OFF`, `BUILD_TESTING=ON`):
+
+- D3D11 and D3D12 overlay backends each build core and VioletUI E2E tests: `MeldraUI.Hosting.Win32Overlay.Tests`, `...VioletE2E`, `MeldraUI.Hosting.Win32Overlay.D3D12.Tests` and `...D3D12.VioletE2E`, all passing in Debug / Release. Core coverage includes invalid-dimension rejection, zero-touch/non-passthrough window styles, frame indices, four/two presented frames, `RequestClose`, `Pump` after close, actual `SetCaptureExclusion(true/false)` and `excludeFromCapture` display affinity, built-in target client-area following with movement/resizing, hiding/restoring with the target, external state provider override, `nullopt` fallback, hidden provider state and clearing back to default.
+- The VioletUI E2E runs `violet_ui::Context`, `MenuState` and `DrawMenu` (Text, Switch, Button, status text and a close button) inside a real overlay HWND and DirectComposition swap chain, six frames on both D3D11 and D3D12. With the Debug overlay held on screen, a desktop capture confirms the real product menu appears in the transparent overlay. Core smoke separately checks through a Canvas rectangle that the transparent region keeps desktop pixels while the drawn rectangle blends translucently. These are desktop-capture smoke checks, not manual visual acceptance across GPUs or display combinations.
+- The demo build `build/overlay-demo-verify` builds `Target`, D3D11/D3D12 `DirectDemo`, `InjectedDemo` (DLL) and `Injector` in Release. `BuildDemoPackage.ps1 -IncludeHardwareTests` builds `/MT`, packages and extracts 10 Release EXEs plus one overlay DLL: four WARP demos, extracted D3D11 direct overlay, D3D12 direct overlay and DLL injection/stop all pass. `Graphics.CopyFromScreen` verifies default direct/injected captures keep the target and omit the overlay, while `--show-in-capture` shows the VioletUI menu; the injected overlay is visible with affinity `0x11`. The gallery adds both real captures and validates 20 PNGs. This uses GDI screen capture and does not cover hardware capture cards or recorders ignoring affinity.
+- After the skill refactor, `UpdateUsageSkills.py --check` finds 146 generated files current and `UsageSkillsTests.py` passes 10/10. `VerifyDocs.py` checks 218 first-party Markdown files and 1198 local links with no failures. `ArchitectureTests.py` passes 3/3, `ExportProductTests.py` 30/30, `DemoPackageTests.py` 11/11, and `UpdateReadmeGallery.py --check` finds 4 gallery documents and 20 PNGs current. The VioletUI 0.14.0 and SlateUI 0.4.0 `source-overlay` skill templates build against exported packages; the VioletUI `static-sdk` template builds against an installed SDK from `tools/binary-package/Build.ps1` and runs with `472 vertices`.
+- The VioletUI 0.14.0 source package exported with `--with-integrations` contains the refactored skills, overlay module and public targets but no internal tests. An external verification project linked only the packaged public `VioletUI::VioletUI` and `MeldraUI::Hosting::Win32Overlay` targets, built its Release business sample and ran six frames with exit code 0. Hosted CI excludes `Hosting.Win32Overlay*` hardware tests unless `BuildRelease.ps1 -IncludeHardwareTests` is passed; both configurations were run locally.
+
 ## Scroll container regression (December 17, 2026)
 
 Windows x64 / Visual Studio 2022, using the separate `build/scroll-area-review` build directory:
@@ -52,6 +62,7 @@ Validate packages outside the source tree, check every manifest entry and build 
 ## Coverage limits
 
 - Automation covers layout, pagination, overlays, input, lifetimes, executors, platform revocation, shader contracts and package integrity.
+- Win32 overlay hardware tests require a Windows desktop GPU/composition session; hosted CI excludes them by default and they are not part of the WARP matrix.
 - DX11 / DX12 WARP checks software devices, not every hardware, driver or operating-system version.
 - Complete manual visual acceptance across every control, backend and physical mixed-DPI display combination remains outstanding.
 - Linux / macOS hosts, a second UI engine and symbol coexistence with arbitrary external ImGui binaries are unverified.

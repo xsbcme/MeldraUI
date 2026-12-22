@@ -1,4 +1,4 @@
-# SlateUI 0.3.1 · 公共布局与无视觉机制
+# SlateUI 0.4.0 · 公共布局与无视觉机制
 
 **中文** | [English](mechanisms.en.md)
 

@@ -1,0 +1,228 @@
+#include <Windows.h>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <meldra/hosting/Win32Overlay.h>
+#include <stdexcept>
+namespace
+{
+constexpr DWORD CaptureExclusionAffinity =
+#ifdef WDA_EXCLUDEFROMCAPTURE
+    WDA_EXCLUDEFROMCAPTURE;
+#else
+    0x00000011;
+#endif
+void Require(bool condition, const char *message)
+{
+    if (!condition)
+        throw std::runtime_error(message);
+}
+} // namespace
+int main(int argc, char **argv)
+{
+    try
+    {
+        const unsigned holdMs = argc > 1 ? static_cast<unsigned>(std::strtoul(argv[1], nullptr, 10)) : 0;
+        meldra::Runtime runtime;
+        bool rejected = false;
+        try
+        {
+            meldra::hosting::Win32OverlayOptions invalid;
+            invalid.width = 320;
+            meldra::hosting::Win32Overlay overlay(runtime, invalid);
+        }
+        catch (const std::invalid_argument &)
+        {
+            rejected = true;
+        }
+        Require(rejected, "Invalid overlay dimensions were accepted");
+        meldra::hosting::Win32OverlayOptions options;
+        options.title = L"MeldraUI Overlay smoke";
+        options.x = 80;
+        options.y = 80;
+        options.width = 420;
+        options.height = 240;
+        options.topMost = false;
+        const auto started = std::chrono::steady_clock::now();
+        unsigned frames = 0;
+        {
+            meldra::hosting::Win32Overlay overlay(runtime, options);
+            const HWND window = reinterpret_cast<HWND>(overlay.NativeWindowHandle());
+            Require(window != nullptr && IsWindow(window), "Overlay did not create an HWND");
+            const LONG_PTR exStyle = GetWindowLongPtrW(window, GWL_EXSTYLE);
+            constexpr LONG_PTR required =
+                WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+            Require((exStyle & required) == required,
+                    "Click-through overlay is missing composition window styles");
+            Require(overlay.SetCaptureExclusion(true), "SetCaptureExclusion(true) failed");
+            DWORD affinity = 0;
+            Require(GetWindowDisplayAffinity(window, &affinity) != FALSE &&
+                        affinity == CaptureExclusionAffinity,
+                    "Capture exclusion affinity was not applied");
+            Require(overlay.SetCaptureExclusion(false), "SetCaptureExclusion(false) failed");
+            affinity = 0;
+            Require(GetWindowDisplayAffinity(window, &affinity) != FALSE && affinity == WDA_NONE,
+                    "Capture exclusion affinity was not cleared");
+            bool closed = false;
+            for (unsigned iteration = 0; iteration < 1000000 && !closed; ++iteration)
+            {
+                const bool alive = overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
+                    Require(frame.index == frames,
+                            "Overlay frame index did not start at zero or advance once");
+                    auto canvas = frame.runtime.BackgroundCanvas();
+                    const float x = 24.f + static_cast<float>(frame.index % 4) * 6.f;
+                    canvas.AddRectFilled({x, 24.f}, {x + 180.f, 76.f}, meldra::Rgba8(86, 70, 220, 210), 12.f);
+                    canvas.AddRect({x, 24.f}, {x + 180.f, 76.f}, meldra::Rgba8(255, 255, 255, 140),
+                                   12.f, 2.f);
+                    ++frames;
+                    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                             std::chrono::steady_clock::now() - started)
+                                             .count();
+                    if (frames == 4 && (holdMs == 0 || elapsed >= holdMs))
+                        overlay.RequestClose();
+                });
+                if (holdMs && frames >= 4 &&
+                    std::chrono::steady_clock::now() - started >= std::chrono::milliseconds(holdMs))
+                    overlay.RequestClose();
+                if (!alive)
+                {
+                    closed = true;
+                    break;
+                }
+            }
+            Require(closed, "Overlay did not close after RequestClose");
+            Require(frames >= 4, "Overlay did not present four requested frames");
+            Require(!overlay.Pump(), "Closed overlay still reports live");
+        }
+        unsigned interactiveFrames = 0;
+        {
+            meldra::hosting::Win32OverlayOptions interactiveOptions = options;
+            interactiveOptions.title = L"MeldraUI Overlay interactive smoke";
+            interactiveOptions.clickThrough = false;
+            interactiveOptions.excludeFromCapture = true;
+            interactiveOptions.width = 240;
+            interactiveOptions.height = 140;
+            meldra::hosting::Win32Overlay overlay(runtime, interactiveOptions);
+            const HWND window = reinterpret_cast<HWND>(overlay.NativeWindowHandle());
+            Require(window != nullptr && IsWindow(window), "Interactive overlay did not create an HWND");
+            const LONG_PTR exStyle = GetWindowLongPtrW(window, GWL_EXSTYLE);
+            Require((exStyle & WS_EX_NOREDIRECTIONBITMAP) != 0,
+                    "Interactive overlay lacks composition style");
+            Require((exStyle & (WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) == 0,
+                    "Interactive overlay unexpectedly uses passthrough window styles");
+            DWORD affinity = 0;
+            Require(GetWindowDisplayAffinity(window, &affinity) != FALSE &&
+                        affinity == CaptureExclusionAffinity,
+                    "Overlay option excludeFromCapture did not take effect");
+            bool closed = false;
+            for (unsigned iteration = 0; iteration < 120 && !closed; ++iteration)
+            {
+                const bool alive = overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
+                    auto canvas = frame.runtime.BackgroundCanvas();
+                    canvas.AddCircleFilled({120.f, 70.f}, 28.f, meldra::Rgba8(86, 70, 220, 200));
+                    ++interactiveFrames;
+                    if (interactiveFrames == 2)
+                        overlay.RequestClose();
+                });
+                if (!alive)
+                    closed = true;
+            }
+            Require(closed && interactiveFrames == 2, "Interactive overlay did not present and close twice");
+        }
+        const wchar_t *targetClass = L"MeldraUI.OverlayTest.Target";
+        WNDCLASSEXW targetClassInfo{sizeof(targetClassInfo)};
+        targetClassInfo.lpfnWndProc = DefWindowProcW;
+        targetClassInfo.hInstance = GetModuleHandleW(nullptr);
+        targetClassInfo.lpszClassName = targetClass;
+        Require(RegisterClassExW(&targetClassInfo) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS,
+                "Cannot register overlay test target class");
+        HWND target = CreateWindowExW(WS_EX_TOOLWINDOW, targetClass, L"Overlay test target", WS_POPUP | WS_VISIBLE,
+                                      200, 150, 300, 200, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+        Require(target != nullptr && IsWindow(target), "Overlay test target window was not created");
+        unsigned policyFrames = 0;
+        unsigned hiddenFrames = 0;
+        {
+            meldra::hosting::Win32OverlayOptions trackedOptions = options;
+            trackedOptions.title = L"MeldraUI Overlay tracked smoke";
+            trackedOptions.width = 100;
+            trackedOptions.height = 80;
+            trackedOptions.x = 10;
+            trackedOptions.y = 10;
+            trackedOptions.clickThrough = false;
+            trackedOptions.topMost = false;
+            trackedOptions.targetWindow = reinterpret_cast<std::uintptr_t>(target);
+            trackedOptions.targetBinding = meldra::hosting::Win32OverlayTargetBinding::ClientArea;
+            trackedOptions.hideWithTarget = true;
+            trackedOptions.draggable = true;
+            meldra::hosting::Win32Overlay overlay(runtime, trackedOptions);
+            const HWND window = reinterpret_cast<HWND>(overlay.NativeWindowHandle());
+            auto draw = [&](bool count = true) {
+                const bool alive = overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &) {
+                    if (count)
+                        ++policyFrames;
+                    else
+                        ++hiddenFrames;
+                });
+                Require(alive, "Tracked overlay closed unexpectedly");
+            };
+            auto rect = [](HWND hwnd) {
+                RECT value{};
+                Require(GetWindowRect(hwnd, &value) != FALSE, "GetWindowRect failed");
+                return value;
+            };
+            draw();
+            RECT current = rect(window);
+            Require(current.left == 200 && current.top == 150 && current.right == 500 && current.bottom == 350,
+                    "Built-in target tracking did not match the target client rect");
+            SetWindowPos(target, nullptr, 320, 210, 360, 240, SWP_NOZORDER | SWP_NOACTIVATE);
+            draw();
+            current = rect(window);
+            Require(current.left == 320 && current.top == 210 && current.right == 680 && current.bottom == 450,
+                    "Built-in target tracking did not follow target movement/resizing");
+            ShowWindow(target, SW_HIDE);
+            draw(false);
+            Require(!IsWindowVisible(window) && hiddenFrames == 0,
+                    "Built-in policy did not hide while the target was hidden");
+            ShowWindow(target, SW_SHOWNOACTIVATE);
+            draw();
+            Require(IsWindowVisible(window), "Built-in policy did not restore the overlay");
+            overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+                return meldra::hosting::Win32OverlaySurfaceState{40, 50, 333, 222, true};
+            });
+            draw();
+            current = rect(window);
+            Require(current.left == 40 && current.top == 50 && current.right == 373 && current.bottom == 272,
+                    "External state provider did not override the built-in target policy");
+            overlay.SetStateProvider([]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+                return std::nullopt;
+            });
+            draw();
+            current = rect(window);
+            Require(current.left == 320 && current.top == 210 && current.right == 680 && current.bottom == 450,
+                    "nullopt provider did not fall back to the built-in target policy");
+            overlay.SetStateProvider([]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+                return meldra::hosting::Win32OverlaySurfaceState{0, 0, 100, 100, false};
+            });
+            draw(false);
+            Require(!IsWindowVisible(window) && hiddenFrames == 0, "External hidden state was not applied");
+            overlay.SetStateProvider({});
+            draw();
+            Require(IsWindowVisible(window), "Clearing the provider did not restore the built-in policy");
+            overlay.RequestClose();
+            for (int attempt = 0; attempt < 5 && overlay.Pump(); ++attempt)
+            {
+            }
+            Require(!overlay.Pump(), "Tracked overlay did not close");
+        }
+        DestroyWindow(target);
+        UnregisterClassW(targetClass, GetModuleHandleW(nullptr));
+        std::printf("Win32 overlay smoke passed: %u click-through, %u interactive, %u policy frames\n", frames,
+                    interactiveFrames, policyFrames);
+        return 0;
+    }
+    catch (const std::exception &error)
+    {
+        std::fprintf(stderr, "Win32 overlay test failed: %s\n", error.what());
+        return 1;
+    }
+}

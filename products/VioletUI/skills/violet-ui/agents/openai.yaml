@@ -1,4 +1,4 @@
 interface:
   display_name: "VioletUI"
-  short_description: "Compose VioletUI menus from verified APIs and recipes"
-  default_prompt: "Use $violet-ui to build a menu using the product's actual components and public API."
+  short_description: "Compose VioletUI menus and choose the right hosting scheme"
+  default_prompt: "Use $violet-ui to choose a hosting scheme and build a menu using the product's actual components and public API."

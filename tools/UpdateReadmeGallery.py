@@ -73,8 +73,8 @@ def readme_gallery(gallery, language):
     lines = [START, '<a name="preview"></a>', '', f'## {title}', '', note, '',
              f'<a href="{prefix}{hero["file"]}"><img src="{prefix}{hero["file"]}" alt="{hero_title}" width="100%"></a>',
              '', table([item for item in gallery['captures'] if item.get('featured')], language, prefix), '',
-             (f'[View all 15 VioletUI pages and the SlateUI sample →](docs/Screenshots{suffix})' if english else
-              f'[浏览 VioletUI 全部 15 页与 SlateUI 独立样例 →](docs/Screenshots{suffix})'), '', END]
+             (f'[View all 15 VioletUI pages, the SlateUI sample and the Win32 overlay demos →](docs/Screenshots{suffix})' if english else
+              f'[浏览 VioletUI 全部 15 页、SlateUI 样例与 Win32 叠加层演示 →](docs/Screenshots{suffix})'), '', END]
     return '\n'.join(lines)
 
 
@@ -86,8 +86,8 @@ def gallery_document(gallery, language):
              ('Real captures from the bundled demos. Images link to their original PNG files.' if english else
               '来自仓库演示程序的真实截图；点击图片可打开原始 PNG。'), '',
              f'Windows x64 · DX11 · Release · {gallery["capturedOn"]}', '',
-             ('The demo UI currently uses Chinese labels. SlateUI is a small, independent architecture sample.'
-              if english else 'VioletUI 演示目前使用中文文案；SlateUI 是少量独立组件的架构验证。'), '']
+             ('The component demos currently use Chinese labels; SlateUI and overlay captures use English. SlateUI is a small, independent architecture sample.'
+              if english else '组件演示目前使用中文文案；SlateUI 与叠加层捕获使用英文。SlateUI 是少量独立组件的架构验证。'), '']
     for group in gallery['groups']:
         items = [item for item in gallery['captures'] if item['group'] == group['id']]
         lines += [f'## {group["title"][language]}', '', table(items, language, 'assets/screenshots/'), '']

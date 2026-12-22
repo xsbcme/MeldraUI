@@ -1,4 +1,4 @@
-"""Package the six standalone Release demos, without an SDK or development files."""
+"""Package the standalone Release demos and overlay tools, without an SDK or development files."""
 
 import argparse
 import hashlib
@@ -15,7 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
 EXECUTABLES = (
     "VioletUI.Demo.Dx9.exe", "VioletUI.Demo.Dx11.exe", "VioletUI.Demo.Dx12.exe",
     "VioletUI.Demo.Vulkan.exe", "VioletUI.Canvas.Dx11.exe", "SlateUI.Demo.Dx11.exe",
+    "VioletUI.Overlay.DirectDemo.exe", "VioletUI.Overlay.DirectDemo.D3D12.exe",
+    "VioletUI.Overlay.Injector.exe", "VioletUI.Overlay.Target.exe",
 )
+LIBRARIES = ("VioletUI.Overlay.Injected.dll",)
+BINARIES = EXECUTABLES + LIBRARIES
 # An explicit dependency boundary: /MT demos must not require an installed VC runtime,
 # a shader compiler DLL, or third-party DLLs copied from the developer's computer.
 SYSTEM_IMPORTS = {
@@ -23,6 +27,7 @@ SYSTEM_IMPORTS = {
     "advapi32.dll", "ole32.dll", "oleaut32.dll", "comdlg32.dll", "comctl32.dll",
     "version.dll", "winmm.dll", "bcrypt.dll", "ntdll.dll", "ws2_32.dll",
     "d3d9.dll", "d3d11.dll", "d3d12.dll", "dxgi.dll", "dwmapi.dll",
+    "dcomp.dll",
 }
 
 
@@ -122,7 +127,7 @@ def package(binary_directory, output, metadata, source=ROOT):
             or identity.get("product") != "MeldraUI"):
         raise ValueError("Invalid release identity")
     imports = {}
-    for name in EXECUTABLES:
+    for name in BINARIES:
         imports[name] = pe_imports(binary_directory / name)
         unsupported = set(imports[name]) - SYSTEM_IMPORTS
         if unsupported:
@@ -152,7 +157,7 @@ def package(binary_directory, output, metadata, source=ROOT):
         staging = Path(temporary)
         root = staging / f"MeldraUI-{version}-demos-windows-x64"
         root.mkdir()
-        for name, original in {**{name: binary_directory / name for name in EXECUTABLES}, **resources}.items():
+        for name, original in {**{name: binary_directory / name for name in BINARIES}, **resources}.items():
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(original, target)
@@ -173,8 +178,32 @@ def package(binary_directory, output, metadata, source=ROOT):
                         '    echo Demo failed. See README.en.md for renderer requirements.\r\n'
                         '    pause\r\n)\r\nexit /b %demo_exit%\r\n')
             (root / name).write_bytes(launcher.encode("ascii"))
+        overlay_direct = ("@echo off\r\nsetlocal\r\npushd \"%~dp0\" || exit /b 1\r\n"
+                          'start "" "%~dp0VioletUI.Overlay.Target.exe"\r\n'
+                          'ping -n 2 127.0.0.1 >nul\r\n'
+                          '"%~dp0VioletUI.Overlay.DirectDemo.exe" %*\r\n'
+                          'set "demo_exit=%errorlevel%"\r\npopd\r\nexit /b %demo_exit%\r\n')
+        (root / "Start-Overlay-Direct.cmd").write_bytes(overlay_direct.encode("ascii"))
+        overlay_d3d12 = (overlay_direct.replace("VioletUI.Overlay.DirectDemo.exe", "VioletUI.Overlay.DirectDemo.D3D12.exe"))
+        (root / "Start-Overlay-D3D12.cmd").write_bytes(overlay_d3d12.encode("ascii"))
+        overlay_injected = ("@echo off\r\nsetlocal\r\npushd \"%~dp0\" || exit /b 1\r\n"
+                            'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Start-Overlay-Injected.ps1" %*\r\n'
+                            'set "demo_exit=%errorlevel%"\r\npopd\r\n'
+                            'if not "%demo_exit%"=="0" (\r\n'
+                            '    echo Overlay injection failed.\r\n    pause\r\n)\r\nexit /b %demo_exit%\r\n')
+        (root / "Start-Overlay-Injected.cmd").write_bytes(overlay_injected.encode("ascii"))
+        overlay_script = ("$ErrorActionPreference = 'Stop'\r\n"
+                          "$root = Split-Path -Parent $MyInvocation.MyCommand.Path\r\n"
+                          "$target = Start-Process -FilePath (Join-Path $root 'VioletUI.Overlay.Target.exe') -PassThru\r\n"
+                          "Start-Sleep -Milliseconds 1000\r\n"
+                          "& (Join-Path $root 'VioletUI.Overlay.Injector.exe') $target.Id\r\n"
+                          "if ($LASTEXITCODE -ne 0) { try { $target.CloseMainWindow() | Out-Null } catch {}; exit $LASTEXITCODE }\r\n"
+                          "Write-Output \"Injected overlay is running in target pid $($target.Id). Click 'Close overlay' to exit.\"\r\n")
+        (root / "Start-Overlay-Injected.ps1").write_bytes(overlay_script.encode("ascii"))
         identity["demo_bundle"] = {
             "configuration": "Release", "runtime": "/MT", "executables": list(EXECUTABLES),
+            "libraries": list(LIBRARIES),
+            "overlay_launchers": ["Start-Overlay-Direct.cmd", "Start-Overlay-D3D12.cmd", "Start-Overlay-Injected.cmd"],
             "dll_imports": imports, "default": "Start.cmd", "software_rendering": "Start-WARP.cmd",
             "vulkan_requires_system_driver": True,
         }

@@ -2,7 +2,7 @@
 
 [中文](recipes.md) | **English**
 
-SlateUI 0.3.1 is a small independent light architecture sample with Button/Input/Select/Card/Menu, not a complete second component library.
+SlateUI 0.4.0 is a small independent light architecture sample with Button/Input/Select/Card/Menu, not a complete second component library.
 
 ## Frame and state
 

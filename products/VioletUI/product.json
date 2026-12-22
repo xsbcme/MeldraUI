@@ -1,6 +1,6 @@
 {
   "name": "VioletUI",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "target": "VioletUI::VioletUI",
   "buildModules": [
     "cmake/ProductVersion.cmake",
@@ -42,7 +42,15 @@
   "integrationModules": [
     "integration/execution",
     "integration/platforms/Win32",
-    "integration/renderers"
+    "integration/renderers",
+    "integration/hosting/Win32Overlay"
+  ],
+  "skillSchemes": [
+    "source-ui",
+    "source-own-host",
+    "source-overlay",
+    "source-execution",
+    "static-sdk-dx11"
   ],
   "integrationDependencies": [
     "third_party/volk",

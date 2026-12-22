@@ -50,7 +50,7 @@ try {
         if (-not $IncludeHardwareTests) {
             # Compile every renderer, but do not assume a desktop GPU or Vulkan driver on hosted runners.
             # Explicit DX11/DX12 WARP and shader-compatibility tests remain mandatory.
-            $tests += @('-E', '(^VioletUI[.]Demo[.](Dx9|Dx11|Dx12|Vulkan)[.]Smoke$|^VioletUI[.]Canvas[.]Dx11[.]Smoke$|^SlateUI[.]Demo[.]Dx11[.]Smoke$|^Renderer[.]VulkanSources$)')
+            $tests += @('-E', '(^VioletUI[.]Demo[.](Dx9|Dx11|Dx12|Vulkan)[.]Smoke$|^VioletUI[.]Canvas[.]Dx11[.]Smoke$|^SlateUI[.]Demo[.]Dx11[.]Smoke$|^Renderer[.]VulkanSources$|^Hosting[.]Win32Overlay([.]|$))')
         }
         Invoke-Checked 'ctest' $tests
     }
@@ -64,13 +64,14 @@ try {
         products = @{ VioletUI = $violetVersion; SlateUI = $slateVersion }
         binary_sdk = 'VioletUI + DX11 + execution adapters'
         configurations = @{ Debug = '/MDd'; Release = '/MD' }
-        demo_bundle = 'Six standalone Release /MT Windows x64 demos with font, notices and launchers'
+        demo_bundle = 'Ten standalone Release /MT EXEs and one injected overlay DLL with font, notices and overlay launchers'
         hardware_tests_requested = [bool]$IncludeHardwareTests
     }
     $metadataJson = $metadata | ConvertTo-Json -Depth 5
     [System.IO.File]::WriteAllText((Join-Path $artifacts 'release-info.json'), $metadataJson, [System.Text.UTF8Encoding]::new($false))
     & (Join-Path $PSScriptRoot 'BuildDemoPackage.ps1') -WorkDirectory (Join-Path $work 'standalone-demos') `
-        -MetadataPath (Join-Path $artifacts 'release-info.json') -OutputDirectory $artifacts
+        -MetadataPath (Join-Path $artifacts 'release-info.json') -OutputDirectory $artifacts `
+        -IncludeHardwareTests:$IncludeHardwareTests
     if ($LASTEXITCODE -ne 0) { throw 'Standalone demo packaging failed' }
     $packageName = "VioletUI-$violetVersion-windows-x64-msvc2022-md"
     $package = Join-Path $work "package/$packageName"

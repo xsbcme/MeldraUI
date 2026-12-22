@@ -2,7 +2,7 @@
 
 **中文** | [English](Integration.en.md)
 
-VioletUI 0.13.1 提供独立菜单、组件和布局。客户只接触本项目 API：Runtime 内部管理 UI 会话和帧，客户管理窗口、设备、命令提交与 Present。普通接入不包含 imgui.h，也不调用原生帧函数。
+VioletUI 0.14.0 提供独立菜单、组件和布局。客户只接触本项目 API：Runtime 内部管理 UI 会话和帧，客户管理窗口、设备、命令提交与 Present。普通接入不包含 imgui.h，也不调用原生帧函数。
 
 ## 构建
 
@@ -74,6 +74,29 @@ DX11/DX12 默认使用内置预编译字节码，也支持宿主成对注入程�
 
 ResetResources、DX9 Invalidate/Recreate 以及 renderer 销毁前，客户必须完成相关 GPU 提交；不要在 GPU 仍使用纹理时释放缓存。大量动态图片可在安全同步点重置。多帧并发由客户调度和各 adapter 的 framesInFlight 配置约束；本演示不替客户实现通用 fence 系统。
 
+## 可选独立叠加层静态库
+
+`--with-integrations` 同时带 `MeldraUI.Hosting.Win32Overlay` 静态库，供只需要独立透明 HUD 的业务项目显式选择；不链接它时产品仍只传播 UI 与 Runtime 依赖。它拥有顶层 HWND、D3D11 设备、DirectComposition composition 交换链和 DX11 提交器，借用调用方的 Runtime：
+
+```cpp
+#include <meldra/hosting/Win32Overlay.h>
+
+meldra::hosting::Win32OverlayOptions options;
+options.title = L"Inventory HUD";
+options.x = 80;
+options.y = 80;
+options.width = 480;
+options.height = 180;
+meldra::hosting::Win32Overlay overlay(runtime, options); // runtime 必须先构造、后销毁
+while (overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
+    // Draw 已管理 Runtime 帧；这里用 frame.runtime 与 frame.display 提交本帧内容。
+}))
+{
+}
+```
+
+默认 `topMost=true`、`clickThrough=true`：`WS_EX_NOREDIRECTIONBITMAP` 去掉 GDI 重定向表面，分层样式只负责跨进程鼠标穿透，预乘 Alpha 交换链交给 DWM 合成。宽高同时为 0 时铺满主显示器工作区。`options.clickThrough=false` 允许窗口激活并通过私有 Win32 绑定接收输入；空回调仍呈现透明帧。`RequestClose()` 可从其他线程调用。当前只实现 D3D11 硬件后端，不自动回退 WARP 或恢复设备丢失，普通顶层窗口不能覆盖真独占全屏；完整选项、同步与边界见[叠加层宿主说明](../../../integration/hosting/Win32Overlay/README.md)。
+
 ## 尺寸、图片和生命周期
 
 所有组件尺寸及 Card 的 sizeLU 使用 96 DPI 基准逻辑单位，DrawLayout 回调的 Rect 为 LU、size 为绘制像素；传回 Card 前用 ui.Scale().Lu() 换算。系统 DPI 决定可读尺寸，分辨率只改变可用空间；不足时重排/滚动，不把整菜单按分辨率放大。
@@ -116,9 +139,9 @@ Context(font) → Context(runtime, fontHandle)；RegisterFont → runtime.AddFon
 ## 导出
 
 ```text
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.1
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.1-integrations --with-integrations
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.1-demos --with-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-integrations --with-integrations
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-demos --with-demos
 ```
 
 每个目标目录必须不存在。包仅含本产品及其依赖闭包，附 source-manifest.json 和 ZIP 摘要，禁止回退工作区或自动下载依赖。当前仅有 ImGui UI 引擎；完全替换 UI 引擎和替换图形提交的边界见包内[引擎隔离](../../../docs/Engine-Isolation-Design.md)。
@@ -129,6 +152,6 @@ python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.1-demos --
 
 ## 编译版本与侧栏页脚
 
-`#include <violet_ui/Version.h>` 后调用 `GetBuildInfo()`，取得本次编译库的 version、revision 与 label（如 v0.13.1+3）；字符串视图在库生命周期内有效，无需 UI 帧或图形设备。基础版本来自 product.json。源码修改后构建自动递增 revision；相同代码重编译不递增。一个构建目录的 Debug/Release/不同后端共用序号；新建或删除整个构建目录会开始新的计数。
+`#include <violet_ui/Version.h>` 后调用 `GetBuildInfo()`，取得本次编译库的 version、revision 与 label（如 v0.14.0+3）；字符串视图在库生命周期内有效，无需 UI 帧或图形设备。基础版本来自 product.json。源码修改后构建自动递增 revision；相同代码重编译不递增。一个构建目录的 Debug/Release/不同后端共用序号；新建或删除整个构建目录会开始新的计数。
 
-`MenuOptions.footerText` 为当次调用借用的只读文本，空值隐藏，可自行组合版本或产品信息。示例分两行显示 v0.13.1 和 Build 3，固定在左侧底部，不随导航滚动。默认源码包包含所需的 CMake 生成逻辑，无需 Python、联网或原工作区。
+`MenuOptions.footerText` 为当次调用借用的只读文本，空值隐藏，可自行组合版本或产品信息。示例分两行显示 v0.14.0 和 Build 3，固定在左侧底部，不随导航滚动。默认源码包包含所需的 CMake 生成逻辑，无需 Python、联网或原工作区。

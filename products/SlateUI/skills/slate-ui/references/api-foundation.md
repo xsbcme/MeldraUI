@@ -1,4 +1,4 @@
-# SlateUI 0.3.1 · 上下文与主题
+# SlateUI 0.4.0 · 上下文与主题
 
 **中文** | [English](api-foundation.en.md)
 

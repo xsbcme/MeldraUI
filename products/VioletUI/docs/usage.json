@@ -1,8 +1,8 @@
 {
   "skill": "violet-ui",
   "scope": {
-    "zh": "VioletUI 0.13.1 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
-    "en": "VioletUI 0.13.1 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
+    "zh": "VioletUI 0.14.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
+    "en": "VioletUI 0.14.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
   },
   "groups": [
     {

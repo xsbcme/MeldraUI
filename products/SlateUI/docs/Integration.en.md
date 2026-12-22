@@ -2,7 +2,7 @@
 
 [中文](Integration.md) | **English**
 
-SlateUI 0.3.1 is a small independent light-style product containing Button, Input, Select, Card and Menu. It is not a complete second library and does not link or inherit VioletUI implementation.
+SlateUI 0.4.0 is a small independent light-style product containing Button, Input, Select, Card and Menu. It is not a complete second library and does not link or inherit VioletUI implementation.
 
 Use C++20/CMake 3.24+ and link SlateUI::SlateUI. Its public headers do not expose ImGui. Context explicitly borrows meldra::Runtime, which owns the UI session, input, fonts, images and frames; the host owns windows, GPU objects, submission and Present.
 
@@ -33,5 +33,7 @@ Theme uses neutral Color/Rgba8 and LU dimensions. Replace it outside this instan
 MELDRA_UI_BUILD_SAMPLES=ON builds SlateUI.Sample without a GPU device. Default exports contain UI only; --with-integrations adds Win32/DX9/DX11/DX12/Vulkan adapters; --with-demos additionally includes SlateUI's DX11 host. No other product is included. The workspace root helper scripts primarily launch VioletUI; run SlateUI.Demo.Dx11 directly.
 
 The host creates the window/device and presents. Wait for relevant GPU work before renderer ResetResources or destruction. See the delivered [architecture](../../../docs/Architecture.en.md). Only ImGui is implemented as a UI engine; removing it requires implementing the private engine contract and replacing selected adapters' private submission code.
+
+`--with-integrations` also supplies the `MeldraUI.Hosting.Win32Overlay` static library. A business project can link it explicitly, pass its existing Runtime and compose its menu inside `Win32Overlay::Draw` to receive an independent D3D11/DirectComposition transparent overlay. It is topmost, zero-touch pointer-passthrough and covers the primary work area by default; `clickThrough=false` accepts input. Projects that do not link it gain no window or graphics dependency. See the [overlay host guide](../../../integration/hosting/Win32Overlay/README.en.md) for usage and boundaries.
 
 Layout uses border-box: Spec.box declares margin/border/padding, Node.box stores four rectangles, Measure returns margin-inclusive occupancy and Arrange receives that occupancy. Migrate Spec.padding to Spec.box.padding and Node.rect to Node.box.border. Nested positioned DrawLayout subtrees use LayoutAnchor::Border. Do not double-count internal component insets. See the [box model](../../../docs/Box-Model.en.md).

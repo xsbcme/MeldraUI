@@ -1,0 +1,129 @@
+# Win32 DirectComposition 叠加层宿主
+
+**中文** | [English](host-overlay.en.md)
+
+`MeldraUI.Hosting.Win32Overlay` 是可选的 Windows 静态库，为业务项目提供独立的、硬件加速的透明顶层叠加层。它拥有自己的 HWND、GPU 设备、DirectComposition 目标、composition 交换链与私有 Win32 平台绑定；业务项目只借用已有的 `meldra::Runtime`，在每帧回调中照常提交产品组件或 `Canvas` 绘制。
+
+默认目标 `MeldraUI::Hosting::Win32Overlay` 使用 D3D11 后端；`MeldraUI::Hosting::Win32Overlay.D3D12` 是相同公开 API 的 D3D12 后端，二选一链接即可切换设备、交换链、同步和对应渲染提交器，不需要修改业务源码。
+
+它不属于产品 UI 的公开依赖，也不是 `support/demo` 的内部演示宿主。默认 UI 构建、产品目标与 `RenderFrame` 契约不包含任何 Win32、D3D 或 DirectComposition 类型。只有显式链接该目标的业务项目才获得这层能力。
+
+## 构建与链接
+
+要求 Windows 10 或更高版本、Direct3D 11 特性级别 10_0 以上、C++20 与 CMake 3.24。使用 `--with-integrations` 导出的单产品源码包包含本模块，包内根构建自动添加它：
+
+```cmake
+add_subdirectory(path/to/package violet-source)
+target_link_libraries(MyApplication PRIVATE VioletUI::VioletUI MeldraUI::Hosting::Win32Overlay)
+```
+
+在工作区中也可直接链接同名目标。默认 MSVC 静态库为 `MeldraUI.Hosting.Win32Overlay.lib`，D3D12 为 `MeldraUI.Hosting.Win32Overlay.D3D12.lib`；路径取决于父构建的 archive 输出设置（工作区根构建为 `lib/<Config>/`）。公共链接接口只传播 `MeldraUI.UiRuntime`；平台绑定、对应 DX11/DX12 提交器、`d3d11`/`d3d12`、`dxgi`、`dcomp`、`dwmapi`、`ole32` 与 `user32` 都是私有依赖。两个图形后端目标互斥，链接其一。
+
+## 最小用法
+
+```cpp
+#include <meldra/hosting/Win32Overlay.h>
+#include <violet_ui/Menu.h>
+#include <violet_ui/Widgets.h>
+
+meldra::Runtime runtime;
+violet_ui::Context ui(runtime);
+violet_ui::MenuState menu;
+bool enabled = true;
+constexpr violet_ui::Page pages[] = {{"general", "General", "Settings"}};
+
+meldra::hosting::Win32OverlayOptions options;
+options.title = L"Inventory HUD";
+options.x = 80;
+options.y = 80;
+options.width = 480;
+options.height = 180;
+meldra::hosting::Win32Overlay overlay(runtime, options);
+
+while (overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
+    violet_ui::DrawMenu(ui, "hud", pages, menu, frame.display, [&](auto &context, int) {
+        violet_ui::Switch(context, "enabled", enabled);
+    });
+}))
+{
+}
+```
+
+`Draw` 已经完成 `BeginFrame`，回调只提交本帧内容，不要再次开始或结束 Runtime 帧。`Win32OverlayFrame` 提供 `runtime`、`display`、`deltaSeconds` 与从零递增的 `index`。空回调或没有控件产出的帧仍会清为全透明并 Present。
+
+`Runtime` 必须先于 `Win32Overlay` 构造，并晚于它销毁。叠加层、`Runtime` 与产品上下文在同一个 UI 线程上串行使用。`Draw`、`Pump` 与析构不能并发；`RequestClose` 可从任意线程调用，下一次 `Pump` 或 `Draw` 消费关闭消息并返回 `false`。
+
+公共头不包含 `Windows.h`，因此可与产品头按任意顺序包含而不引入 `small` 等 Windows 宏。需要原生窗口句柄时调用 `NativeWindowHandle()` 取得 `HWND` 整数值（窗口销毁后为 0），由业务自行包含 `Windows.h` 并转换。
+
+## 选项
+
+| 字段 | 默认值 | 语义 |
+|---|---|---|
+| `title` | `L"MeldraUI Overlay"` | 窗口标题；构造时复制，不借用调用方内存 |
+| `x`, `y` | `0` | 物理屏幕像素位置；仅在显式指定宽高时使用，支持负坐标的副屏布局 |
+| `width`, `height` | `0` | 物理客户区像素；同时为 `0` 时铺满主显示器工作区并忽略 `x/y`；只给一个或超过 `32767` 会拒绝 |
+| `topMost` | `true` | 置顶 DWM 合成层与 `HWND_TOPMOST` |
+| `clickThrough` | `true` | 零接触鼠标穿透；为 `false` 时可被点击激活并通过私有 Win32 绑定接收鼠标、键盘、文本与 IME |
+| `excludeFromCapture` | `false` | Windows 10 2004+ 的 `WDA_EXCLUDEFROMCAPTURE` 显示亲和性：实体屏幕正常显示，遵循该亲和性的截图/录屏看不到本窗口；系统拒绝时构造失败 |
+| `targetWindow` | `0` | 可选目标 HWND 整数值；非零时默认启用内置目标跟随 |
+| `targetBinding` | `ClientArea` | 内置目标绑定：`ClientArea`、`WindowFrame` 或 `None`（独立浮动 HUD）；`targetWindow=0` 时不生效 |
+| `hideWithTarget` | `true` | 目标不可见、最小化或 DWM cloaked 时隐藏叠加层；外部 provider 可以覆盖 |
+| `draggable` | `false` | 浮动模式（`targetBinding=None` 或未绑定目标）下启用 `Alt + 左键拖动` 移动原生窗口；`BeginWindowDrag()` 可供自绘拖拽区调用 |
+
+所有窗口都有 `WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW`，不占任务栏。`clickThrough=true` 额外使用 `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`，并调用一次 `SetLayeredWindowAttributes(..., 255, LWA_ALPHA)`：这些样式只负责跨进程命中测试与不抢焦点，不参与像素合成。可见内容完全由交换链的预乘 Alpha 生成。
+
+## 默认策略与外部状态
+
+`Win32Overlay` 内置默认放置策略：提供 `targetWindow` 时按 `targetBinding` 每帧计算目标物理屏幕矩形并跟随移动/缩放，按 `hideWithTarget` 处理不可见、最小化与 DWM cloak；未提供目标时是固定尺寸的浮动窗口，`draggable=true` 时可用 `Alt + 左键` 拖动原生窗口。目标绑定模式不拖 HWND，产品菜单在叠加层内移动，不会与目标几何互相争抢。
+
+外部通过 `SetStateProvider(...)` 安装 UI 线程回调：
+
+```cpp
+overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+    return meldra::hosting::Win32OverlaySurfaceState{x, y, width, height, visible};
+});
+```
+
+- 回调返回有效状态时，本帧完全优先于内置目标/浮动策略；这是外部接管几何、可见性或遮挡判断的入口。
+- 返回 `std::nullopt` 时回退内置默认策略；`SetStateProvider({})` 恢复纯默认行为。
+- 每帧只有一个策略写入者；外部需要目标跟踪时，可自行实现 provider，或读取内置跟踪结果后调整。
+- `SetSurfaceState` 的直接形状就是 `Win32OverlaySurfaceState`：物理屏幕像素的 `x/y/width/height` 与 `visible`，不携带 HWND、产品类型或 GPU 类型。
+
+## 截图与录屏排除
+
+`options.excludeFromCapture = true` 在窗口创建后调用 `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)`；也可在 UI 线程调用 `SetCaptureExclusion(true/false)` 动态切换。`WDA_EXCLUDEFROMCAPTURE` 不会把窗口区域涂黑：物理屏幕照常显示叠加层，遵循 Windows 显示亲和性的截图与录屏会把该窗口排除，透明区域露出下方目标窗口的正常像素。
+
+这里不使用旧式 `WDA_MONITOR`，因为它会让捕获结果中整个窗口区域变黑，无法得到“录屏和截图正常目标、但看不到叠加层”的效果。`excludeFromCapture=true` 但系统拒绝亲和性时，构造函数抛出带 `GetLastError` 文本的异常，不静默降级。
+
+实际边界：
+
+- 需要 Windows 10 版本 2004（内部版本 19041）或更高；旧系统不支持 `WDA_EXCLUDEFROMCAPTURE`，请求该选项会失败。
+- 只影响遵守 `SetWindowDisplayAffinity` 的 Windows 捕获路径，例如 Snipping Tool、Windows Graphics Capture、遵循该接口的录屏软件与 GDI 屏幕捕获。硬件采集卡、拍摄屏幕的摄像头、内核/远程驱动或忽略该亲和性的软件不受控制。
+- 它只隐藏本叠加层窗口，不会阻止目标应用自身被截图或录制，也不能阻止针对进程内存、DLL 或窗口内容的检查。
+- 某些远程桌面、虚拟显示驱动或受限桌面会话可能拒绝显示亲和性；`SetCaptureExclusion` 返回 `false`，构造选项会抛异常。应在目标录屏/截图工具上实测。
+
+## 内部路径与性能边界
+
+通用窗口层创建 `WS_POPUP`、启用 `WS_EX_NOREDIRECTIONBITMAP`，不分配 GDI 重定向表面；图形后端由编译目标选择：
+
+- **D3D11（默认目标）**：硬件 D3D11 设备/立即上下文 + `CreateSwapChainForComposition` + DComp + `MeldraUI.Renderer.Dx11`。
+- **D3D12（`.D3D12` 目标）**：`ID3D12Device` + 直接命令队列 + composition 交换链（`CreateSwapChainForComposition` 接收队列）+ RTV/SRV 描述符堆 + 命令列表/分配器 + Fence + `MeldraUI.Renderer.Dx12`；每帧提交后等待/信号 Fence，Resize 与销毁前等待在途 GPU 工作。
+
+两者均使用 `DXGI_FORMAT_B8G8R8A8_UNORM`、双缓冲、`DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL`、`DXGI_ALPHA_MODE_PREMULTIPLIED`，清为 `(0, 0, 0, 0)` 并 `Present(1, 0)`。`WM_SIZE`/状态尺寸变化只记录待处理尺寸，下一次 `Draw` 调整交换链；无 CPU 回读或 GDI 拷贝。D3D11 是默认兼容后端；D3D12 只使用硬件设备，不提供 WARP 回退。
+
+## 已知边界
+
+- 真独占全屏（exclusive fullscreen）绕过 DWM，普通顶层窗口无法覆盖；桌面、普通窗口和无边框全屏应用可以覆盖。
+- 当前实现 D3D11 与 D3D12 两个硬件后端，不自动回退 WARP，不自动恢复设备丢失；`Draw` 在创建设备/交换链、提交或 Present 失败时抛出带 HRESULT 或 Win32 错误的异常，由业务运行边界捕获。
+- 未提供目标或外部 provider 时，位置与尺寸是构造时的物理像素快照；内置目标跟踪每帧读取目标物理矩形，外部 provider 可完全覆盖几何。显示器拓扑或 DPI 变化只有在目标模式、外部 provider 或调用方更新状态后才会反映；窗口 DPI、客户区与时间仍由每帧平台快照更新。
+- `clickThrough=false` 提供完整输入路径；`draggable=true` 的默认拖拽手势是浮动模式的 `Alt + 左键`，自绘标题区可调用 `BeginWindowDrag()`。目标绑定模式不移动 HWND，产品菜单拖拽留在叠加层内部。
+- 没有实现 waitable frame latency 对象或撕裂提交；当前节奏为同步 `Present(1, 0)`。
+
+## 测试与查看效果
+
+- `MeldraUI.Hosting.Win32Overlay.Tests`：核心冒烟，覆盖非法尺寸拒绝、零接触与非穿透窗口扩展样式、帧索引、四帧/两帧提交、`RequestClose` 与关闭后 `Pump`。它需要 Windows 桌面 GPU 与 DWM 合成会话。
+- 同一套测试也构建为 `MeldraUI.Hosting.Win32Overlay.D3D12.Tests` 与 `...D3D12.VioletE2E`，验证 D3D12 设备/队列/交换链/Fence 后端与真实 VioletUI 菜单 E2E；两套核心测试均覆盖内置目标跟随、最小化/隐藏、外部 provider 优先、`nullopt` 回退和状态可见性。
+- `MeldraUI.Hosting.Win32Overlay.VioletE2E`：在真实叠加层中运行 `violet_ui::Context` 与 `DrawMenu`，包含文字、Switch、Button、状态文本与关闭按钮。默认六帧后关闭；传入毫秒数会保持交互窗口，例如 `MeldraUI.Hosting.Win32Overlay.VioletE2E.exe 30000` 显示 30 秒，点击 `Close overlay` 可提前退出。
+- 核心测试会验证 `SetCaptureExclusion(true/false)` 与 `options.excludeFromCapture=true` 后 `GetWindowDisplayAffinity` 的实际值；`VioletE2E.exe 30000 --exclude-capture` 可运行带排除的 E2E。
+- 工作区构建：`cmake --build build/overlay-verify --config Release --target MeldraUI.Hosting.Win32Overlay.Tests MeldraUI.Hosting.Win32Overlay.VioletE2E`，随后分别运行 `build/overlay-verify/bin/Release/` 下的两个 EXE。云 CI 默认不假设桌面 GPU，`BuildRelease.ps1` 会排除 `Hosting.Win32Overlay*`，传 `-IncludeHardwareTests` 才运行。
+- 持久可见的业务接入样例见每款产品 Skill 的 `assets/source-overlay/`；它是交互式模板，点击 `Close overlay` 或按 Alt+F4 结束。

@@ -2,7 +2,7 @@
 
 **中文** | [English](Integration.en.md)
 
-SlateUI 0.3.1 是独立浅色产品的小型架构验证，当前只提供 Button、Input、Select、Card 和菜单，不代表完整第二组件库。不链接 VioletUI，也不从其源码继承组件。
+SlateUI 0.4.0 是独立浅色产品的小型架构验证，当前只提供 Button、Input、Select、Card 和菜单，不代表完整第二组件库。不链接 VioletUI，也不从其源码继承组件。
 
 C++20/CMake 3.24，链接 SlateUI::SlateUI 即可。产品公开头不传播 ImGui，Context 显式借用 meldra::Runtime；Runtime 拥有 UI 会话、输入、字体、图片和帧，客户拥有窗口、设备、提交和 Present。
 
@@ -29,6 +29,8 @@ Theme 使用 meldra::Color/Rgba8 和 LU 尺寸，在本实例 StyleScope 外 Set
 MELDRA_UI_BUILD_SAMPLES=ON 编译不依赖图形设备的 SlateUI.Sample。默认源码包只带 UI，--with-integrations 带正式 Win32/DX9/DX11/DX12/Vulkan 接入，--with-demos 再带 SlateUI 的 DX11 比较演示；不存在其他产品。
 
 可选接入与资源同步契约见包内[架构](../../../docs/Architecture.md)；客户自己提供设备、窗口和 Present。提交器 ResetResources/销毁前先等待相关 GPU 提交完成。当前只有 ImGui UI 引擎，完全移除它需要实现私有引擎契约并替换所选提交器的私有实现。
+
+`--with-integrations` 同时提供 `MeldraUI.Hosting.Win32Overlay` 静态库。业务项目显式链接它，传入已有 Runtime 并在 `Win32Overlay::Draw` 回调中组合菜单，即可获得独立的 D3D11/DirectComposition 透明叠加层；默认置顶、零接触鼠标穿透并铺满主显示器工作区，`clickThrough=false` 可接收输入。不链接该目标时没有窗口或图形依赖；用法与边界见[叠加层宿主说明](../../../integration/hosting/Win32Overlay/README.md)。
 
 ## 公共盒模型
 

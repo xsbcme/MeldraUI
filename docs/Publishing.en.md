@@ -11,7 +11,7 @@ MeldraUI-owned code uses the [MIT license](../LICENSE). Source distributions, st
 | Full source repository | Products, shared layers, engine, integrations, demos, tests and build tools |
 | Single-product source package | One product and exact dependencies, optionally integrations/demos, for independent offline builds |
 | Windows static SDK | Installed VioletUI, shared runtime, DX11 and executor targets; Debug `/MDd`, Release `/MD` |
-| Windows demo ZIP | Six Release `/MT` executables with font, licenses and launchers for direct evaluation |
+| Windows demo ZIP | Ten Release `/MT` EXEs and one injectable overlay DLL with font, licenses and launchers for direct evaluation |
 
 Single-product exports exclude the other product implementation. SlateUI is currently an independent architecture sample with a component subset. Demo hosts are not SDK dependencies.
 

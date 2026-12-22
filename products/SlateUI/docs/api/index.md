@@ -1,8 +1,8 @@
-# SlateUI 0.3.1 · 公开 API 索引
+# SlateUI 0.4.0 · 公开 API 索引
 
 **中文** | [English](index.en.md)
 
-SlateUI 0.3.1 仅为独立浅色架构验证，提供 Button/Input/Select/Card/Menu 子集，不是完整第二组件库。
+SlateUI 0.4.0 仅为独立浅色架构验证，提供 Button/Input/Select/Card/Menu 子集，不是完整第二组件库。
 
 按任务读取对应分组；完整重载和 Options 以各分组中的源码头声明为准，不能推断其他产品拥有相同接口。
 

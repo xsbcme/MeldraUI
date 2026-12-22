@@ -1,0 +1,236 @@
+{
+  "guides": {
+    "host-integration": {
+      "source": "docs/Host-Integration-Migration"
+    },
+    "host-overlay": {
+      "source": "integration/hosting/Win32Overlay/README"
+    },
+    "host-execution": {
+      "source": "integration/execution/README"
+    },
+    "static-sdk": {
+      "source": "skills-src/guides/static-sdk"
+    }
+  },
+  "adapters": [
+    {
+      "id": "execution",
+      "module": "integration/execution",
+      "title": {
+        "zh": "执行器与工作线程",
+        "en": "Execution and worker thread"
+      },
+      "notes": {
+        "zh": ["执行器契约、宿主队列、UiSession 与可选 SerialWorker；不是每个产品都声明该模块。"],
+        "en": ["Executor contract, host queue, UiSession and optional SerialWorker; not every product declares this module."]
+      }
+    },
+    {
+      "id": "host-win32-overlay",
+      "module": "integration/hosting/Win32Overlay",
+      "title": {
+        "zh": "零接触 DirectComposition 叠加层",
+        "en": "Zero-touch DirectComposition overlay"
+      },
+      "notes": {
+        "zh": ["显式链接的独立叠加层宿主：自有 HWND 与 composition 交换链；默认目标 D3D11，可选 .D3D12 目标，当前只随接入源码包提供。"],
+        "en": ["Explicitly linked standalone overlay host owning its HWND and composition swap chain; the default target uses D3D11 and the optional .D3D12 target uses D3D12. Delivered with integration source packages only."]
+      }
+    },
+    {
+      "id": "platform-win32",
+      "module": "integration/platforms/Win32",
+      "title": {
+        "zh": "Win32 平台输入与服务",
+        "en": "Win32 platform input and services"
+      },
+      "notes": {
+        "zh": ["窗口消息、DPI、输入、剪贴板、IME 与光标；客户仍拥有窗口、设备和 Present。"],
+        "en": ["Window messages, DPI, input, clipboard, IME and cursor; the customer still owns the window, device and Present."]
+      }
+    },
+    {
+      "id": "renderer-dx9",
+      "module": "integration/renderers",
+      "include": "integration/renderers/Dx9/include",
+      "title": {
+        "zh": "DX9 提交器",
+        "en": "DX9 renderer"
+      },
+      "notes": {
+        "zh": ["可选源码提交器；只消费中立 RenderFrame，不创建客户交换链。"],
+        "en": ["Optional source renderer consuming neutral RenderFrame; it creates no customer swap chain."]
+      }
+    },
+    {
+      "id": "renderer-dx11",
+      "module": "integration/renderers",
+      "include": "integration/renderers/Dx11/include",
+      "title": {
+        "zh": "DX11 提交器",
+        "en": "DX11 renderer"
+      },
+      "notes": {
+        "zh": ["借用客户设备与立即上下文；当前 Windows 静态 SDK 只带这一图形提交器。"],
+        "en": ["Borrows the customer device and immediate context; the current Windows static SDK ships only this graphics renderer."]
+      }
+    },
+    {
+      "id": "renderer-dx12",
+      "module": "integration/renderers",
+      "include": "integration/renderers/Dx12/include",
+      "title": {
+        "zh": "DX12 提交器",
+        "en": "DX12 renderer"
+      },
+      "notes": {
+        "zh": ["借用客户设备、队列、描述符分配与命令列表；模板只提供源码接入。"],
+        "en": ["Borrows the customer device, queue, descriptor allocation and command list; templates provide source integration only."]
+      }
+    },
+    {
+      "id": "renderer-vulkan",
+      "module": "integration/renderers",
+      "include": "integration/renderers/Vulkan/include",
+      "title": {
+        "zh": "Vulkan 提交器",
+        "en": "Vulkan renderer"
+      },
+      "notes": {
+        "zh": ["借用客户实例、设备、队列、render pass 与命令缓冲；不作为 Windows 静态 SDK 的一部分。"],
+        "en": ["Borrows the customer instance, device, queue, render pass and command buffer; not part of the Windows static SDK."]
+      }
+    }
+  ],
+  "schemes": [
+    {
+      "id": "source-ui",
+      "title": {
+        "zh": "纯 UI / 自行消费 RenderFrame",
+        "en": "Pure UI / consume RenderFrame"
+      },
+      "package": {
+        "zh": "默认源码包，不含图形接入",
+        "en": "Default source package without graphics integrations"
+      },
+      "requiresModules": [],
+      "targets": ["{product.target}"],
+      "adapters": [],
+      "guides": [],
+      "asset": "source-ui",
+      "notes": {
+        "zh": "只链接产品目标并自己提供 Runtime 所在的窗口、设备与绘制帧消费；不建立任何 Win32 或 GPU 依赖。",
+        "en": "Link only the product target and supply the window/device/RenderFrame consumer around Runtime; no Win32 or GPU dependency is added."
+      }
+    },
+    {
+      "id": "source-own-host",
+      "title": {
+        "zh": "业务自建宿主（自己持有 HWND、设备与 Present）",
+        "en": "Business-owned host (owns HWND, device and Present)"
+      },
+      "package": {
+        "zh": "源码包 --with-integrations",
+        "en": "Source package with --with-integrations"
+      },
+      "requiresModules": [
+        "integration/platforms/Win32",
+        "integration/renderers"
+      ],
+      "targets": [
+        "{product.target}",
+        "MeldraUI.Platform.Win32",
+        "MeldraUI.Renderer.Dx9",
+        "MeldraUI.Renderer.Dx11",
+        "MeldraUI.Renderer.Dx12",
+        "MeldraUI.Renderer.Vulkan"
+      ],
+      "adapters": [
+        "platform-win32",
+        "renderer-dx9",
+        "renderer-dx11",
+        "renderer-dx12",
+        "renderer-vulkan"
+      ],
+      "guides": ["host-integration"],
+      "asset": null,
+      "notes": {
+        "zh": "客户创建窗口、D3D/Vulkan 设备与交换链并负责 Present；按需链接 Win32 平台绑定和一个渲染提交器。",
+        "en": "The customer creates the window, D3D/Vulkan device and swap chain and owns Present; link the Win32 platform binding and one renderer as needed."
+      }
+    },
+    {
+      "id": "source-overlay",
+      "title": {
+        "zh": "零接触叠加层静态库",
+        "en": "Zero-touch overlay static library"
+      },
+      "package": {
+        "zh": "源码包 --with-integrations",
+        "en": "Source package with --with-integrations"
+      },
+      "requiresModules": ["integration/hosting/Win32Overlay"],
+      "targets": [
+        "{product.target}",
+        "MeldraUI::Hosting::Win32Overlay",
+        "MeldraUI::Hosting::Win32Overlay.D3D12"
+      ],
+      "adapters": ["host-win32-overlay"],
+      "guides": ["host-overlay"],
+      "asset": "source-overlay",
+      "notes": {
+        "zh": "链接可选叠加层宿主；默认目标使用 D3D11，.D3D12 目标使用 D3D12 设备、命令队列、Fence 与 DX12 提交器，公开 API 相同。当前静态 SDK 不包含这两个目标。",
+        "en": "Link the optional overlay host; the default target uses D3D11 and the .D3D12 target uses a D3D12 device, command queue, fences and DX12 submitter with the same public API. The current static SDK includes neither target."
+      }
+    },
+    {
+      "id": "source-execution",
+      "title": {
+        "zh": "工作线程与执行器",
+        "en": "Worker thread and execution"
+      },
+      "package": {
+        "zh": "源码包 --with-integrations",
+        "en": "Source package with --with-integrations"
+      },
+      "requiresModules": ["integration/execution"],
+      "targets": [
+        "MeldraUI.Execution",
+        "MeldraUI.Execution.SerialWorker"
+      ],
+      "adapters": ["execution"],
+      "guides": ["host-execution"],
+      "asset": null,
+      "notes": {
+        "zh": "可选执行器、宿主队列、UiSession 与独立串行工作线程；只有产品清单声明该模块时才生成此方案。",
+        "en": "Optional executor, host queue, UiSession and separate serial worker; emitted only when the product manifest declares this module."
+      }
+    },
+    {
+      "id": "static-sdk-dx11",
+      "title": {
+        "zh": "已安装 Windows 静态 SDK",
+        "en": "Installed Windows static SDK"
+      },
+      "package": {
+        "zh": "VioletUI Windows x64 / MSVC 静态 SDK",
+        "en": "VioletUI Windows x64 / MSVC static SDK"
+      },
+      "requiresModules": [],
+      "targets": [
+        "{product.target}",
+        "MeldraUI.Renderer.Dx11",
+        "MeldraUI.Execution",
+        "MeldraUI.Execution.SerialWorker"
+      ],
+      "adapters": [],
+      "guides": ["static-sdk"],
+      "asset": "static-sdk",
+      "notes": {
+        "zh": "通过 find_package 导入；只含 DX11、Execution 与可选 SerialWorker，不含 Win32 平台绑定、叠加层宿主、DX9/DX12/Vulkan 或另一产品。",
+        "en": "Imported through find_package; contains only DX11, Execution and optional SerialWorker, without the Win32 platform binding, overlay host, DX9/DX12/Vulkan or the other product."
+      }
+    }
+  ]
+}

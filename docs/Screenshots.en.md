@@ -6,9 +6,9 @@
 
 Real captures from the bundled demos. Images link to their original PNG files.
 
-Windows x64 · DX11 · Release · 2026-12-01
+Windows x64 · DX11 · Release · 2026-12-22
 
-The demo UI currently uses Chinese labels. SlateUI is a small, independent architecture sample.
+The component demos currently use Chinese labels; SlateUI and overlay captures use English. SlateUI is a small, independent architecture sample.
 
 ## Design and layout
 
@@ -126,6 +126,21 @@ The demo UI currently uses Chinese labels. SlateUI is a small, independent archi
     <td width="50%" valign="top">
       <a href="assets/screenshots/violet-dialog.png"><img src="assets/screenshots/violet-dialog.png" alt="Centered draggable dialog" width="100%"></a>
       <br><strong>Centered draggable dialog</strong><br><sub>Fixed header and footer, scrolling content and actions</sub>
+    </td>
+  </tr>
+</table>
+
+## Win32 transparent overlay
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="assets/screenshots/overlay-capture-visible.png"><img src="assets/screenshots/overlay-capture-visible.png" alt="DirectComposition transparent overlay" width="100%"></a>
+      <br><strong>DirectComposition transparent overlay</strong><br><sub>Standalone EXE composes the real VioletUI menu over a target; capture-visible comparison mode</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="assets/screenshots/overlay-capture-excluded.png"><img src="assets/screenshots/overlay-capture-excluded.png" alt="Screenshot / recording exclusion" width="100%"></a>
+      <br><strong>Screenshot / recording exclusion</strong><br><sub>With WDA_EXCLUDEFROMCAPTURE, screen capture keeps the target and omits the overlay</sub>
     </td>
   </tr>
 </table>

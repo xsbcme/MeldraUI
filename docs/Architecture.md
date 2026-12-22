@@ -2,7 +2,7 @@
 
 **中文** | [English](Architecture.en.md)
 
-状态：2026-12-08。已实施 UI 引擎隔离及可选宿主接口重构；迁移映射见[宿主接口重构与迁移](Host-Integration-Migration.md)，运行记录见 Validation.md，设计决策和替换范围见 Engine-Isolation-Design.md。
+状态：2026-12-22。已实施 UI 引擎隔离、可选宿主接口重构及 Win32 DirectComposition 叠加层静态库；迁移映射见[宿主接口重构与迁移](Host-Integration-Migration.md)，运行记录见 Validation.md，设计决策和替换范围见 Engine-Isolation-Design.md。
 
 ## 产品与交付
 
@@ -53,6 +53,7 @@ engines/ImGui/
 integration/platforms/Win32/      可选系统输入、DPI、剪贴板、IME、光标
 integration/execution/            可选执行接口、宿主队列、会话和独立工作线程目标
 integration/renderers/            可选 DX9/DX11/DX12/Vulkan 提交器
+integration/hosting/Win32Overlay/ 可选独立叠加层宿主：自有 HWND、D3D11、DirectComposition 交换链
 support/demo/                    演示窗口、设备、交换链和 Present
 third_party/                     锁定源码，禁止修改以适应本项目
 ```
@@ -73,6 +74,8 @@ flowchart TD
 产品 PUBLIC 只依赖 UiRuntime；UiRuntime PUBLIC 只依赖 UiCore；UiCore 只依赖 Layout 和标准库。产品 src 可以使用私有 UiProtocol，不能包含原生引擎头。只有选定引擎、私有提交适配和明确的原生回归测试取得 ImGui 编译配置。图形系统依赖不会沿产品目标传播。
 
 可选执行层的 Executor/HostQueue/UiSession 属于 MeldraUI.Execution，默认单线程实现属于 MeldraUI.Execution.SerialWorker。产品不强制依赖工作线程。执行器保留会话清理记录，宿主在空闲和关闭边界排空；Runtime 本身继续只在所属 UI 线程串行访问。平台绑定支持独立撤销宿主回调，渲染器通过选项接收程序、资源与函数来源。详见带接入模块包的 integration/execution 与 integration/renderers 双语 README。
+
+MeldraUI.Hosting.Win32Overlay 是独立于产品 UI 和内部演示的可选静态库。业务项目显式链接时，它拥有顶层叠加窗口、硬件 D3D11 设备、DirectComposition 目标、composition 交换链与后缓冲渲染目标，并私有持有 Win32 平台绑定和 DX11 提交器；公共入口只借用 Runtime 及中立的显示类型，不传播 D3D、DirectComposition 或引擎头。未链接该目标的业务项目不增加窗口或图形依赖。默认零接触模式使用无重定向表面、分层鼠标穿透和预乘 Alpha 合成；业务可关闭穿透以接收输入。边界与用法见 integration/hosting/Win32Overlay 双语 README。
 
 ## 设计方式
 

@@ -52,13 +52,23 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
       <br><strong>Centered draggable dialog</strong><br><sub>Fixed header and footer, scrolling content and actions</sub>
     </td>
     <td width="50%" valign="top">
+      <a href="docs/assets/screenshots/overlay-capture-visible.png"><img src="docs/assets/screenshots/overlay-capture-visible.png" alt="DirectComposition transparent overlay" width="100%"></a>
+      <br><strong>DirectComposition transparent overlay</strong><br><sub>Standalone EXE composes the real VioletUI menu over a target; capture-visible comparison mode</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/screenshots/overlay-capture-excluded.png"><img src="docs/assets/screenshots/overlay-capture-excluded.png" alt="Screenshot / recording exclusion" width="100%"></a>
+      <br><strong>Screenshot / recording exclusion</strong><br><sub>With WDA_EXCLUDEFROMCAPTURE, screen capture keeps the target and omits the overlay</sub>
+    </td>
+    <td width="50%" valign="top">
       <a href="docs/assets/screenshots/slate-components.png"><img src="docs/assets/screenshots/slate-components.png" alt="SlateUI · independent light sample" width="100%"></a>
       <br><strong>SlateUI · independent light sample</strong><br><sub>A small architecture sample, not a second full component library</sub>
     </td>
   </tr>
 </table>
 
-[View all 15 VioletUI pages and the SlateUI sample →](docs/Screenshots.en.md)
+[View all 15 VioletUI pages, the SlateUI sample and the Win32 overlay demos →](docs/Screenshots.en.md)
 
 <!-- gallery:end -->
 
@@ -66,9 +76,9 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
 
 | Item | Implemented scope |
 |---|---|
-| VioletUI `0.13.1` | Full current component implementation; 16 component, layout, and composition demo pages |
-| SlateUI `0.3.1` | Independent light-style architecture sample: Button, Input, Select, Card, and Menu |
-| Workspace `0.5.1` | Multi-product builds, shared mechanisms, optional integrations, and product source export |
+| VioletUI `0.14.0` | Full current component implementation; 16 component, layout, and composition demo pages |
+| SlateUI `0.4.0` | Independent light-style architecture sample: Button, Input, Select, Card, and Menu |
+| Workspace `0.6.0` | Multi-product builds, shared mechanisms, optional integrations, D3D11/D3D12 transparent overlay, and product source export |
 | UI engine | Dear ImGui `1.92.5-docking`; no second UI engine implemented |
 | Demo backends | Windows x64: Direct3D 9 / 11 / 12 and Vulkan |
 | Application API | C++20, `Runtime`, `FrameScope`, product components, and `RenderFrame` |
@@ -85,6 +95,8 @@ The verified development environment is Windows x64 with Visual Studio 2022. UI-
 - **Product-owned styling**: palette, semantic colors, spacing, typography, radii, borders, motion, and component overrides.
 - **Scroll containers**: 4 LU bars with stable internal 8 LU rails outside the content viewport, hover visibility and persistent visibility during dragging; products supply colors.
 - **Rendering separation**: the same product source produces neutral drawing frames for an optional adapter or an application renderer.
+- **Win32 transparent overlay**: optional `MeldraUI::Hosting::Win32Overlay` static library with a D3D11 default and the same API on a `.D3D12` backend; standalone EXE and injected DLL demos, built-in target tracking with external state override, `Alt + left-drag`, pointer passthrough, and `WDA_EXCLUDEFROMCAPTURE` screenshot/recording exclusion.
+- **Per-product skills**: VioletUI and SlateUI each carry an independently copyable skill that routes delivery form and hosting scheme to the matching API references and compilable templates.
 
 This is an immediate-mode C++ UI. It does not implement browser DOM, CSS parsing, Vue reactivity, or an application business framework. Replacing a graphics submission adapter and replacing the UI engine are separate tasks.
 
@@ -92,7 +104,7 @@ This is an immediate-mode C++ UI. It does not implement browser DOM, CSS parsing
 
 ## Quick start
 
-To try the UI, download `MeldraUI-0.5.1-demos-windows-x64.zip` from Releases, extract it completely, and double-click `Start.cmd`. It includes six Release demos, the font, and licenses. No development tools or separate VC++ runtime installation is required. DX11 is the default; `Start-WARP.cmd` uses software rendering. Vulkan requires a system driver. See [automatic publishing](docs/GitHub-Actions.en.md).
+To try the UI, download `MeldraUI-0.6.0-demos-windows-x64.zip` from Releases, extract it completely, and double-click `Start.cmd`. It includes the component demo, Canvas and SlateUI demos plus the overlay direct EXE, D3D12 direct EXE, injected DLL and injector: nine Release EXEs and one DLL with the font and licenses. No development tools or separate VC++ runtime installation is required. DX11 is the default; `Start-WARP.cmd` uses software rendering. `Start-Overlay-Direct.cmd`, `Start-Overlay-D3D12.cmd` and `Start-Overlay-Injected.cmd` launch the transparent overlay demos. Vulkan requires a system driver; overlay demos require a desktop GPU and DWM. See [automatic publishing](docs/GitHub-Actions.en.md).
 
 To build from source:
 
@@ -192,7 +204,7 @@ shared/Layout/       Pure nonvisual layout and box geometry
 shared/UiCore/       Neutral types, display, input, and drawing data
 shared/UiRuntime/    Runtime and nonvisual container/overlay contracts
 engines/ImGui/       Private implementation of the current UI engine
-integration/         Optional Win32 input and four graphics adapters
+integration/         Optional Win32 input and four graphics adapters; hosting/ adds a standalone overlay static library
 support/demo/        Internal demo windows, devices, swap chains, and frame loops
 third_party/         Pinned dependency source and licenses
 cmake/ tools/        Build configuration, version generation, export, and checks
@@ -203,9 +215,9 @@ cmake/ tools/        Build configuration, version generation, export, and checks
 ## Export one product
 
 ```powershell
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.1-source
-python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.13.1-integrations
-python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.13.1-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-source
+python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.14.0-integrations
+python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.14.0-demos
 ```
 
 Each output path must be new. Export produces a standalone source directory, a matching ZIP, and a SHA-256 source manifest; it is not a prebuilt SDK. The default contains one product, shared modules, the current engine, and required dependencies. Optional modes add integrations and demos, never another product or internal tests. Source packages retain project and dependency licenses.

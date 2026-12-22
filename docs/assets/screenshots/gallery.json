@@ -1,14 +1,14 @@
 {
-  "capturedOn": "2026-12-01",
+  "capturedOn": "2026-12-22",
   "platform": "Windows x64",
-  "backend": "DX11",
+  "backend": "DX11 / DirectComposition",
   "configuration": "Release",
   "windowDpi": 96,
   "captureSize": [
-    1024,
-    744
+    1100,
+    720
   ],
-  "source": "Actual demo window captures, cropped without changing rendered UI pixels.",
+  "source": "Actual demo window captures; component pages use cropped UI pixels and overlay captures include the real target window.",
   "groups": [
     {
       "id": "design",
@@ -57,6 +57,13 @@
       "title": {
         "zh": "展开交互状态",
         "en": "Open interaction states"
+      }
+    },
+    {
+      "id": "overlay",
+      "title": {
+        "zh": "Win32 透明叠加层",
+        "en": "Win32 transparent overlay"
       }
     },
     {
@@ -311,6 +318,42 @@
         "en": "Fixed header and footer, scrolling content and actions"
       },
       "featured": true
+    },
+    {
+      "file": "overlay-capture-visible.png",
+      "product": "VioletUI + Win32Overlay",
+      "group": "overlay",
+      "title": {
+        "zh": "DirectComposition 透明叠加层",
+        "en": "DirectComposition transparent overlay"
+      },
+      "description": {
+        "zh": "独立 EXE 在目标窗口上合成真实 VioletUI 菜单；捕获可见对照模式",
+        "en": "Standalone EXE composes the real VioletUI menu over a target; capture-visible comparison mode"
+      },
+      "featured": true,
+      "captureSize": [
+        1100,
+        720
+      ]
+    },
+    {
+      "file": "overlay-capture-excluded.png",
+      "product": "VioletUI + Win32Overlay",
+      "group": "overlay",
+      "title": {
+        "zh": "反截图 / 反录屏",
+        "en": "Screenshot / recording exclusion"
+      },
+      "description": {
+        "zh": "开启 WDA_EXCLUDEFROMCAPTURE 后屏幕捕获只保留目标，叠加层被排除",
+        "en": "With WDA_EXCLUDEFROMCAPTURE, screen capture keeps the target and omits the overlay"
+      },
+      "featured": true,
+      "captureSize": [
+        1100,
+        720
+      ]
     },
     {
       "file": "slate-components.png",

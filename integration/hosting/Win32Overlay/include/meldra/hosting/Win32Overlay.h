@@ -1,0 +1,84 @@
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <meldra/runtime/Runtime.h>
+#include <memory>
+#include <optional>
+#include <string>
+namespace meldra::hosting
+{
+struct Win32OverlaySurfaceState
+{
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    bool visible = true;
+};
+enum class Win32OverlayTargetBinding
+{
+    None,
+    ClientArea,
+    WindowFrame,
+};
+// Owns one independent top-level DirectComposition overlay and its D3D11 presentation surface.
+// The owning thread pumps and draws the overlay; RequestClose may be called from another thread.
+struct Win32OverlayOptions
+{
+    std::wstring title = L"MeldraUI Overlay";
+    int x = 0;
+    int y = 0;
+    // Physical client pixels. Zero for both selects the primary monitor work area and ignores x/y.
+    int width = 0;
+    int height = 0;
+    bool topMost = true;
+    // WS_EX_LAYERED | WS_EX_TRANSPARENT passthrough. False allows the overlay to take focus and input.
+    bool clickThrough = true;
+    // Windows 10 2004+ display affinity: keep physical pixels visible while omitting the window
+    // from capture APIs that honor WDA_EXCLUDEFROMCAPTURE. Unsupported systems reject construction.
+    bool excludeFromCapture = false;
+    // Native HWND value of an optional target. Zero keeps an independent floating overlay.
+    // The built-in policy follows the target client area/frame, visibility and minimization/cloak.
+    std::uintptr_t targetWindow = 0;
+    Win32OverlayTargetBinding targetBinding = Win32OverlayTargetBinding::ClientArea;
+    bool hideWithTarget = true;
+    // Floating overlay only: Alt+left-drag moves the native window. Target-bound overlays stay attached.
+    bool draggable = false;
+};
+struct Win32OverlayFrame
+{
+    display::DisplayMetrics display;
+    double deltaSeconds = 1.0 / 60.0;
+    std::uint64_t index = 0;
+    Runtime &runtime;
+};
+using Win32OverlayStateProvider = std::function<std::optional<Win32OverlaySurfaceState>()>;
+class Win32Overlay
+{
+  public:
+    // Runtime must outlive the overlay. Creates the window, D3D11 device and composition swap chain.
+    explicit Win32Overlay(Runtime &runtime, Win32OverlayOptions options = {});
+    ~Win32Overlay();
+    Win32Overlay(const Win32Overlay &) = delete;
+    Win32Overlay &operator=(const Win32Overlay &) = delete;
+    // Dispatches only this overlay's pending messages. False once closing or after its window is destroyed.
+    bool Pump();
+    // Pumps, draws through the borrowed Runtime and presents one synced frame. Null draw still presents.
+    // Returns false once closing. A minimized overlay skips drawing and waits briefly.
+    bool Draw(const std::function<void(const Win32OverlayFrame &)> &draw);
+    void RequestClose() noexcept;
+    // Native HWND value, or zero after destruction. Kept as an integer so this header adds no Windows macros.
+    std::uintptr_t NativeWindowHandle() const noexcept;
+    // Toggle WDA_EXCLUDEFROMCAPTURE / WDA_NONE on the UI thread. False if unavailable or the call is rejected.
+    bool SetCaptureExclusion(bool exclude) noexcept;
+    // External UI-thread provider. A returned state overrides the built-in target/floating policy for that
+    // frame; nullopt falls back to the built-in policy. Pass {} to restore the default policy only.
+    void SetStateProvider(Win32OverlayStateProvider provider);
+    // Begin native move for an interactive floating overlay; false when click-through or unavailable.
+    bool BeginWindowDrag() noexcept;
+
+  private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+} // namespace meldra::hosting

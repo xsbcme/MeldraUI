@@ -11,7 +11,7 @@ MeldraUI 自有代码采用 [MIT 许可证](../LICENSE)。源码、静态 SDK �
 | 完整源码仓库 | 全产品、共享层、引擎、可选接入、演示、测试和构建工具 |
 | 单产品源码包 | 所选产品及精确依赖，可选加入接入或演示，独立离线构建 |
 | Windows 静态 SDK | 已安装的 VioletUI、共享运行时、DX11 与执行器目标；Debug `/MDd`、Release `/MD` |
-| Windows 演示 ZIP | 六个 Release `/MT` 可执行程序、字体、许可和启动脚本，供直接体验 |
+| Windows 演示 ZIP | 十个 Release `/MT` EXE、一个可注入叠加层 DLL、字体、许可和启动脚本，供直接体验 |
 
 单产品包不携带另一产品实现。SlateUI 目前是部分组件的独立架构示例。演示宿主不属于 SDK 依赖。
 

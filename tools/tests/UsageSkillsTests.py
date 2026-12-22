@@ -33,8 +33,8 @@ class UsageSkillsTests(unittest.TestCase):
         for suffix in (".md", ".en.md"):
             relative = f"docs/Host-Integration-Migration{suffix}"
             shutil.copy2(usage.ROOT / relative, self.root / relative)
-        for source in (usage.ROOT / "integration").glob("**/include"):
-            shutil.copytree(source, self.root / source.relative_to(usage.ROOT))
+        shutil.copytree(usage.ROOT / "integration", self.root / "integration")
+        shutil.copytree(usage.ROOT / "skills-src", self.root / "skills-src")
 
     def generated(self, name="VioletUI"):
         with patch.object(usage, "ROOT", self.root):
@@ -116,7 +116,7 @@ class UsageSkillsTests(unittest.TestCase):
         header.write_text(header.read_text(encoding="utf-8") + "\n// Updated optional contract.\n", encoding="utf-8")
         after = self.generated()
         skill = self.root / "products/VioletUI/skills/violet-ui"
-        for relative in ("references/host-integration.en.md", "references/api-host.en.md",
+        for relative in ("references/host-integration.en.md", "references/api-adapter-execution.en.md",
                          "references/source-manifest.json"):
             self.assertNotEqual(before[skill / relative], after[skill / relative])
         record = json.loads(after[skill / "references/source-manifest.json"])
@@ -127,9 +127,37 @@ class UsageSkillsTests(unittest.TestCase):
     def test_host_snapshot_matches_product_optional_modules(self):
         skill = self.root / "products/SlateUI/skills/slate-ui"
         generated = self.generated("SlateUI")
-        snapshot = generated[skill / "references/api-host.en.md"]
+        snapshot = generated[skill / "references/api-adapter-renderer-vulkan.en.md"]
         self.assertIn("VulkanOptions", snapshot)
-        self.assertNotIn("class Executor", snapshot)
+        self.assertNotIn(skill / "references/api-adapter-execution.en.md", generated)
+        schemes = generated[skill / "references/schemes.en.md"]
+        self.assertIn("source-overlay", schemes)
+        self.assertNotIn("source-execution", schemes)
+        self.assertNotIn("static-sdk-dx11", schemes)
+
+    def test_scheme_templates_and_overlay_references_are_materialized(self):
+        for product, skill_name, has_static_sdk in (
+                ("VioletUI", "violet-ui", True), ("SlateUI", "slate-ui", False)):
+            with self.subTest(product=product):
+                generated = self.generated(product)
+                skill = self.root / "products" / product / "skills" / skill_name
+                self.assertIn(skill / "assets/source-overlay/main.cpp", generated)
+                self.assertIn(skill / "assets/source-overlay/CMakeLists.txt", generated)
+                self.assertIn(skill / "references/host-overlay.en.md", generated)
+                self.assertIn(skill / "references/api-adapter-host-win32-overlay.en.md", generated)
+                schemes = generated[skill / "references/schemes.en.md"]
+                self.assertIn("source-overlay", schemes)
+                self.assertIn("Win32Overlay", schemes)
+                self.assertEqual(skill / "assets/static-sdk/main.cpp" in generated, has_static_sdk)
+                self.assertEqual("static-sdk-dx11" in schemes, has_static_sdk)
+
+    def test_unclassified_integration_module_fails_generation(self):
+        path = self.root / "products/VioletUI/product.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["skillSchemes"].remove("source-overlay")
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "missing from declared skill schemes"):
+            self.generated()
 
 
 if __name__ == "__main__":

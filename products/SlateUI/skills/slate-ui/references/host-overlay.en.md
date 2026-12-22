@@ -1,0 +1,129 @@
+# Win32 DirectComposition overlay host
+
+[中文](host-overlay.md) | **English**
+
+`MeldraUI.Hosting.Win32Overlay` is an optional Windows static library that gives a business application an independent, hardware-accelerated, transparent top-level overlay. It owns its HWND, GPU device, DirectComposition target, composition swap chain and private Win32 platform binding. The business application only lends an existing `meldra::Runtime` and submits product components or `Canvas` drawing in a per-frame callback.
+
+The default `MeldraUI::Hosting::Win32Overlay` target uses the D3D11 backend. `MeldraUI::Hosting::Win32Overlay.D3D12` exposes the same public API through a D3D12 device, command queue, composition swap chain, fences and DX12 submitter. Link one of the two targets to switch backends without changing application source.
+
+This is not a public dependency of product UI, nor the internal `support/demo` host. Default UI builds, product targets and the `RenderFrame` contract contain no Win32, D3D or DirectComposition types. Only a business project that explicitly links this target receives the capability.
+
+## Build and link
+
+Requires Windows 10 or later, Direct3D 11 feature level 10_0 or later, C++20 and CMake 3.24. A single-product source package exported with `--with-integrations` includes this module and its root build adds it automatically:
+
+```cmake
+add_subdirectory(path/to/package violet-source)
+target_link_libraries(MyApplication PRIVATE VioletUI::VioletUI MeldraUI::Hosting::Win32Overlay)
+```
+
+The same target name is available directly in the workspace. The default MSVC library is `MeldraUI.Hosting.Win32Overlay.lib` and the D3D12 library is `MeldraUI.Hosting.Win32Overlay.D3D12.lib`; directories follow the parent build's archive output setting (`lib/<Config>/` for the workspace root build). The public link interface propagates only `MeldraUI.UiRuntime`; the platform binding, matching DX11/DX12 submitter, `d3d11`/`d3d12`, `dxgi`, `dcomp`, `dwmapi`, `ole32` and `user32` are private dependencies. Link exactly one graphics backend target.
+
+## Minimal use
+
+```cpp
+#include <meldra/hosting/Win32Overlay.h>
+#include <violet_ui/Menu.h>
+#include <violet_ui/Widgets.h>
+
+meldra::Runtime runtime;
+violet_ui::Context ui(runtime);
+violet_ui::MenuState menu;
+bool enabled = true;
+constexpr violet_ui::Page pages[] = {{"general", "General", "Settings"}};
+
+meldra::hosting::Win32OverlayOptions options;
+options.title = L"Inventory HUD";
+options.x = 80;
+options.y = 80;
+options.width = 480;
+options.height = 180;
+meldra::hosting::Win32Overlay overlay(runtime, options);
+
+while (overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
+    violet_ui::DrawMenu(ui, "hud", pages, menu, frame.display, [&](auto &context, int) {
+        violet_ui::Switch(context, "enabled", enabled);
+    });
+}))
+{
+}
+```
+
+`Draw` has already called `BeginFrame`; the callback only submits this frame and must not start or end another Runtime frame. `Win32OverlayFrame` supplies `runtime`, `display`, `deltaSeconds` and a zero-based incrementing `index`. An empty callback, or a frame in which no control emits geometry, still clears to fully transparent and presents.
+
+`Runtime` must be constructed before `Win32Overlay` and destroyed after it. The overlay, `Runtime` and product contexts are used serially on one UI thread. `Draw`, `Pump` and destruction must not race. `RequestClose` may be called from any thread; the next `Pump` or `Draw` consumes the close message and returns `false`.
+
+The public header does not include `Windows.h`, so it can be included in either order with product headers without introducing `small` or other Windows macros. When the native window handle is needed, call `NativeWindowHandle()` for the integer `HWND` value (zero after destruction), include `Windows.h` in the caller and cast it there.
+
+## Options
+
+| Field | Default | Meaning |
+|---|---|---|
+| `title` | `L"MeldraUI Overlay"` | Window title, copied on construction; caller storage is not borrowed |
+| `x`, `y` | `0` | Physical screen-pixel position; used only with explicit width and height, and may be negative for secondary monitors |
+| `width`, `height` | `0` | Physical client pixels; when both are `0` the overlay covers the primary monitor work area and ignores `x/y`; only one zero or a value above `32767` is rejected |
+| `topMost` | `true` | Topmost DWM composition target and `HWND_TOPMOST` |
+| `clickThrough` | `true` | Zero-touch pointer passthrough; `false` allows click activation and mouse, keyboard, text and IME input through the private Win32 binding |
+| `excludeFromCapture` | `false` | Windows 10 2004+ `WDA_EXCLUDEFROMCAPTURE` display affinity: physical screens show the overlay while capture tools honoring the affinity omit it; construction fails if the OS rejects the call |
+| `targetWindow` | `0` | Optional target HWND integer; nonzero enables built-in target tracking by default |
+| `targetBinding` | `ClientArea` | Built-in target binding: `ClientArea`, `WindowFrame` or `None` (independent floating HUD); no effect when `targetWindow=0` |
+| `hideWithTarget` | `true` | Hide while the target is hidden, minimized or DWM-cloaked; an external provider can override |
+| `draggable` | `false` | Floating mode (`targetBinding=None` or no target): `Alt + left-drag` moves the native window; call `BeginWindowDrag()` from a custom drag region |
+
+Every window uses `WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW` and stays out of the taskbar. `clickThrough=true` additionally uses `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE` and calls `SetLayeredWindowAttributes(..., 255, LWA_ALPHA)` once. Those styles govern cross-process hit testing and activation only; every visible pixel comes from the premultiplied-alpha swap chain.
+
+## Built-in policy and external state
+
+`Win32Overlay` has a built-in placement policy. With `targetWindow`, it computes the target's physical screen rect every frame according to `targetBinding`, follows movement/resizing and applies hidden/minimized/DWM-cloaked visibility when `hideWithTarget=true`. Without a target it is a fixed-size floating window; `draggable=true` enables `Alt + left-drag` for moving the native window. A target-bound overlay does not drag its HWND: product menus move inside the overlay, avoiding a fight with target geometry.
+
+External code installs a UI-thread callback with `SetStateProvider(...)`:
+
+```cpp
+overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+    return meldra::hosting::Win32OverlaySurfaceState{x, y, width, height, visible};
+});
+```
+
+- A returned state completely overrides the built-in target/floating policy for that frame: this is the extension point for external geometry, visibility and occlusion decisions.
+- `std::nullopt` falls back to the built-in policy; `SetStateProvider({})` restores default-only behavior.
+- One policy owns the frame. External trackers can wrap or replace the built-in logic.
+- `Win32OverlaySurfaceState` is only physical-screen `x/y/width/height` plus `visible`; it carries no HWND, product, UI or GPU type.
+
+## Screenshot and recording exclusion
+
+`options.excludeFromCapture = true` calls `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)` after window creation; `SetCaptureExclusion(true/false)` toggles it on the UI thread. `WDA_EXCLUDEFROMCAPTURE` does not paint the window region black: physical displays still show the overlay, while screenshots/recording that honor Windows display affinity omit this window and reveal the normal target pixels beneath.
+
+The legacy `WDA_MONITOR` is not used because it turns the whole window region black in captures instead of producing "normal target, no overlay". If `excludeFromCapture=true` and the OS rejects the affinity, construction throws with the `GetLastError` text instead of silently degrading.
+
+Real boundaries:
+
+- Requires Windows 10 version 2004 (build 19041) or later; older systems reject `WDA_EXCLUDEFROMCAPTURE` and the requested option fails.
+- Affects only Windows capture paths that honor `SetWindowDisplayAffinity`, such as Snipping Tool, Windows Graphics Capture, screen recorders using that interface and GDI screen capture. Hardware capture cards, cameras filming the screen, kernel/remote drivers or software ignoring the affinity are not controlled.
+- It hides only this overlay window; it does not stop the target application from being captured or recorded, nor memory/DLL/window-content inspection.
+- Some remote desktop, virtual display driver or restricted desktop sessions reject display affinity; `SetCaptureExclusion` returns `false` and the constructor option throws. Verify with the actual capture and recording tools used by the target.
+
+## Internal path and performance boundary
+
+The common window layer creates a `WS_POPUP` window with `WS_EX_NOREDIRECTIONBITMAP` and no GDI redirection surface. The linked target chooses the graphics backend:
+
+- **D3D11 (default target):** hardware D3D11 device/immediate context + `CreateSwapChainForComposition` + DComp + `MeldraUI.Renderer.Dx11`.
+- **D3D12 (`.D3D12` target):** `ID3D12Device` + direct command queue + composition swap chain (created from the queue) + RTV/SRV descriptor heaps + command lists/allocators + fence + `MeldraUI.Renderer.Dx12`. Each frame closes/executes the list, presents, signals the fence and reuses a slot only after its fence completes; Resize and destruction wait for in-flight GPU work.
+
+Both use `DXGI_FORMAT_B8G8R8A8_UNORM`, double buffering, `DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL`, `DXGI_ALPHA_MODE_PREMULTIPLIED`, clear to `(0, 0, 0, 0)` and `Present(1, 0)`. Size changes are recorded and applied before the next `Draw`; there is no CPU readback or GDI copy. D3D11 is the compatible default; D3D12 uses a hardware device only and has no WARP fallback.
+
+## Known boundaries
+
+- True exclusive fullscreen bypasses DWM and cannot be covered by an ordinary top-level window; the desktop, ordinary windows and borderless fullscreen applications can be covered.
+- D3D11 and D3D12 hardware backends are implemented; there is no automatic WARP fallback or device-loss recovery. `Draw` throws an exception carrying the HRESULT/Win32 error when creation, submission or Present fails, to be caught at the business run boundary.
+- Without a target or external provider, position and size are a construction-time physical-pixel snapshot. Built-in target tracking reads the target's physical rect every frame; an external provider can fully replace geometry. Display-topology/DPI changes are reflected when target tracking, a provider or the caller updates state; window DPI, client area and time still come from per-frame platform snapshots.
+- `clickThrough=false` exposes the full input path; with `draggable=true` the default floating gesture is `Alt + left-drag`, and a custom title region can call `BeginWindowDrag()`. Target-bound overlays leave HWND movement alone and product menu dragging stays inside the overlay.
+- No waitable frame-latency object or tearing presentation is implemented; pacing is synchronised `Present(1, 0)`.
+
+## Tests and viewing the result
+
+- `MeldraUI.Hosting.Win32Overlay.Tests`: core smoke covering invalid-dimension rejection, zero-touch and non-passthrough extended window styles, frame indices, four/two presented frames, `RequestClose` and `Pump` after close. It requires a Windows desktop GPU and DWM composition session.
+- The same tests are also built as `MeldraUI.Hosting.Win32Overlay.D3D12.Tests` and `...D3D12.VioletE2E`, exercising the D3D12 device/queue/swap-chain/fence backend and real VioletUI menu E2E. Both cores cover built-in target following, minimize/hide, external provider precedence, `nullopt` fallback and state visibility.
+- `MeldraUI.Hosting.Win32Overlay.VioletE2E`: runs `violet_ui::Context` and `DrawMenu` inside a real overlay with Text, Switch, Button, status text and a close button. It closes after six frames by default; pass milliseconds to keep the interactive window open, for example `MeldraUI.Hosting.Win32Overlay.VioletE2E.exe 30000` shows it for 30 seconds, and clicking `Close overlay` exits earlier.
+- Core tests check the actual `GetWindowDisplayAffinity` value after `SetCaptureExclusion(true/false)` and `options.excludeFromCapture=true`; `VioletE2E.exe 30000 --exclude-capture` runs the E2E with exclusion enabled.
+- Workspace build: `cmake --build build/overlay-verify --config Release --target MeldraUI.Hosting.Win32Overlay.Tests MeldraUI.Hosting.Win32Overlay.VioletE2E`, then run the two EXEs under `build/overlay-verify/bin/Release/`. Hosted CI does not assume a desktop GPU by default: `BuildRelease.ps1` excludes `Hosting.Win32Overlay*` unless `-IncludeHardwareTests` is passed.
+- A persistent business integration sample lives in each product Skill's `assets/source-overlay/`; it is an interactive template that closes on `Close overlay` or Alt+F4.

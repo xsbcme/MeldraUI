@@ -2,7 +2,7 @@
 
 [中文](Integration.md) | **English**
 
-VioletUI 0.13.1 provides an independent menu, controls and layout. Runtime owns the UI session and frames; customers own windows, devices, commands and Present. Ordinary integration includes no imgui.h and calls no native frame functions.
+VioletUI 0.14.0 provides an independent menu, controls and layout. Runtime owns the UI session and frames; customers own windows, devices, commands and Present. Ordinary integration includes no imgui.h and calls no native frame functions.
 
 ## Build
 
@@ -77,6 +77,29 @@ Adapters consume neutral RenderFrame and privately reuse upstream submission cod
 
 Before ResetResources, DX9 Invalidate/Recreate or renderer destruction, wait for related GPU use to finish. Reset dynamic image caches only at a safe synchronization point. Host scheduling and adapter framesInFlight constrain concurrent frames; demos do not implement a universal customer fence system.
 
+## Optional standalone overlay static library
+
+`--with-integrations` also delivers the `MeldraUI.Hosting.Win32Overlay` static library for business projects that want an independent transparent HUD. Projects that do not link it keep just the UI and Runtime dependency closure. It owns a top-level HWND, D3D11 device, DirectComposition swap chain and DX11 submitter, borrowing the caller's Runtime:
+
+```cpp
+#include <meldra/hosting/Win32Overlay.h>
+
+meldra::hosting::Win32OverlayOptions options;
+options.title = L"Inventory HUD";
+options.x = 80;
+options.y = 80;
+options.width = 480;
+options.height = 180;
+meldra::hosting::Win32Overlay overlay(runtime, options); // runtime outlives the overlay
+while (overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
+    // Draw already owns the Runtime frame; submit this frame with frame.runtime and frame.display.
+}))
+{
+}
+```
+
+The defaults are `topMost=true` and `clickThrough=true`: `WS_EX_NOREDIRECTIONBITMAP` removes the GDI redirection surface, the layered styles only handle cross-process pointer passthrough, and DWM composites the premultiplied-alpha swap chain. Zero width and height cover the primary monitor work area. `options.clickThrough=false` allows activation and input through the private Win32 binding; an empty callback still presents a transparent frame. `RequestClose()` may be called from another thread. The current backend is D3D11 hardware only, without automatic WARP fallback or device-loss recovery, and an ordinary top-level window cannot cover true exclusive fullscreen. See the [overlay host guide](../../../integration/hosting/Win32Overlay/README.en.md) for every option, synchronization rule and boundary.
+
 ## Units, fonts and images
 
 Component sizes and Card sizeLU use 96-DPI LU. DrawLayout Rect is LU but its size argument is drawing pixels; convert with ui.Scale().Lu() before passing that size to Card. Canvas uses drawing pixels. System DPI preserves readable size; resolution affects space, not an extra scale multiplier.
@@ -112,16 +135,16 @@ Advanced MELDRA_UI_IMGUI_TARGET reuse resolves CMake aliases and configures a ma
 
 The [box model](../../../docs/Box-Model.en.md) uses border-box constraints, Spec.box margin/border/padding and four Node.box rectangles. Measure returns outer occupancy; Arrange receives that occupancy. Migrate Spec.padding to Spec.box.padding and Node.rect to Node.box.border. Use LayoutAnchor::Border for already-positioned nested subtrees. Do not add a component's internal padding again externally.
 
-GetBuildInfo in violet_ui/Version.h returns immutable version/revision/label, e.g. v0.13.1+3. The base comes from product.json; relevant source changes increment the build-directory revision, unchanged rebuilds do not. Configurations/backends share the count within that build directory; a new directory starts a new count. MenuOptions.footerText is borrowed for the call; empty hides it. The demo shows version and Build on two fixed sidebar-footer lines. Exported CMake generation needs no Python.
+GetBuildInfo in violet_ui/Version.h returns immutable version/revision/label, e.g. v0.14.0+3. The base comes from product.json; relevant source changes increment the build-directory revision, unchanged rebuilds do not. Configurations/backends share the count within that build directory; a new directory starts a new count. MenuOptions.footerText is borrowed for the call; empty hides it. The demo shows version and Build on two fixed sidebar-footer lines. Exported CMake generation needs no Python.
 
 ## Export
 
 From the workspace:
 
 ```text
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.1
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.1-integrations --with-integrations
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.13.1-demos --with-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-integrations --with-integrations
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-demos --with-demos
 ```
 
 Outputs must not exist. Packages contain one product and its pinned closure, source-manifest.json and a verified ZIP; no workspace fallback or dependency download. Only the ImGui UI engine exists today. See [engine isolation](../../../docs/Engine-Isolation-Design.en.md) for replacing the UI engine versus graphics submission.

@@ -172,65 +172,249 @@ def component_checklists(root, config, language):
     return "\n".join(lines)
 
 
-def outputs(root):
-    manifest, config, headers, assets = load_product(root)
-    skill = root / "skills" / config["skill"]
+def load_skill_catalog(root):
+    path = root / "skills-src/catalog.json"
+    if not path.is_file():
+        raise ValueError("Missing shared skill catalog: skills-src/catalog.json")
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("guides", "adapters", "schemes"):
+        if not catalog.get(key):
+            raise ValueError(f"Skill catalog needs a nonempty {key} section")
+    for collection, id_key in (("adapters", "adapters"), ("schemes", "schemes")):
+        ids = [item["id"] for item in catalog[collection]]
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"Repeated {id_key} id in skills-src/catalog.json")
+    return catalog
+
+
+def select_skill_schemes(manifest, catalog):
+    declared = manifest.get("skillSchemes")
+    if not isinstance(declared, list) or not declared:
+        raise ValueError(f"{manifest['name']} product.json must declare skillSchemes")
+    schemes = {item["id"]: item for item in catalog["schemes"]}
+    adapters = {item["id"]: item for item in catalog["adapters"]}
+    modules = set(manifest.get("integrationModules", []))
+    selected = []
+    used_adapter_ids = []
+    for scheme_id in declared:
+        if scheme_id in selected:
+            raise ValueError(f"Repeated skill scheme: {scheme_id}")
+        scheme = schemes.get(scheme_id)
+        if scheme is None:
+            raise ValueError(f"Unknown skill scheme for {manifest['name']}: {scheme_id}")
+        for module in scheme.get("requiresModules", []):
+            if module not in modules:
+                raise ValueError(f"Scheme {scheme_id} requires absent integration module: {module}")
+        for guide in scheme.get("guides", []):
+            if guide not in catalog["guides"]:
+                raise ValueError(f"Scheme {scheme_id} references unknown guide: {guide}")
+        for adapter_id in scheme.get("adapters", []):
+            adapter = adapters.get(adapter_id)
+            if adapter is None:
+                raise ValueError(f"Scheme {scheme_id} references unknown adapter: {adapter_id}")
+            if adapter["module"] not in modules:
+                raise ValueError(f"Scheme {scheme_id} adapter {adapter_id} needs absent module: {adapter['module']}")
+            if adapter_id not in used_adapter_ids:
+                used_adapter_ids.append(adapter_id)
+        selected.append(scheme_id)
+    covered_modules = {adapters[adapter_id]["module"] for adapter_id in used_adapter_ids}
+    uncovered = sorted(modules - covered_modules)
+    if uncovered:
+        raise ValueError("Integration modules missing from declared skill schemes: " + ", ".join(uncovered))
+    ordered_adapters = [adapters[item["id"]] for item in catalog["adapters"] if item["id"] in used_adapter_ids]
+    return [schemes[scheme_id] for scheme_id in selected], ordered_adapters
+
+
+def adapter_header_paths(root, adapter):
+    include_rel = adapter.get("include")
+    include_dir = root / include_rel if include_rel else root / adapter["module"] / "include"
+    if not include_dir.is_dir():
+        raise ValueError(f"Adapter {adapter['id']} include directory is missing: {include_dir.relative_to(root)}")
+    headers = sorted(include_dir.rglob("*.h"))
+    if not headers:
+        raise ValueError(f"Adapter {adapter['id']} has no public headers under {include_dir.relative_to(root)}")
+    return headers
+
+
+def guide_text(root, guide_id, guide, language):
+    suffix = ".en.md" if language == "en" else ".md"
+    source_base = guide["source"]
+    source = root / f"{source_base}{suffix}"
+    if not source.is_file():
+        raise ValueError(f"Missing guide source: {source.relative_to(root)}")
+    text = source.read_text(encoding="utf-8")
+    stem = Path(source_base).name
+    text = text.replace(f"]({stem}.md)", f"]({guide_id}.md)")
+    text = text.replace(f"]({stem}.en.md)", f"]({guide_id}.en.md)")
+    return text, source
+
+
+def schemes_document(manifest, selected, catalog, language):
+    english = language == "en"
+    suffix = ".en.md" if english else ".md"
+    heading = "Hosting schemes" if english else "宿主接入方案"
+    intro = ("Only schemes declared by this product manifest are listed. Source packages and the installed "
+             "static SDK expose different targets; never infer an unlisted target."
+             if english else
+             "这里只列出本产品清单声明的方案。源码包与已安装静态 SDK 暴露的目标不同，不要推断未列出的目标存在。")
+    lines = [f"# {manifest['name']} {manifest['version']} · {heading}", "",
+             "[中文](schemes.md) | **English**" if english else "**中文** | [English](schemes.en.md)", "",
+             f"[API index](api-index{suffix})", "", intro, "",
+             "| Scheme | Package | Targets | References | Template |" if english else
+             "| 方案 | 包形态 | 目标 | 参考 | 模板 |", "|---|---|---|---|---|"]
+    for scheme in selected:
+        title = scheme["title"][language]
+        name = f"**{title}**<br>`{scheme['id']}`"
+        package = scheme["package"][language]
+        targets = "<br>".join("`" + item.replace("{product.target}", manifest["target"]) + "`"
+                             for item in scheme["targets"])
+        references = [f"[{guide}]({guide}{suffix})" for guide in scheme.get("guides", [])]
+        if scheme.get("adapters"):
+            references.append(f"[adapters](api-adapters{suffix})")
+        reference_cell = " · ".join(references) if references else "—"
+        asset = scheme.get("asset")
+        if asset == "source-ui":
+            template = "[assets/](../assets/CMakeLists.txt)"
+        elif asset:
+            template = f"[assets/{asset}/](../assets/{asset}/CMakeLists.txt)"
+        else:
+            template = "—"
+        lines.append(f"| {name} | {package} | {targets} | {reference_cell} | {template} |")
+    for scheme in selected:
+        lines += ["", f"### {scheme['title'][language]} (`{scheme['id']}`)", "", scheme["notes"][language]]
+    return "\n".join(lines) + "\n"
+
+
+def adapters_document(manifest, adapters, selected, language):
+    english = language == "en"
+    suffix = ".en.md" if english else ".md"
+    heading = "Optional adapter API index" if english else "可选适配器 API 索引"
+    intro = ("Only adapters used by schemes declared in this product manifest are listed. Adapter snapshots "
+             "do not mean the default source package or static SDK contains them."
+             if english else
+             "这里只列出本产品清单声明的方案实际使用的适配器。出现快照不代表默认源码包或静态 SDK 包含它。")
+    lines = [f"# {manifest['name']} {manifest['version']} · {heading}", "",
+             "[中文](api-adapters.md) | **English**" if english else "**中文** | [English](api-adapters.en.md)",
+             "", f"[API index](api-index{suffix}) · [Schemes](schemes{suffix})", "", intro, "",
+             "| Adapter | Module | API snapshot | Used by |" if english else
+             "| 适配器 | 模块 | API 快照 | 用于方案 |", "|---|---|---|---|"]
+    for adapter in adapters:
+        used_by = [scheme['title'][language] for scheme in selected if adapter["id"] in scheme.get("adapters", [])]
+        lines.append(f"| {adapter['title'][language]} | `{adapter['module']}` | "
+                     f"[{adapter['id']}](api-adapter-{adapter['id']}{suffix}) | {', '.join(used_by)} |")
+    return "\n".join(lines) + "\n"
+
+
+def file_digests(root, paths):
+    unique = {path.resolve() for path in paths}
+    return {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(unique)}
+
+
+def outputs(product_root):
+    product_root = Path(product_root)
+    workspace = product_root.parents[1]
+    manifest, config, headers, assets = load_product(product_root)
+    catalog = load_skill_catalog(workspace)
+    selected, adapters = select_skill_schemes(manifest, catalog)
+    skill = product_root / "skills" / config["skill"]
     result = {}
-    # Optional adapter snapshots document availability without adding a product dependency.
-    host_headers = sorted({path.resolve() for module in manifest.get("integrationModules", [])
-                           for include in (ROOT / module).rglob("include")
-                           for path in include.rglob("*.h")})
-    host_group = {"id": "host", "title": {"zh": "可选宿主接入", "en": "Optional host integration"},
-                  "headers": [p.relative_to(ROOT).as_posix() for p in host_headers],
-                  "notes": {
-                      "zh": ["仅为清单声明的可选接入快照，不属于产品的强制依赖。先检查实际包内目标与头文件。"],
-                      "en": ["Snapshot of optional manifest adapters, not mandatory product dependencies. Check targets and headers in the actual package first."]}}
-    host_guides = []
+    adapter_headers = {adapter["id"]: adapter_header_paths(workspace, adapter) for adapter in adapters}
+    guides = catalog["guides"]
+    used_guides = []
+    for scheme in selected:
+        for guide_id in scheme.get("guides", []):
+            if guide_id not in used_guides:
+                used_guides.append(guide_id)
     for language in ("zh", "en"):
         suffix = ".en.md" if language == "en" else ".md"
         if "componentChecks" in config:
-            result[skill / f"references/component-checklists{suffix}"] = component_checklists(root, config, language)
-        guide = relative_file(ROOT, f"docs/Host-Integration-Migration{suffix}")
-        host_guides.append(guide)
-        result[skill / f"references/host-integration{suffix}"] = guide.read_text(encoding="utf-8").replace(
-            "](Host-Integration-Migration", "](host-integration")
-        result[skill / f"references/api-host{suffix}"] = api_group(manifest, host_group, language).replace(
-            "](index", "](api-index").replace("](host.", "](api-host.")
-        result[root / f"docs/api/index{suffix}"] = api_index(manifest, config, language, False)
+            result[skill / f"references/component-checklists{suffix}"] = component_checklists(
+                product_root, config, language)
+        for guide_id in used_guides:
+            content, _ = guide_text(workspace, guide_id, guides[guide_id], language)
+            result[skill / f"references/{guide_id}{suffix}"] = content
+        result[skill / f"references/schemes{suffix}"] = schemes_document(manifest, selected, catalog, language)
+        result[skill / f"references/api-adapters{suffix}"] = adapters_document(manifest, adapters, selected, language)
+        for adapter in adapters:
+            adapter_group = {"id": f"api-adapter-{adapter['id']}", "title": adapter["title"],
+                             "headers": [path.relative_to(workspace).as_posix()
+                                         for path in adapter_headers[adapter["id"]]],
+                             "notes": adapter["notes"]}
+            content = api_group(manifest, adapter_group, language).replace("](index", "](api-index")
+            result[skill / f"references/api-adapter-{adapter['id']}{suffix}"] = content
+        result[product_root / f"docs/api/index{suffix}"] = api_index(manifest, config, language, False)
         index = api_index(manifest, config, language, True)
         # Portable references live together and use api- prefixes for all API pages.
         for group in config["groups"]:
             content = api_group(manifest, group, language)
-            result[root / f"docs/api/{group['id']}{suffix}"] = content
+            result[product_root / f"docs/api/{group['id']}{suffix}"] = content
             portable = content.replace("](index", "](api-index").replace("](" + group["id"], "](api-" + group["id"])
             result[skill / f"references/api-{group['id']}{suffix}"] = portable
             index = index.replace("](" + group["id"], "](api-" + group["id"])
         index = index.replace("](index", "](api-index")
         result[skill / f"references/api-index{suffix}"] = index
-        result[root / f"docs/Usage{suffix}"] = recipes_document(manifest, config, language, False)
+        result[product_root / f"docs/Usage{suffix}"] = recipes_document(manifest, config, language, False)
         result[skill / f"references/recipes{suffix}"] = recipes_document(manifest, config, language, True)
-    for source in assets:
-        result[skill / "assets" / source.relative_to(root / "samples")] = source.read_text(encoding="utf-8")
-    result[skill / "assets/CMakeLists.txt"] = "\n".join([
-        "cmake_minimum_required(VERSION 3.24)",
-        f"project({manifest['name']}Usage LANGUAGES CXX)",
-        'if(NOT MELDRA_UI_SOURCE_DIR)',
-        '    message(FATAL_ERROR "Pass -DMELDRA_UI_SOURCE_DIR=<matching product package or workspace>")',
-        "endif()",
-        'set(MELDRA_UI_BUILD_DEMOS OFF CACHE BOOL "Internal demos")',
-        'set(MELDRA_UI_BUILD_SAMPLES OFF CACHE BOOL "Product samples")',
-        'set(BUILD_TESTING OFF CACHE BOOL "Internal tests")',
-        'add_subdirectory("${MELDRA_UI_SOURCE_DIR}" product-source)',
-        "add_executable(Usage Recipes.cpp)",
-        f"target_link_libraries(Usage PRIVATE {manifest['target']})",
-        "target_compile_features(Usage PRIVATE cxx_std_20)", ""])
-    inputs = headers + assets + host_guides + [root / "product.json", root / "docs/usage.json"]
+    asset_sources = []
+    template_sources = []
+    for scheme in selected:
+        asset = scheme.get("asset")
+        if asset == "source-ui":
+            for source in assets:
+                result[skill / "assets" / source.relative_to(product_root / "samples")] = source.read_text(
+                    encoding="utf-8")
+                asset_sources.append(source)
+            result[skill / "assets/CMakeLists.txt"] = "\n".join([
+                "cmake_minimum_required(VERSION 3.24)",
+                f"project({manifest['name']}Usage LANGUAGES CXX)",
+                'if(NOT MELDRA_UI_SOURCE_DIR)',
+                '    message(FATAL_ERROR "Pass -DMELDRA_UI_SOURCE_DIR=<matching product package or workspace>")',
+                "endif()",
+                'set(MELDRA_UI_BUILD_DEMOS OFF CACHE BOOL "Internal demos")',
+                'set(MELDRA_UI_BUILD_SAMPLES OFF CACHE BOOL "Product samples")',
+                'set(BUILD_TESTING OFF CACHE BOOL "Internal tests")',
+                'add_subdirectory("${MELDRA_UI_SOURCE_DIR}" product-source)',
+                "add_executable(Usage Recipes.cpp)",
+                f"target_link_libraries(Usage PRIVATE {manifest['target']})",
+                "target_compile_features(Usage PRIVATE cxx_std_20)", ""])
+        elif asset:
+            template_dir = workspace / "skills-src/templates" / manifest["name"] / asset
+            if not template_dir.is_dir():
+                raise ValueError(f"Missing skill template for {manifest['name']} asset {asset}")
+            files = sorted(path for path in template_dir.rglob("*") if path.is_file())
+            if not files:
+                raise ValueError(f"Empty skill template for {manifest['name']} asset {asset}")
+            for source in files:
+                result[skill / "assets" / asset / source.relative_to(template_dir)] = source.read_text(
+                    encoding="utf-8")
+                template_sources.append(source)
+    inputs = headers + asset_sources + [product_root / "product.json", product_root / "docs/usage.json"]
+    optional_paths = [path for adapter in adapters for path in adapter_headers[adapter["id"]]]
+    skill_paths = [workspace / "skills-src/catalog.json", *template_sources]
+    for guide_id in used_guides:
+        source_base = guides[guide_id]["source"]
+        matches = list(workspace.glob(f"{source_base}.*md"))
+        for source in matches:
+            if source_base.startswith("integration/"):
+                optional_paths.append(source)
+            elif source_base.startswith("skills-src/"):
+                skill_paths.append(source)
+            else:
+                inputs.append(source)
     record = {"product": manifest["name"], "version": manifest["version"], "skill": config["skill"],
-              "inputs": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-                         for p in sorted(inputs)}}
-    # These sources may be absent from pure-UI packages; their snapshots remain portable.
-    record["optionalInputs"] = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-                                for p in host_headers}
+              "inputs": file_digests(workspace, inputs),
+              "optionalInputs": file_digests(workspace, optional_paths),
+              "skillSources": file_digests(workspace, skill_paths),
+              "schemes": {scheme["id"]: {
+                  "targets": [item.replace("{product.target}", manifest["target"]) for item in scheme["targets"]],
+                  "adapters": scheme.get("adapters", []),
+                  "guides": scheme.get("guides", []),
+                  "asset": scheme.get("asset")} for scheme in selected},
+              "adapters": {adapter["id"]: {
+                  "module": adapter["module"],
+                  "headers": [path.relative_to(workspace).as_posix() for path in adapter_headers[adapter["id"]]]}
+                  for adapter in adapters}}
     result[skill / "references/source-manifest.json"] = json.dumps(record, indent=2) + "\n"
     return result
 

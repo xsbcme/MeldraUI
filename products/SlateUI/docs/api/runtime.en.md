@@ -1,4 +1,4 @@
-# SlateUI 0.3.1 · Neutral runtime, input and drawing
+# SlateUI 0.4.0 · Neutral runtime, input and drawing
 
 [中文](runtime.md) | **English**
 

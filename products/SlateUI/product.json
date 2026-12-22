@@ -1,6 +1,6 @@
 {
   "name": "SlateUI",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "target": "SlateUI::SlateUI",
   "shared": [
     "shared/Layout",
@@ -35,7 +35,13 @@
   ],
   "integrationModules": [
     "integration/platforms/Win32",
-    "integration/renderers"
+    "integration/renderers",
+    "integration/hosting/Win32Overlay"
+  ],
+  "skillSchemes": [
+    "source-ui",
+    "source-own-host",
+    "source-overlay"
   ],
   "integrationDependencies": [
     "third_party/volk",

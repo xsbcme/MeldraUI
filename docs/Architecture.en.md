@@ -2,7 +2,7 @@
 
 [中文](Architecture.md) | **English** · Documentation index (`docs/README.en.md`, full workspace)
 
-Status: December 8, 2026. UI engine isolation and optional host interface refactoring are implemented. See [host migration](Host-Integration-Migration.en.md) for integration changes. Validation (`docs/Validation.en.md`, full workspace) records executed checks; [engine isolation](Engine-Isolation-Design.en.md) explains replacement boundaries.
+Status: December 22, 2026. UI engine isolation, optional host interface refactoring and the optional Win32 DirectComposition overlay static library are implemented. See [host migration](Host-Integration-Migration.en.md) for integration changes. Validation (`docs/Validation.en.md`, full workspace) records executed checks; [engine isolation](Engine-Isolation-Design.en.md) explains replacement boundaries.
 
 ## Products and application ownership
 
@@ -35,6 +35,7 @@ Internalization means public API and compilation dependency isolation. The sourc
 | `integration/platforms/Win32/` | Optional system input, DPI, clipboard, IME, and cursor adapter |
 | `integration/execution/` | Optional executor contract, host queue, session and separate worker target |
 | `integration/renderers/` | Optional DX9/DX11/DX12/Vulkan frame consumers |
+| `integration/hosting/Win32Overlay/` | Optional overlay host owning its HWND, D3D11 device and DirectComposition swap chain |
 | `support/demo/` | Internal windows, devices, swap chains, frame loops, and Present |
 | `third_party/` | Pinned dependency source, kept unmodified |
 
@@ -56,6 +57,8 @@ flowchart TD
 Product PUBLIC dependencies expose UiRuntime; UiRuntime exposes UiCore; UiCore depends on Layout and the standard library. Product source may privately consume UiProtocol but cannot include native engine headers. Graphics API compilation requirements do not propagate through the product public target.
 
 Optional Executor/HostQueue/UiSession APIs belong to MeldraUI.Execution; the default single-thread worker belongs to MeldraUI.Execution.SerialWorker. Products do not require a worker. Executors retain session cleanup records and hosts drain them at idle and shutdown boundaries. Runtime still requires serialized access on its UI thread. Platform bindings independently revoke host callbacks, and renderer options accept programs, resources and function sources. See the bilingual READMEs in integration/execution and integration/renderers in packages containing integrations.
+
+MeldraUI.Hosting.Win32Overlay is an optional static library separate from product UI and internal demos. When a business project links it explicitly, it owns the top-level overlay window, hardware D3D11 device, DirectComposition target, composition swap chain and back-buffer render target, and privately holds the Win32 platform binding and DX11 submitter. Its public entry point borrows Runtime and neutral display types only; it exposes no D3D, DirectComposition or engine headers. Projects that do not link it receive no extra window or graphics dependency. The default zero-touch mode uses a redirection-free surface, layered pointer passthrough and premultiplied-alpha composition; passing application input can be enabled by turning passthrough off. See the bilingual README in integration/hosting/Win32Overlay for usage and boundaries.
 
 ## Design choices
 

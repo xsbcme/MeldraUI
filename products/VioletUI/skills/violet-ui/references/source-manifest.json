@@ -1,11 +1,11 @@
 {
   "product": "VioletUI",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "skill": "violet-ui",
   "inputs": {
     "docs/Host-Integration-Migration.en.md": "f5377d2f31dc24c8c7efe0afa51d684652945dab89a548dc2e813853e71cc961",
     "docs/Host-Integration-Migration.md": "d5f010c51c71d584c6de7f41d4bf207206176f0e9102f088703a95a4df3d2622",
-    "products/VioletUI/docs/usage.json": "c8aefdf1d57b2a50afe5ac5e3cbeb3dd795d149e1a4aec133e769b026526fc92",
+    "products/VioletUI/docs/usage.json": "181fd18ae1ae9fb42041f2a7d96bb4109dd885ee25b1cfd2b0c31dfebe3b8372",
     "products/VioletUI/include/violet_ui/components/Alert.h": "01d856642eaac9de289d9acac88fce2da079f275406c87809a7586cc8b3b7e22",
     "products/VioletUI/include/violet_ui/components/Badge.h": "d7bf0f970d0be5556b4ea68dc5a022284058a19da8ce577b45e3eb23edb2bcff",
     "products/VioletUI/include/violet_ui/components/CheckboxGroup.h": "e6457c672a2d71f07f577f08395a4e1d684ab17281489ae13756508b122f5ce3",
@@ -63,7 +63,7 @@
     "products/VioletUI/include/violet_ui/widgets/Textarea.h": "9030bc6999149cde8aeb4dfa52c251aca0061cdfb8d6cddac21674e084b3cca5",
     "products/VioletUI/include/violet_ui/widgets/Tooltip.h": "26076503bb13b5356007fc83363c108d988fc85094c90432e02263c9cfe69c1d",
     "products/VioletUI/include/violet_ui/Widgets.h": "72460cc096b00b28377a338d567e8f372901a897136e76b58fff3a73f92ad556",
-    "products/VioletUI/product.json": "7b023d080dcb8f39b58857aba63eacdf9b15b500ccd157d91316c11236c9bca9",
+    "products/VioletUI/product.json": "47298fcbd290a4843544a4d0e14f4f8aa7ca9ee5e5a57fd0eaff5569c1ed61ca",
     "products/VioletUI/samples/Frame.cpp": "8310f27162217a7d07bdefe81e0e26db2001e3662bb664108d92ee9d42546692",
     "products/VioletUI/samples/recipes/Menu.h": "7e3dad88d9b6f1bfd375f3679245ae4238cd58da06678e65cf05a8fd44f477dd",
     "products/VioletUI/samples/recipes/Overlays.h": "0dbd4463863cb45fb4c9fbe6a31f5cf1ba47f8a61745313708fdf1c428b5143a",
@@ -98,6 +98,11 @@
     "integration/execution/include/meldra/execution/HostQueue.h": "cf13534b3ba1e04498526a8ecc9a5bc46744b2a67ee5e3805d32df2a1ba2dd5c",
     "integration/execution/include/meldra/execution/SerialWorker.h": "f0c28f10e142677cd161a4064e535fddc07e78bfe8f4f1e73fe999213b9ac7ba",
     "integration/execution/include/meldra/execution/UiSession.h": "24631223c535ab79a54156b7507d5388d2bd5ebc5866bb626c23a395be955fe1",
+    "integration/execution/README.en.md": "38f59d99187553c701476b543e15d8f186a6d165113df7b8582a9502e2386456",
+    "integration/execution/README.md": "ff624514d0f85b6768f90889774e32f5b0a58f811462a8628354e9984675845d",
+    "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h": "93dc566bbec07f3d4c36a7bd5ea3f5f9234e6808b055738e0fae245011f4a329",
+    "integration/hosting/Win32Overlay/README.en.md": "733a1f668184f9cea8b56ee356d2c5851b27c443f6fa6bb2897ab2d07a4b40d3",
+    "integration/hosting/Win32Overlay/README.md": "6ce781c778333be2e26673637393f484dcb3cfeb0266a2a2728c51a49195dce7",
     "integration/platforms/Win32/include/meldra/platforms/Win32.h": "c396a6cc26fa2b55b122265494287298916b290ddf3d6b4bb43420fccc005c50",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11.h": "e5136a8b1a98e6efd58816a0c8f143e0587d6bd640e7c9c972507bd11e71d1bd",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11Options.h": "ead9707855eb0fd127bf6b1f806a85a5b8a5db9c824d9843b9ca24f2bc654542",
@@ -106,5 +111,135 @@
     "integration/renderers/Dx12/include/meldra/renderers/Dx12Shaders.h": "141b21b913edb7c71c6062170a15781e5f0fc5fb4ddac0692c430e69edef7766",
     "integration/renderers/Dx9/include/meldra/renderers/Dx9.h": "d73dc670af20a4387e138a222e12f5f1bcd1f719e9f1007f5a1c9280dd1a7855",
     "integration/renderers/Vulkan/include/meldra/renderers/Vulkan.h": "20543ed597a41a55b077897af449e9c93bd6866712021f3836d8946453f12068"
+  },
+  "skillSources": {
+    "skills-src/catalog.json": "61caf22d9bad9c34d5da15e4ac9e7dd702e23d66e99e90c34e87e861cc8819a2",
+    "skills-src/guides/static-sdk.en.md": "34bb50c9ac2bdbc8d4e379fa76abb51f4be7149521c7f0e12096173d14325387",
+    "skills-src/guides/static-sdk.md": "56599220acfb4ab102425344ae8c9d09beaa0e02f84932593b006c84ee244266",
+    "skills-src/templates/VioletUI/source-overlay/CMakeLists.txt": "1ad912602f07abc3c36cb4519ecfb573a74b36f3e273751b507b978c5081fed6",
+    "skills-src/templates/VioletUI/source-overlay/main.cpp": "f1e801e4334130920080a114941a693e13b59c91b0e327e2919841c02f75f38f",
+    "skills-src/templates/VioletUI/static-sdk/CMakeLists.txt": "7b8f01ddad3809438ce7c153f276c64ab605e54f010c07ec1463cf2c40dd13f3",
+    "skills-src/templates/VioletUI/static-sdk/main.cpp": "2000020ad5af05670ea0346bcbcc8bcfb000c76e871f406dcb07d4fc54b37f0e"
+  },
+  "schemes": {
+    "source-ui": {
+      "targets": [
+        "VioletUI::VioletUI"
+      ],
+      "adapters": [],
+      "guides": [],
+      "asset": "source-ui"
+    },
+    "source-own-host": {
+      "targets": [
+        "VioletUI::VioletUI",
+        "MeldraUI.Platform.Win32",
+        "MeldraUI.Renderer.Dx9",
+        "MeldraUI.Renderer.Dx11",
+        "MeldraUI.Renderer.Dx12",
+        "MeldraUI.Renderer.Vulkan"
+      ],
+      "adapters": [
+        "platform-win32",
+        "renderer-dx9",
+        "renderer-dx11",
+        "renderer-dx12",
+        "renderer-vulkan"
+      ],
+      "guides": [
+        "host-integration"
+      ],
+      "asset": null
+    },
+    "source-overlay": {
+      "targets": [
+        "VioletUI::VioletUI",
+        "MeldraUI::Hosting::Win32Overlay",
+        "MeldraUI::Hosting::Win32Overlay.D3D12"
+      ],
+      "adapters": [
+        "host-win32-overlay"
+      ],
+      "guides": [
+        "host-overlay"
+      ],
+      "asset": "source-overlay"
+    },
+    "source-execution": {
+      "targets": [
+        "MeldraUI.Execution",
+        "MeldraUI.Execution.SerialWorker"
+      ],
+      "adapters": [
+        "execution"
+      ],
+      "guides": [
+        "host-execution"
+      ],
+      "asset": null
+    },
+    "static-sdk-dx11": {
+      "targets": [
+        "VioletUI::VioletUI",
+        "MeldraUI.Renderer.Dx11",
+        "MeldraUI.Execution",
+        "MeldraUI.Execution.SerialWorker"
+      ],
+      "adapters": [],
+      "guides": [
+        "static-sdk"
+      ],
+      "asset": "static-sdk"
+    }
+  },
+  "adapters": {
+    "execution": {
+      "module": "integration/execution",
+      "headers": [
+        "integration/execution/include/meldra/execution/Executor.h",
+        "integration/execution/include/meldra/execution/HostQueue.h",
+        "integration/execution/include/meldra/execution/SerialWorker.h",
+        "integration/execution/include/meldra/execution/UiSession.h"
+      ]
+    },
+    "host-win32-overlay": {
+      "module": "integration/hosting/Win32Overlay",
+      "headers": [
+        "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h"
+      ]
+    },
+    "platform-win32": {
+      "module": "integration/platforms/Win32",
+      "headers": [
+        "integration/platforms/Win32/include/meldra/platforms/Win32.h"
+      ]
+    },
+    "renderer-dx9": {
+      "module": "integration/renderers",
+      "headers": [
+        "integration/renderers/Dx9/include/meldra/renderers/Dx9.h"
+      ]
+    },
+    "renderer-dx11": {
+      "module": "integration/renderers",
+      "headers": [
+        "integration/renderers/Dx11/include/meldra/renderers/Dx11.h",
+        "integration/renderers/Dx11/include/meldra/renderers/Dx11Options.h",
+        "integration/renderers/Dx11/include/meldra/renderers/Dx11Shaders.h"
+      ]
+    },
+    "renderer-dx12": {
+      "module": "integration/renderers",
+      "headers": [
+        "integration/renderers/Dx12/include/meldra/renderers/Dx12.h",
+        "integration/renderers/Dx12/include/meldra/renderers/Dx12Shaders.h"
+      ]
+    },
+    "renderer-vulkan": {
+      "module": "integration/renderers",
+      "headers": [
+        "integration/renderers/Vulkan/include/meldra/renderers/Vulkan.h"
+      ]
+    }
   }
 }

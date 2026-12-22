@@ -2,7 +2,7 @@
 
 **中文** | [English](Components.en.md)
 
-以下组件属于 VioletUI 0.13.1。都在 DrawMenu 或 StyleScope 中调用，业务数据由调用方持有；组件尺寸为 LU；Canvas 坐标和 DrawLayout 的 size 参数使用绘制像素，Rect 参数仍为 LU。稳定 ID 与显示文案分离。
+以下组件属于 VioletUI 0.14.0。都在 DrawMenu 或 StyleScope 中调用，业务数据由调用方持有；组件尺寸为 LU；Canvas 坐标和 DrawLayout 的 size 参数使用绘制像素，Rect 参数仍为 LU。稳定 ID 与显示文案分离。
 
 ## 输入与表单
 
