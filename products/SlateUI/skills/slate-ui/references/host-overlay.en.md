@@ -91,6 +91,14 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 An interactive overlay (`clickThrough=false`) receives input over the whole window by default. `SetInteractiveRegions(...)` takes physical client-pixel rectangles: only those regions participate in window hit testing and receive input; transparent pixels outside them pass directly to the target beneath. An empty list restores full-window interaction; zero-touch `clickThrough=true` overlays ignore the list. The host updates visible interactive rectangles per frame; the region also clips overlay drawing, so non-interactive decoration that must remain visible has to be included.
 
+To draw a non-interactive HUD (graphics, text, moving markers) alongside an interactive menu, use two same-thread `Win32Overlay` instances: a lower `clickThrough=true` HUD layer covers the target client area and draws with `Canvas`; an upper interactive layer keeps only the menu rectangle through `SetInteractiveRegions`. Both bind to the same `targetWindow`; creation order establishes a stable topmost order. Zero-touch HUD input always passes through, and the menu layer hits only inside its own region.
+
+### Visibility and menu-toggle ownership
+
+The overlay host does not interpret "is the function menu shown" and has no built-in `Insert` key: `DrawMenu` is an immediate, stateless call and the caller decides whether to execute it this frame. Menu visibility is business state; the demo toggles `menuVisible` on the `GetAsyncKeyState(VK_INSERT)` edge by default and allows `SceneOptions::toggleVirtualKey` / `--toggle-key` customization. While hidden, business can return a `visible=false` state from `SetStateProvider` to hide the interactive window while the HUD and host loop keep running. The library owns only window/surface visibility, not menu business state, so custom keys, settings, business conditions or an external input system never require changing the component library.
+
+Geometry updates for multiple overlays or a moving target use `SWP_NOZORDER`: a window already carrying `WS_EX_TOPMOST` moves without being re-raised in the z-order. The target stays a normal window and overlays stay topmost, so clicking the target or transparent regions does not lift the target above the overlay and cause flicker.
+
 ## Screenshot and recording exclusion
 
 `options.excludeFromCapture = true` calls `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)` after window creation; `SetCaptureExclusion(true/false)` toggles it on the UI thread. `WDA_EXCLUDEFROMCAPTURE` does not paint the window region black: physical displays still show the overlay, while screenshots/recording that honor Windows display affinity omit this window and reveal the normal target pixels beneath.
@@ -120,6 +128,7 @@ Both use `DXGI_FORMAT_B8G8R8A8_UNORM`, double buffering, `DXGI_SWAP_EFFECT_FLIP_
 - Without a target or external provider, position and size are a construction-time physical-pixel snapshot. Built-in target tracking reads the target's physical rect every frame; an external provider can fully replace geometry. Display-topology/DPI changes are reflected when target tracking, a provider or the caller updates state; window DPI, client area and time still come from per-frame platform snapshots.
 - `clickThrough=false` exposes the full input path; with `draggable=true` the default floating gesture is `Alt + left-drag`, and a custom title region can call `BeginWindowDrag()`. Target-bound overlays leave HWND movement alone and product menu dragging stays inside the overlay.
 - `SetInteractiveRegions` uses a window region for per-region hit testing: transparent pixels outside pass to the target, while the region also clips overlay drawing, so non-interactive decoration that must remain visible has to be included.
+- Put non-interactive HUD in a separate `clickThrough=true` overlay instead of the interactive layer's window region; stable z-order across layers avoids flicker while dragging the target or clicking through.
 - No waitable frame-latency object or tearing presentation is implemented; pacing is synchronised `Present(1, 0)`.
 
 ## Tests and viewing the result

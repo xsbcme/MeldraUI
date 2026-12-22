@@ -12,7 +12,8 @@ meldra_target(VioletUI.Overlay.DirectDemo)
 add_executable(VioletUI.Overlay.DirectDemo.D3D12 DirectMain.cpp OverlayScene.cpp)
 target_include_directories(VioletUI.Overlay.DirectDemo.D3D12 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(VioletUI.Overlay.DirectDemo.D3D12 PRIVATE VioletUI MeldraUI.Hosting.Win32Overlay.D3D12)
-target_compile_definitions(VioletUI.Overlay.DirectDemo.D3D12 PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_definitions(VioletUI.Overlay.DirectDemo.D3D12
+    PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN MELDRA_OVERLAY_DEMO_D3D12=1)
 meldra_target(VioletUI.Overlay.DirectDemo.D3D12)
 
 add_library(VioletUI.Overlay.InjectedDemo SHARED InjectedDll.cpp)

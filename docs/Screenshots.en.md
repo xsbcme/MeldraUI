@@ -135,12 +135,12 @@ The component demos currently use Chinese labels; SlateUI and overlay captures u
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="assets/screenshots/overlay-capture-visible.png"><img src="assets/screenshots/overlay-capture-visible.png" alt="DirectComposition transparent overlay" width="100%"></a>
-      <br><strong>DirectComposition transparent overlay</strong><br><sub>Standalone EXE composes the real VioletUI menu over a target; capture-visible comparison mode</sub>
+      <a href="assets/screenshots/overlay-capture-visible.png"><img src="assets/screenshots/overlay-capture-visible.png" alt="DirectComposition overlay + Canvas HUD" width="100%"></a>
+      <br><strong>DirectComposition overlay + Canvas HUD</strong><br><sub>VioletUI menu, Canvas radar/text/moving skeleton and target buttons together; INSERT toggles menu, HUD and outside-menu clicks pass through</sub>
     </td>
     <td width="50%" valign="top">
       <a href="assets/screenshots/overlay-capture-excluded.png"><img src="assets/screenshots/overlay-capture-excluded.png" alt="Screenshot / recording exclusion" width="100%"></a>
-      <br><strong>Screenshot / recording exclusion</strong><br><sub>With WDA_EXCLUDEFROMCAPTURE, screen capture keeps the target and omits the overlay</sub>
+      <br><strong>Screenshot / recording exclusion</strong><br><sub>With WDA_EXCLUDEFROMCAPTURE, capture keeps the target with interactive buttons and omits both menu and HUD</sub>
     </td>
   </tr>
 </table>

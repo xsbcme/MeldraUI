@@ -5,8 +5,8 @@
   "configuration": "Release",
   "windowDpi": 96,
   "captureSize": [
-    1100,
-    720
+    1600,
+    900
   ],
   "source": "Actual demo window captures; component pages use cropped UI pixels and overlay captures include the real target window.",
   "groups": [
@@ -324,17 +324,17 @@
       "product": "VioletUI + Win32Overlay",
       "group": "overlay",
       "title": {
-        "zh": "DirectComposition 透明叠加层",
-        "en": "DirectComposition transparent overlay"
+        "zh": "DirectComposition 叠加层 + Canvas HUD",
+        "en": "DirectComposition overlay + Canvas HUD"
       },
       "description": {
-        "zh": "独立 EXE 在目标窗口上合成真实 VioletUI 菜单；捕获可见对照模式",
-        "en": "Standalone EXE composes the real VioletUI menu over a target; capture-visible comparison mode"
+        "zh": "VioletUI 菜单、Canvas 雷达/文字/动态骨骼与目标按钮同屏；INSERT 控制菜单，HUD 与菜单外区域点击透传",
+        "en": "VioletUI menu, Canvas radar/text/moving skeleton and target buttons together; INSERT toggles menu, HUD and outside-menu clicks pass through"
       },
       "featured": true,
       "captureSize": [
-        1100,
-        720
+        1600,
+        900
       ]
     },
     {
@@ -346,13 +346,13 @@
         "en": "Screenshot / recording exclusion"
       },
       "description": {
-        "zh": "开启 WDA_EXCLUDEFROMCAPTURE 后屏幕捕获只保留目标，叠加层被排除",
-        "en": "With WDA_EXCLUDEFROMCAPTURE, screen capture keeps the target and omits the overlay"
+        "zh": "开启 WDA_EXCLUDEFROMCAPTURE 后捕获只保留带交互按钮的目标窗口，菜单与 HUD 均被排除",
+        "en": "With WDA_EXCLUDEFROMCAPTURE, capture keeps the target with interactive buttons and omits both menu and HUD"
       },
       "featured": true,
       "captureSize": [
-        1100,
-        720
+        1600,
+        900
       ]
     },
     {

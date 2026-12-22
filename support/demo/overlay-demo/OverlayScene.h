@@ -14,6 +14,8 @@ struct SceneOptions
     bool excludeFromCapture = true;
     bool clickThrough = false;
     bool draggable = true;
+    // Business-owned menu visibility key (default VK_INSERT). Set to another virtual-key code to customize.
+    unsigned toggleVirtualKey = 0x2D;
     double holdSeconds = 0;
     std::function<void(std::uintptr_t)> ready;
 };

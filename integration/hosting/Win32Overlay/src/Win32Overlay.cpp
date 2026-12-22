@@ -209,14 +209,10 @@ struct Win32Overlay::Impl
                              state.width != appliedWidth_ || state.height != appliedHeight_;
         if (!changed)
             return true;
-        constexpr UINT flags = SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW;
-        if (options_.topMost)
-        {
-            if (!SetWindowPos(window_, HWND_TOPMOST, state.x, state.y, state.width, state.height, flags))
-                ThrowLastError("SetWindowPos");
-        }
-        else if (!SetWindowPos(window_, nullptr, state.x, state.y, state.width, state.height,
-                               flags | SWP_NOZORDER))
+        // A topmost window already carries WS_EX_TOPMOST. Keep its band position stable while moving so
+        // several overlays and the target never fight over z-order during drags.
+        constexpr UINT flags = SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER | SWP_SHOWWINDOW;
+        if (!SetWindowPos(window_, nullptr, state.x, state.y, state.width, state.height, flags))
             ThrowLastError("SetWindowPos");
         appliedX_ = state.x;
         appliedY_ = state.y;

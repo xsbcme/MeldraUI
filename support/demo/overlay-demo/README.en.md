@@ -44,7 +44,9 @@ Defaults: topmost, interactive (`clickThrough=false`), `excludeFromCapture=true`
 
 `--seconds=30` closes after 30 seconds; `--click-through` does not activate and passes pointer input through, suitable only for display-only overlays.
 
-When `VioletUI.Overlay.Target.exe` is running, the direct and injected demos bind to it automatically: the overlay covers the target client area and follows target movement, resizing, maximizing, minimizing and hiding. Only the VioletUI menu rectangle receives clicks; transparent areas outside the menu pass clicks directly to the target. HWND dragging is disabled in this bound mode; dragging moves the menu inside the overlay. Without a target window the demo falls back to a floating window where `Alt + left-drag` moves the whole window.
+When `VioletUI.Overlay.Target.exe` is running, the direct and injected demos bind to it automatically: the overlay covers the target client area and follows target movement, resizing, maximizing, minimizing and hiding. The demo uses two same-process layers: a zero-touch `- HUD` Canvas overlay draws a rotating radar circle, cross lines, text and a moving skeleton with joints every frame; the interactive menu layer above it lets only the VioletUI menu rectangle capture clicks, so HUD and other transparent-area clicks reach the target. The target provides `Target Button A/B`, `Reset clicks` and a click counter to test this routing.
+
+`INSERT` shows/hides the menu by default, matching the component/Canvas demos; when hidden the HUD keeps drawing, the menu-layer window is hidden and every click passes through. Visibility is business-owned (`menuVisible`); `SceneOptions::toggleVirtualKey` can choose another virtual-key, and `VioletUI.Overlay.DirectDemo.exe --toggle-key=0x70` overrides it. HWND dragging is disabled in bound mode: dragging moves the menu inside the overlay. Without a target window the demo falls back to a floating window where `Alt + left-drag` moves the whole window.
 
 ## Mode two: DLL creates the overlay after entering the target process
 

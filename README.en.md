@@ -52,14 +52,14 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
       <br><strong>Centered draggable dialog</strong><br><sub>Fixed header and footer, scrolling content and actions</sub>
     </td>
     <td width="50%" valign="top">
-      <a href="docs/assets/screenshots/overlay-capture-visible.png"><img src="docs/assets/screenshots/overlay-capture-visible.png" alt="DirectComposition transparent overlay" width="100%"></a>
-      <br><strong>DirectComposition transparent overlay</strong><br><sub>Standalone EXE composes the real VioletUI menu over a target; capture-visible comparison mode</sub>
+      <a href="docs/assets/screenshots/overlay-capture-visible.png"><img src="docs/assets/screenshots/overlay-capture-visible.png" alt="DirectComposition overlay + Canvas HUD" width="100%"></a>
+      <br><strong>DirectComposition overlay + Canvas HUD</strong><br><sub>VioletUI menu, Canvas radar/text/moving skeleton and target buttons together; INSERT toggles menu, HUD and outside-menu clicks pass through</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="docs/assets/screenshots/overlay-capture-excluded.png"><img src="docs/assets/screenshots/overlay-capture-excluded.png" alt="Screenshot / recording exclusion" width="100%"></a>
-      <br><strong>Screenshot / recording exclusion</strong><br><sub>With WDA_EXCLUDEFROMCAPTURE, screen capture keeps the target and omits the overlay</sub>
+      <br><strong>Screenshot / recording exclusion</strong><br><sub>With WDA_EXCLUDEFROMCAPTURE, capture keeps the target with interactive buttons and omits both menu and HUD</sub>
     </td>
     <td width="50%" valign="top">
       <a href="docs/assets/screenshots/slate-components.png"><img src="docs/assets/screenshots/slate-components.png" alt="SlateUI · independent light sample" width="100%"></a>

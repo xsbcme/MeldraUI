@@ -91,6 +91,14 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 交互式叠加层（`clickThrough=false`）默认整个窗口接收输入。`SetInteractiveRegions(...)` 接收相对叠加层客户区的物理像素矩形列表：只有这些区域参与窗口命中并接收输入，其余透明区域直接透传到下层目标窗口。传入空列表恢复整窗交互；`clickThrough=true` 的零接触叠加层始终忽略该列表。产品和弹层的可见交互矩形需要由宿主按帧更新；该区域同时裁剪叠加层绘制，非交互装饰若需要显示也必须纳入区域。
 
+需要同时绘制非交互 HUD（图形、文本、动态标记）和交互菜单时，使用两个同线程 `Win32Overlay`：底层 `clickThrough=true` 的 HUD 层覆盖目标客户区并绘制 `Canvas` 内容；上层交互层用 `SetInteractiveRegions` 只保留菜单矩形。两层都绑定同一个 `targetWindow`，创建顺序决定稳定的顶层次序。零接触 HUD 的输入始终透传，菜单层只在自己的区域命中。
+
+### 可见性与菜单开关归属
+
+叠加层宿主不解释“功能菜单是否显示”，也不内置 `Insert` 键：`DrawMenu` 是无状态即时调用，调用方决定这一帧是否执行它。菜单可见性属于业务状态；演示默认用 `GetAsyncKeyState(VK_INSERT)` 边沿切换 `menuVisible`，并可通过 `SceneOptions::toggleVirtualKey`/`--toggle-key` 自定义。隐藏菜单时业务可以把 `SetStateProvider` 返回的状态设为 `visible=false` 来隐藏交互层窗口，HUD 层与主机循环继续运行。宿主库只拥有窗口/表面可见性，不拥有菜单业务状态；这样自定义按键、配置项、业务条件或外部输入系统接管都不需要修改组件库。
+
+多个顶层叠加层或目标移动时，几何更新使用 `SWP_NOZORDER`：已经带 `WS_EX_TOPMOST` 的窗口只移动位置，不反复重排 z-order。目标保持普通窗口，叠加层保持顶层，点击目标或透明区域不会把目标抬到叠加层上方造成闪烁。
+
 ## 截图与录屏排除
 
 `options.excludeFromCapture = true` 在窗口创建后调用 `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)`；也可在 UI 线程调用 `SetCaptureExclusion(true/false)` 动态切换。`WDA_EXCLUDEFROMCAPTURE` 不会把窗口区域涂黑：物理屏幕照常显示叠加层，遵循 Windows 显示亲和性的截图与录屏会把该窗口排除，透明区域露出下方目标窗口的正常像素。
@@ -120,6 +128,7 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 - 未提供目标或外部 provider 时，位置与尺寸是构造时的物理像素快照；内置目标跟踪每帧读取目标物理矩形，外部 provider 可完全覆盖几何。显示器拓扑或 DPI 变化只有在目标模式、外部 provider 或调用方更新状态后才会反映；窗口 DPI、客户区与时间仍由每帧平台快照更新。
 - `clickThrough=false` 提供完整输入路径；`draggable=true` 的默认拖拽手势是浮动模式的 `Alt + 左键`，自绘标题区可调用 `BeginWindowDrag()`。目标绑定模式不移动 HWND，产品菜单拖拽留在叠加层内部。
 - `SetInteractiveRegions` 使用窗口区域实现逐区命中：区域外的透明像素送到目标窗口，但区域同时裁剪叠加层绘制，非交互装饰若需要显示也必须纳入区域。
+- 非交互 HUD 另建 `clickThrough=true` 叠加层，不放进交互菜单层的窗口区域；多层移动保持 z-order 稳定，避免目标拖动或点击透传时闪烁。
 - 没有实现 waitable frame latency 对象或撕裂提交；当前节奏为同步 `Present(1, 0)`。
 
 ## 测试与查看效果

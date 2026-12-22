@@ -52,14 +52,14 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
       <br><strong>可拖动居中弹窗</strong><br><sub>固定头尾、滚动正文与操作区</sub>
     </td>
     <td width="50%" valign="top">
-      <a href="docs/assets/screenshots/overlay-capture-visible.png"><img src="docs/assets/screenshots/overlay-capture-visible.png" alt="DirectComposition 透明叠加层" width="100%"></a>
-      <br><strong>DirectComposition 透明叠加层</strong><br><sub>独立 EXE 在目标窗口上合成真实 VioletUI 菜单；捕获可见对照模式</sub>
+      <a href="docs/assets/screenshots/overlay-capture-visible.png"><img src="docs/assets/screenshots/overlay-capture-visible.png" alt="DirectComposition 叠加层 + Canvas HUD" width="100%"></a>
+      <br><strong>DirectComposition 叠加层 + Canvas HUD</strong><br><sub>VioletUI 菜单、Canvas 雷达/文字/动态骨骼与目标按钮同屏；INSERT 控制菜单，HUD 与菜单外区域点击透传</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="docs/assets/screenshots/overlay-capture-excluded.png"><img src="docs/assets/screenshots/overlay-capture-excluded.png" alt="反截图 / 反录屏" width="100%"></a>
-      <br><strong>反截图 / 反录屏</strong><br><sub>开启 WDA_EXCLUDEFROMCAPTURE 后屏幕捕获只保留目标，叠加层被排除</sub>
+      <br><strong>反截图 / 反录屏</strong><br><sub>开启 WDA_EXCLUDEFROMCAPTURE 后捕获只保留带交互按钮的目标窗口，菜单与 HUD 均被排除</sub>
     </td>
     <td width="50%" valign="top">
       <a href="docs/assets/screenshots/slate-components.png"><img src="docs/assets/screenshots/slate-components.png" alt="SlateUI · 独立浅色样例" width="100%"></a>
