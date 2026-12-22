@@ -42,8 +42,8 @@
   },
   "optionalInputs": {
     "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h": "c8e8e9754e3d76db43c9c5cf5859ef5b7787016f39d8b9eb15b7e29603470f5d",
-    "integration/hosting/Win32Overlay/README.en.md": "117d3e889cd6d4e40d9efad7feef66d95ec16a04ea91c9c5ceb6c3dfd443a026",
-    "integration/hosting/Win32Overlay/README.md": "326ee5691b7e0985ddffe0e24bcadb41f21d23412e54d0297c7b06e8e1431818",
+    "integration/hosting/Win32Overlay/README.en.md": "73fc059cd8d5f813a7bbab6101b7316aa761e3966bda8a2dee59d85ca2e63223",
+    "integration/hosting/Win32Overlay/README.md": "7de4568410aec5d11afed279e6f8a7d467a9bc4d31985099c5da644286d5af01",
     "integration/platforms/Win32/include/meldra/platforms/Win32.h": "c396a6cc26fa2b55b122265494287298916b290ddf3d6b4bb43420fccc005c50",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11.h": "e5136a8b1a98e6efd58816a0c8f143e0587d6bd640e7c9c972507bd11e71d1bd",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11Options.h": "ead9707855eb0fd127bf6b1f806a85a5b8a5db9c824d9843b9ca24f2bc654542",

@@ -108,8 +108,11 @@ int RunOverlayScene(const SceneOptions &options)
 {
     try
     {
-        meldra::Runtime runtime;
-        violet_ui::Context ui(runtime);
+        // Each overlay owns a platform/input binding. Give them independent Runtimes so the HUD
+        // frame cannot overwrite the menu's focus and pointer state between menu frames.
+        meldra::Runtime menuRuntime;
+        meldra::Runtime hudRuntime;
+        violet_ui::Context ui(menuRuntime);
         violet_ui::MenuState menu;
         bool enabled = true;
         unsigned applied = 0;
@@ -137,8 +140,8 @@ int RunOverlayScene(const SceneOptions &options)
             return value;
         };
         // The HUD is always zero-touch; the menu layer above it is interactive only inside its own region.
-        meldra::hosting::Win32Overlay hud(runtime, makeOptions(options.title + L" - HUD", true));
-        meldra::hosting::Win32Overlay overlay(runtime, makeOptions(options.title, options.clickThrough));
+        meldra::hosting::Win32Overlay hud(hudRuntime, makeOptions(options.title + L" - HUD", true));
+        meldra::hosting::Win32Overlay overlay(menuRuntime, makeOptions(options.title, options.clickThrough));
         overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
             if (menuVisible)
                 return std::nullopt;

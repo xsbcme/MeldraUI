@@ -91,7 +91,7 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 交互式叠加层（`clickThrough=false`）默认整个窗口接收输入。`SetInteractiveRegions(...)` 接收相对叠加层客户区的物理像素矩形列表：只有这些区域参与窗口命中并接收输入，其余透明区域直接透传到下层目标窗口。传入空列表恢复整窗交互；`clickThrough=true` 的零接触叠加层始终忽略该列表。产品和弹层的可见交互矩形需要由宿主按帧更新；该区域同时裁剪叠加层绘制，非交互装饰若需要显示也必须纳入区域。
 
-需要同时绘制非交互 HUD（图形、文本、动态标记）和交互菜单时，使用两个同线程 `Win32Overlay`：底层 `clickThrough=true` 的 HUD 层覆盖目标客户区并绘制 `Canvas` 内容；上层交互层用 `SetInteractiveRegions` 只保留菜单矩形。两层都绑定同一个 `targetWindow`，创建顺序决定稳定的顶层次序。零接触 HUD 的输入始终透传，菜单层只在自己的区域命中。
+需要同时绘制非交互 HUD（图形、文本、动态标记）和交互菜单时，使用两个同线程 `Win32Overlay`：底层 `clickThrough=true` 的 HUD 层覆盖目标客户区并绘制 `Canvas` 内容；上层交互层用 `SetInteractiveRegions` 只保留菜单矩形。两层都绑定同一个 `targetWindow`，创建顺序决定稳定的顶层次序。**每个叠加层各自拥有平台/输入绑定，必须各用一个独立的 `meldra::Runtime`**：若共享 Runtime，HUD 的每帧焦点/指针状态会覆盖菜单层输入，导致按钮和拖动失效。零接触 HUD 的输入始终透传，菜单层只在自己的区域命中。
 
 ### 可见性与菜单开关归属
 
