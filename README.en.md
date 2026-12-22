@@ -78,7 +78,7 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
 |---|---|
 | VioletUI `0.14.0` | Full current component implementation; 16 component, layout, and composition demo pages |
 | SlateUI `0.4.0` | Independent light-style architecture sample: Button, Input, Select, Card, and Menu |
-| Workspace `0.6.0` | Multi-product builds, shared mechanisms, optional integrations, D3D11/D3D12 transparent overlay, and product source export |
+| Workspace `0.6.1` | Multi-product builds, shared mechanisms, optional integrations, D3D11/D3D12 transparent overlay, and product source export |
 | UI engine | Dear ImGui `1.92.5-docking`; no second UI engine implemented |
 | Demo backends | Windows x64: Direct3D 9 / 11 / 12 and Vulkan |
 | Application API | C++20, `Runtime`, `FrameScope`, product components, and `RenderFrame` |
@@ -104,7 +104,7 @@ This is an immediate-mode C++ UI. It does not implement browser DOM, CSS parsing
 
 ## Quick start
 
-To try the UI, download `MeldraUI-0.6.0-demos-windows-x64.zip` from Releases, extract it completely, and double-click `Start.cmd`. It includes the component demo, Canvas and SlateUI demos plus the overlay direct EXE, D3D12 direct EXE, injected DLL and injector: nine Release EXEs and one DLL with the font and licenses. No development tools or separate VC++ runtime installation is required. DX11 is the default; `Start-WARP.cmd` uses software rendering. `Start-Overlay-Direct.cmd`, `Start-Overlay-D3D12.cmd` and `Start-Overlay-Injected.cmd` launch the transparent overlay demos. Vulkan requires a system driver; overlay demos require a desktop GPU and DWM. See [automatic publishing](docs/GitHub-Actions.en.md).
+To try the UI, download `MeldraUI-0.6.1-demos-windows-x64.zip` from Releases, extract it completely, and double-click `Start.cmd`. It includes the component demo, Canvas and SlateUI demos plus the overlay direct EXE, D3D12 direct EXE, injected DLL and injector: nine Release EXEs and one DLL with the font and licenses. No development tools or separate VC++ runtime installation is required. DX11 is the default; `Start-WARP.cmd` uses software rendering. `Start-Overlay-Direct.cmd`, `Start-Overlay-D3D12.cmd` and `Start-Overlay-Injected.cmd` launch the transparent overlay demos. Vulkan requires a system driver; overlay demos require a desktop GPU and DWM. See [automatic publishing](docs/GitHub-Actions.en.md).
 
 To build from source:
 

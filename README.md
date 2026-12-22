@@ -78,7 +78,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 |---|---|
 | VioletUI `0.14.0` | 完整的当前组件实现；16 页组件、布局与组合演示 |
 | SlateUI `0.4.0` | Button、Input、Select、Card、Menu 的独立风格架构验证 |
-| 工作区 `0.6.0` | 多产品构建、公共机制、可选接入、D3D11/D3D12 透明叠加层和单产品源码导出 |
+| 工作区 `0.6.1` | 多产品构建、公共机制、可选接入、D3D11/D3D12 透明叠加层和单产品源码导出 |
 | UI 引擎 | 已实现 Dear ImGui `1.92.5-docking`；未实现第二套 UI 引擎 |
 | 演示后端 | Windows x64：Direct3D 9 / 11 / 12、Vulkan |
 | 客户接口 | C++20，`Runtime` / `FrameScope` / 产品组件 / `RenderFrame` |
@@ -104,7 +104,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 
 ## 快速运行
 
-只想体验界面：在 Releases 下载 `MeldraUI-0.6.0-demos-windows-x64.zip`，完整解压后双击 `Start.cmd`。包内包含完整组件演示、Canvas、SlateUI，以及透明叠加层的直启 EXE、D3D12 直启、注入 DLL 与注入器，共十个 Release EXE 和一个 DLL，附字体和许可证，无需安装开发工具或 VC++ 运行库。默认 DX11；`Start-WARP.cmd` 使用软件渲染；`Start-Overlay-Direct.cmd`、`Start-Overlay-D3D12.cmd`、`Start-Overlay-Injected.cmd` 直接体验透明叠加层。Vulkan 演示需要系统驱动，叠加层需要桌面 GPU 与 DWM。详情见[自动发布说明](docs/GitHub-Actions.md)。
+只想体验界面：在 Releases 下载 `MeldraUI-0.6.1-demos-windows-x64.zip`，完整解压后双击 `Start.cmd`。包内包含完整组件演示、Canvas、SlateUI，以及透明叠加层的直启 EXE、D3D12 直启、注入 DLL 与注入器，共十个 Release EXE 和一个 DLL，附字体和许可证，无需安装开发工具或 VC++ 运行库。默认 DX11；`Start-WARP.cmd` 使用软件渲染；`Start-Overlay-Direct.cmd`、`Start-Overlay-D3D12.cmd`、`Start-Overlay-Injected.cmd` 直接体验透明叠加层。Vulkan 演示需要系统驱动，叠加层需要桌面 GPU 与 DWM。详情见[自动发布说明](docs/GitHub-Actions.md)。
 
 从源码构建：
 
