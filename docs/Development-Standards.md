@@ -27,8 +27,8 @@
 - shared/Layout：不依赖 ImGui 或平台的测量与布局算法；只输出几何结果。
 - shared/UiCore：引擎中立的类型、display、geometry、input、Canvas/Drawing/RenderFrame。
 - shared/UiRuntime：运行入口和无视觉容器/浮层/布局机制接口；engines/ImGui 实现当前引擎行为。
-- integration：可选平台输入和正式图形提交适配，不创建客户窗口/交换链。
-- integration/hosting：可选独立叠加层宿主静态库；只有显式链接的业务项目才获得自有 HWND、D3D11 设备与 DirectComposition 交换链，产品 UI 与默认目标不依赖它。
+- integration：可选平台输入/执行适配和正式图形提交器，不创建客户窗口/交换链。
+- integration/hosting：可选独立叠加层宿主静态库；公开门面只借用 UiRuntime，图形细节隔离在私有后端契约后。默认目标 `MeldraUI::Hosting::Win32Overlay` 使用 D3D11，互斥目标 `.D3D12` 使用 D3D12 设备/命令队列/Fence 与 DX12 提交器，两者拥有相同公开 API 与窗口/策略层；内置目标跟随/可见性策略可由外部 `SetStateProvider` 优先覆盖，输入区域与 Canvas HUD 分离，产品 UI 与默认目标不依赖它。
 - cmake、tools：构建、依赖解析和单产品源码导出。
 - products/<Product>/src/style：产品色板、尺寸、字体角色和动效参数。
 - products/<Product>/include/<prefix>/Theme.h：本产品公开的基础值、语义和组件覆盖配置；私有解析与原生映射留在 src/style。遵守 Style-Standards.md，不依赖公共全局主题。

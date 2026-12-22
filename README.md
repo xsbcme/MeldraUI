@@ -196,6 +196,11 @@ flowchart TB
     R --> E["Private UI engine · current: ImGui"]
     R --> F["RenderFrame"]
     F --> D["DX9 / DX11 / DX12 / Vulkan / application renderer"]
+    F -. 可选叠加层 .-> O["Win32Overlay 门面"]
+    O --> B11["D3D11 后端 + Renderer.Dx11"]
+    O --> B12["D3D12 后端 + Renderer.Dx12"]
+    B11 -. DirectComposition .-> T["目标窗口或其上方的 owned 透明层"]
+    B12 -. DirectComposition .-> T
 ```
 
 ```text
@@ -204,13 +209,31 @@ shared/Layout/       无视觉纯布局与盒模型
 shared/UiCore/       中立类型、显示、输入和绘制数据
 shared/UiRuntime/    运行入口及无视觉容器/浮层机制契约
 engines/ImGui/       当前 UI 引擎的私有实现
-integration/         可选 Win32 输入、四个图形提交器和 D3D11/D3D12 叠加层宿主
-support/demo/        内部演示窗口、设备、交换链和帧循环
+integration/platforms/Win32/   可选系统输入、DPI、剪贴板、IME 和光标
+integration/execution/         可选执行协议、宿主队列和独立执行线程
+integration/renderers/         可选 DX9/DX11/DX12/Vulkan 提交器
+integration/hosting/Win32Overlay/
+  include/meldra/hosting/      公开门面 Win32Overlay、SurfaceState、provider 与目标/输入选项（无 D3D 头）
+  src/Win32Overlay.cpp         窗口、默认目标跟随/可见性策略、外部 provider 覆盖、输入区域与拖拽
+  src/OverlayGraphicsBackend.h 私有后端契约，隔离设备/交换链/提交细节
+  src/backends/D3D11/          默认目标：D3D11 设备/上下文 + composition + Renderer.Dx11
+  src/backends/D3D12/          互斥目标：D3D12 设备/队列/描述符/Fence + composition + Renderer.Dx12
+  tests/                       核心冒烟与 VioletUI E2E（D3D11、D3D12 各一套）
+support/demo/                  内部演示窗口、设备、交换链和帧循环
+support/demo/overlay-demo/     透明叠加层直启/D3D12/注入 DLL 演示与交互式目标窗口
 third_party/         锁定的依赖源码及许可文件
 cmake/ tools/        构建、版本生成、源码导出与检查
 ```
 
 `include/meldra/...` 是稳定的公共库引用前缀，不表示公开 Dear ImGui API。产品使用各自的 `violet_ui/...` 或 `slate_ui/...` 前缀；实现头通过私有目标隔离。详细关系见[架构](docs/Architecture.md)。
+
+依赖边界：
+
+- `VioletUI` / `SlateUI` 互不依赖；产品 PUBLIC 只传播 `UiRuntime → UiCore → Layout`，不依赖任何演示宿主或叠加层。
+- `MeldraUI::Hosting::Win32Overlay` PUBLIC 只借用 `MeldraUI.UiRuntime`；`MeldraUI.Platform.Win32`、D3D/DXGI/DComp/DWM 及对应提交器都是私有依赖。
+- D3D11 与 D3D12 是两个互斥的编译目标：`MeldraUI::Hosting::Win32Overlay`（默认 D3D11）与 `MeldraUI::Hosting::Win32Overlay.D3D12`。公开 API 相同，各自只链接自己的 `Renderer.Dx11` / `Renderer.Dx12`，不同时携带两套设备实现。
+- 叠加层宿主只依赖 UiRuntime/平台/提交器，不依赖产品 UI。菜单内容由业务以 `RenderFrame` 提交，HUD 可用独立 `clickThrough=true` 叠加层绘制 Canvas；每个拥有平台输入绑定的叠加层使用自己的 `Runtime`。
+- 静态 SDK 只包含 VioletUI、DX11、Execution 与可选 SerialWorker；叠加层、其他渲染器和 SlateUI 需从源码或 `--with-integrations` 包构建，独立演示宿主不进入 SDK 依赖。
 
 ## 单产品源码导出
 

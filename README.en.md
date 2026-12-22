@@ -196,6 +196,11 @@ flowchart TB
     R --> E["Private UI engine · current: ImGui"]
     R --> F["RenderFrame"]
     F --> D["DX9 / DX11 / DX12 / Vulkan / application renderer"]
+    F -. Optional overlay .-> O["Win32Overlay facade"]
+    O --> B11["D3D11 backend + Renderer.Dx11"]
+    O --> B12["D3D12 backend + Renderer.Dx12"]
+    B11 -. DirectComposition .-> T["Target window or owned transparent layer above it"]
+    B12 -. DirectComposition .-> T
 ```
 
 ```text
@@ -204,13 +209,31 @@ shared/Layout/       Pure nonvisual layout and box geometry
 shared/UiCore/       Neutral types, display, input, and drawing data
 shared/UiRuntime/    Runtime and nonvisual container/overlay contracts
 engines/ImGui/       Private implementation of the current UI engine
-integration/         Optional Win32 input, four graphics adapters, and a D3D11/D3D12 overlay host
-support/demo/        Internal demo windows, devices, swap chains, and frame loops
+integration/platforms/Win32/   Optional system input, DPI, clipboard, IME, and cursor
+integration/execution/         Optional executor contract, host queue, and separate worker
+integration/renderers/         Optional DX9/DX11/DX12/Vulkan frame consumers
+integration/hosting/Win32Overlay/
+  include/meldra/hosting/      Public Win32Overlay facade, SurfaceState, provider, target/input options (no D3D headers)
+  src/Win32Overlay.cpp         Window, default target-follow/visibility policy, external provider override, input regions, drag
+  src/OverlayGraphicsBackend.h Private backend contract isolating device/swap-chain/submission details
+  src/backends/D3D11/          Default target: D3D11 device/context + composition + Renderer.Dx11
+  src/backends/D3D12/          Exclusive target: D3D12 device/queue/descriptors/fences + composition + Renderer.Dx12
+  tests/                       Core smoke and VioletUI E2E (one set each for D3D11 and D3D12)
+support/demo/                  Internal demo windows, devices, swap chains, and frame loops
+support/demo/overlay-demo/     Direct/D3D12/injected-DLL overlay demos and interactive target window
 third_party/         Pinned dependency source and licenses
 cmake/ tools/        Build configuration, version generation, export, and checks
 ```
 
 `include/meldra/...` is a stable library include prefix, not a public Dear ImGui API. Products use `violet_ui/...` or `slate_ui/...`; implementation headers are isolated by private target dependencies. See [architecture](docs/Architecture.en.md).
+
+Dependency boundaries:
+
+- `VioletUI` and `SlateUI` never depend on each other; product PUBLIC dependencies propagate only `UiRuntime → UiCore → Layout`, with no dependency on demo hosts or the overlay.
+- `MeldraUI::Hosting::Win32Overlay` PUBLIC borrows only `MeldraUI.UiRuntime`; `MeldraUI.Platform.Win32`, D3D/DXGI/DComp/DWM and the matching submitter are private dependencies.
+- D3D11 and D3D12 are two exclusive build targets: `MeldraUI::Hosting::Win32Overlay` (D3D11 default) and `MeldraUI::Hosting::Win32Overlay.D3D12`. They expose the same public API and each links only its own `Renderer.Dx11` or `Renderer.Dx12`, never both device implementations.
+- The overlay host depends only on UiRuntime/platform/submitter, never on product UI. Business code submits menu content as `RenderFrame`; HUDs may use a separate `clickThrough=true` overlay drawing with Canvas; each overlay that owns a platform/input binding uses its own `Runtime`.
+- The static SDK contains only VioletUI, DX11, Execution and optional SerialWorker. The overlay, other renderers and SlateUI are built from source or `--with-integrations` packages; demo hosts never become SDK dependencies.
 
 ## Export one product
 

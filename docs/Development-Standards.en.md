@@ -26,8 +26,8 @@ Avoid service locators, mutable global registries, singleton managers, deep inhe
 - `shared/UiCore`: neutral input, display, drawing and owned render output.
 - `shared/UiRuntime`: public runtime and unstyled mechanisms; narrow private engine protocols.
 - `engines/ImGui`: current UI engine implementation, native state and conversion.
-- `integration`: optional platform and renderer adapters borrowing host objects.
-- `integration/hosting`: optional standalone overlay host static library; only a business project that links it receives its own HWND, D3D11 device and DirectComposition swap chain. Product UI and default targets do not depend on it.
+- `integration`: optional platform/execution adapters and graphics frame consumers borrowing host objects.
+- `integration/hosting`: optional standalone overlay host static library. Its public facade borrows only UiRuntime and hides graphics details behind a private backend contract. The default `MeldraUI::Hosting::Win32Overlay` target uses D3D11; the exclusive `.D3D12` target uses a D3D12 device/command queue/fences with the DX12 submitter; both share the same public API and window/policy layer. Built-in target-follow/visibility policy can be overridden with priority by an external `SetStateProvider`; input regions and Canvas HUD layers are separate. Product UI and default targets do not depend on it.
 - `support/demo`: internal window/device/swapchain/frame-loop ownership.
 - Product `include/<prefix>`: supported public declarations.
 - Product `src/style`, `layout`, `containers`, `widgets`, `components`, `state`: product-specific implementation with those responsibilities.
