@@ -69,6 +69,7 @@ while (overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
 | `targetBinding` | `ClientArea` | 内置目标绑定：`ClientArea`、`WindowFrame` 或 `None`（独立浮动 HUD）；`targetWindow=0` 时不生效 |
 | `hideWithTarget` | `true` | 目标不可见、最小化或 DWM cloaked 时隐藏叠加层；外部 provider 可以覆盖 |
 | `draggable` | `false` | 浮动模式（`targetBinding=None` 或未绑定目标）下启用 `Alt + 左键拖动` 移动原生窗口；`BeginWindowDrag()` 可供自绘拖拽区调用 |
+| `activateOnClick` | `true` | 交互层点击时是否激活自身。目标绑定的鼠标菜单/HUD 设为 `false`：添加 `WS_EX_NOACTIVATE` 并对 `WM_MOUSEACTIVATE` 返回 `MA_NOACTIVATE`，鼠标消息照常接收，但目标窗口保持活动，标题栏拖拽与最小化/关闭按钮保持正常外观；需要键盘/文本输入时保持 `true` |
 
 所有窗口都有 `WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW`，不占任务栏。`clickThrough=true` 额外使用 `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`，并调用一次 `SetLayeredWindowAttributes(..., 255, LWA_ALPHA)`：这些样式只负责跨进程命中测试与不抢焦点，不参与像素合成。可见内容完全由交换链的预乘 Alpha 生成。
 
@@ -129,6 +130,7 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 - 当前实现 D3D11 与 D3D12 两个硬件后端，不自动回退 WARP，不自动恢复设备丢失；`Draw` 在创建设备/交换链、提交或 Present 失败时抛出带 HRESULT 或 Win32 错误的异常，由业务运行边界捕获。
 - 未提供目标或外部 provider 时，位置与尺寸是构造时的物理像素快照；内置目标跟踪每帧读取目标物理矩形，外部 provider 可完全覆盖几何。显示器拓扑或 DPI 变化只有在目标模式、外部 provider 或调用方更新状态后才会反映；窗口 DPI、客户区与时间仍由每帧平台快照更新。
 - `clickThrough=false` 提供完整输入路径；`draggable=true` 的默认拖拽手势是浮动模式的 `Alt + 左键`，自绘标题区可调用 `BeginWindowDrag()`。目标绑定模式不移动 HWND，产品菜单拖拽留在叠加层内部。
+- 目标绑定的鼠标菜单应设 `activateOnClick=false`：不会抢走目标的激活状态，避免目标标题栏进入非活动灰色外观；宿主从不改写目标的样式、owner、启用状态或消息，只对自己的叠加窗口设置 owner/扩展样式。
 - `SetInteractiveRegions` 使用窗口区域实现逐区命中：区域外的透明像素送到目标窗口，但区域同时裁剪叠加层绘制，非交互装饰若需要显示也必须纳入区域。
 - 非交互 HUD 另建 `clickThrough=true` 叠加层，不放进交互菜单层的窗口区域；多层移动保持 z-order 稳定，避免目标拖动或点击透传时闪烁。
 - 没有实现 waitable frame latency 对象或撕裂提交；当前节奏为同步 `Present(1, 0)`。

@@ -56,6 +56,9 @@ struct Win32OverlayOptions
     bool hideWithTarget = true;
     // Floating overlay only: Alt+left-drag moves the native window. Target-bound overlays stay attached.
     bool draggable = false;
+    // Interactive overlays may activate by default (needed for keyboard/text input). Set false for a
+    // mouse-driven HUD/menu attached to a target so the target stays active and keeps normal captions.
+    bool activateOnClick = true;
 };
 struct Win32OverlayFrame
 {

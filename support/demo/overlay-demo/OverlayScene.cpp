@@ -131,6 +131,7 @@ int RunOverlayScene(const SceneOptions &options)
             value.excludeFromCapture = options.excludeFromCapture;
             value.draggable = options.draggable;
             value.topMost = target == nullptr;
+            value.activateOnClick = target == nullptr;
             if (target)
             {
                 value.targetWindow = reinterpret_cast<std::uintptr_t>(target);

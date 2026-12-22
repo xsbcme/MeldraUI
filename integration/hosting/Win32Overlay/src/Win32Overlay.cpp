@@ -101,7 +101,7 @@ struct Win32Overlay::Impl
         {
             HWND target = reinterpret_cast<HWND>(options_.targetWindow);
             if (IsWindow(target) && GetWindow(window_, GW_OWNER) == target)
-                SetWindowPos(window_, target, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                SetWindowPos(window_, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
     }
     void CreateOverlayWindow()
@@ -133,6 +133,8 @@ struct Win32Overlay::Impl
             exStyle |= WS_EX_TOPMOST;
         if (options_.clickThrough)
             exStyle |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+        else if (!options_.activateOnClick)
+            exStyle |= WS_EX_NOACTIVATE;
         HWND owner = nullptr;
         if (!options_.topMost && options_.targetWindow != 0 &&
             options_.targetBinding != Win32OverlayTargetBinding::None)
@@ -306,6 +308,10 @@ struct Win32Overlay::Impl
             return 1;
         switch (message)
         {
+        case WM_MOUSEACTIVATE:
+            if (!options_.activateOnClick)
+                return MA_NOACTIVATE;
+            break;
         case WM_CLOSE:
             closed_ = true;
             DestroyWindow(window);
