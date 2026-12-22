@@ -1,10 +1,13 @@
 #include "OverlayScene.h"
 #include <Windows.h>
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <exception>
 #include <meldra/hosting/Win32Overlay.h>
 #include <string>
+#include <vector>
 #include <violet_ui/Context.h>
 #include <violet_ui/Menu.h>
 #include <violet_ui/Widgets.h>
@@ -30,6 +33,14 @@ int RunOverlayScene(const SceneOptions &options)
         overlayOptions.clickThrough = options.clickThrough;
         overlayOptions.excludeFromCapture = options.excludeFromCapture;
         overlayOptions.draggable = options.draggable;
+        const HWND target = FindWindowW(L"MeldraUI.OverlayDemo.Target", nullptr);
+        if (target)
+        {
+            overlayOptions.targetWindow = reinterpret_cast<std::uintptr_t>(target);
+            overlayOptions.targetBinding = meldra::hosting::Win32OverlayTargetBinding::ClientArea;
+            overlayOptions.hideWithTarget = true;
+            overlayOptions.draggable = false;
+        }
         meldra::hosting::Win32Overlay overlay(runtime, overlayOptions);
         if (options.ready)
             options.ready(overlay.NativeWindowHandle());
@@ -44,7 +55,8 @@ int RunOverlayScene(const SceneOptions &options)
                                                     options.excludeFromCapture
                                                         ? "Display affinity: capture exclusion enabled."
                                                         : "Display affinity: visible in screen capture.");
-                                    violet_ui::Text(context, "Alt + left-drag moves this overlay window.");
+                                    if (!target)
+                                        violet_ui::Text(context, "Alt + left-drag moves this overlay window.");
                                     violet_ui::Switch(context, "enabled", enabled);
                                     if (violet_ui::Button(context, "apply",
                                                           enabled ? "Apply" : "Disabled"))
@@ -55,6 +67,24 @@ int RunOverlayScene(const SceneOptions &options)
                                     if (violet_ui::Button(context, "close", "Close overlay"))
                                         overlay.RequestClose();
                                 });
+            if (!options.clickThrough)
+            {
+                const float scale = ui.Scale().Factor();
+                const int clientWidth = static_cast<int>(frame.display.clientSizePx.x);
+                const int clientHeight = static_cast<int>(frame.display.clientSizePx.y);
+                int x = static_cast<int>(std::floor(menu.placement.position.x * scale));
+                int y = static_cast<int>(std::floor(menu.placement.position.y * scale));
+                int width = static_cast<int>(std::ceil(menu.placement.size.width * scale));
+                int height = static_cast<int>(std::ceil(menu.placement.size.height * scale));
+                x = std::clamp(x, 0, std::max(0, clientWidth - 1));
+                y = std::clamp(y, 0, std::max(0, clientHeight - 1));
+                width = std::clamp(width, 0, clientWidth - x);
+                height = std::clamp(height, 0, clientHeight - y);
+                std::vector<meldra::hosting::Win32OverlayRect> regions;
+                if (width > 0 && height > 0)
+                    regions.push_back({x, y, width, height});
+                overlay.SetInteractiveRegions(regions);
+            }
             if (options.holdSeconds > 0 &&
                 std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count() >=
                     options.holdSeconds)

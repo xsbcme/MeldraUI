@@ -18,8 +18,8 @@ int main()
         options.title = L"VioletUI overlay usage";
         options.x = 120;
         options.y = 120;
-        options.width = 540;
-        options.height = 300;
+        options.width = 1000;
+        options.height = 680;
         options.clickThrough = false; // Interactive sample; set true for a zero-touch display-only overlay.
         options.draggable = true;     // Alt + left-drag moves the floating overlay window.
         meldra::hosting::Win32Overlay overlay(runtime, options);

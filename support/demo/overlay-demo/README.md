@@ -44,6 +44,8 @@ $bin = "build\overlay-demo\bin\Release"
 
 `--seconds=30` 在 30 秒后自动关闭；`--click-through` 不抢焦点且鼠标穿透，只适合纯展示。
 
+当 `VioletUI.Overlay.Target.exe` 正在运行时，直启/DLL 演示会自动绑定该目标窗口：叠加层覆盖目标客户区并跟随目标移动、缩放、最大化、最小化与隐藏；只有 VioletUI 菜单矩形接收点击，菜单外的透明区域点击直接透传到目标窗口。此时不能拖整个 HWND，拖动的是菜单在叠加层内的位置。没有目标窗口时回退成独立浮动窗口，`Alt + 左键拖动` 移动整个窗口。
+
 ## 方式二：DLL 进入目标进程后创建叠加层
 
 先启动目标进程，把它的 PID 交给注入器；不传 `--dll` 时使用注入器同目录的 `VioletUI.Overlay.Injected.dll`：

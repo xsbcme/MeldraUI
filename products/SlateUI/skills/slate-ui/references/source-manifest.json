@@ -41,9 +41,9 @@
     "shared/UiRuntime/include/meldra/runtime/Runtime.h": "7a6bb883556adc1855cfad9bd4be8700d8d52f6dbe636b332b4f1e623fa2832f"
   },
   "optionalInputs": {
-    "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h": "93dc566bbec07f3d4c36a7bd5ea3f5f9234e6808b055738e0fae245011f4a329",
-    "integration/hosting/Win32Overlay/README.en.md": "733a1f668184f9cea8b56ee356d2c5851b27c443f6fa6bb2897ab2d07a4b40d3",
-    "integration/hosting/Win32Overlay/README.md": "6ce781c778333be2e26673637393f484dcb3cfeb0266a2a2728c51a49195dce7",
+    "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h": "c8e8e9754e3d76db43c9c5cf5859ef5b7787016f39d8b9eb15b7e29603470f5d",
+    "integration/hosting/Win32Overlay/README.en.md": "19466f85ecadedf8f3aebe5b8fafcf9d8865cb31534208cdeb0147a662cacc18",
+    "integration/hosting/Win32Overlay/README.md": "4d8dc34ba85fb098092c68a3dd7c6807769bbcfc6f47d147cc71aa27f7799514",
     "integration/platforms/Win32/include/meldra/platforms/Win32.h": "c396a6cc26fa2b55b122265494287298916b290ddf3d6b4bb43420fccc005c50",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11.h": "e5136a8b1a98e6efd58816a0c8f143e0587d6bd640e7c9c972507bd11e71d1bd",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11Options.h": "ead9707855eb0fd127bf6b1f806a85a5b8a5db9c824d9843b9ca24f2bc654542",
@@ -56,7 +56,7 @@
   "skillSources": {
     "skills-src/catalog.json": "61caf22d9bad9c34d5da15e4ac9e7dd702e23d66e99e90c34e87e861cc8819a2",
     "skills-src/templates/SlateUI/source-overlay/CMakeLists.txt": "ef7b1163f739a346ff82ad299a71a76ca6e32a062a1ee9bc2783f89650105e13",
-    "skills-src/templates/SlateUI/source-overlay/main.cpp": "1135a792912787f8c2a1a42acd2a7e10257df7e1a351e6a627fb621e61676917"
+    "skills-src/templates/SlateUI/source-overlay/main.cpp": "d2ac1559427a7260502914b4d3cdb65d070e5ba0fa999a8fa2cf3344f73efced"
   },
   "schemes": {
     "source-ui": {

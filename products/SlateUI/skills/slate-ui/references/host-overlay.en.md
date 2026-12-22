@@ -89,6 +89,8 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 - One policy owns the frame. External trackers can wrap or replace the built-in logic.
 - `Win32OverlaySurfaceState` is only physical-screen `x/y/width/height` plus `visible`; it carries no HWND, product, UI or GPU type.
 
+An interactive overlay (`clickThrough=false`) receives input over the whole window by default. `SetInteractiveRegions(...)` takes physical client-pixel rectangles: only those regions participate in window hit testing and receive input; transparent pixels outside them pass directly to the target beneath. An empty list restores full-window interaction; zero-touch `clickThrough=true` overlays ignore the list. The host updates visible interactive rectangles per frame; the region also clips overlay drawing, so non-interactive decoration that must remain visible has to be included.
+
 ## Screenshot and recording exclusion
 
 `options.excludeFromCapture = true` calls `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)` after window creation; `SetCaptureExclusion(true/false)` toggles it on the UI thread. `WDA_EXCLUDEFROMCAPTURE` does not paint the window region black: physical displays still show the overlay, while screenshots/recording that honor Windows display affinity omit this window and reveal the normal target pixels beneath.
@@ -117,6 +119,7 @@ Both use `DXGI_FORMAT_B8G8R8A8_UNORM`, double buffering, `DXGI_SWAP_EFFECT_FLIP_
 - D3D11 and D3D12 hardware backends are implemented; there is no automatic WARP fallback or device-loss recovery. `Draw` throws an exception carrying the HRESULT/Win32 error when creation, submission or Present fails, to be caught at the business run boundary.
 - Without a target or external provider, position and size are a construction-time physical-pixel snapshot. Built-in target tracking reads the target's physical rect every frame; an external provider can fully replace geometry. Display-topology/DPI changes are reflected when target tracking, a provider or the caller updates state; window DPI, client area and time still come from per-frame platform snapshots.
 - `clickThrough=false` exposes the full input path; with `draggable=true` the default floating gesture is `Alt + left-drag`, and a custom title region can call `BeginWindowDrag()`. Target-bound overlays leave HWND movement alone and product menu dragging stays inside the overlay.
+- `SetInteractiveRegions` uses a window region for per-region hit testing: transparent pixels outside pass to the target, while the region also clips overlay drawing, so non-interactive decoration that must remain visible has to be included.
 - No waitable frame-latency object or tearing presentation is implemented; pacing is synchronised `Present(1, 0)`.
 
 ## Tests and viewing the result

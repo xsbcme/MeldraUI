@@ -9,8 +9,8 @@ struct SceneOptions
     std::wstring title = L"MeldraUI Overlay";
     int x = 180;
     int y = 160;
-    int width = 680;
-    int height = 430;
+    int width = 1020;
+    int height = 700;
     bool excludeFromCapture = true;
     bool clickThrough = false;
     bool draggable = true;

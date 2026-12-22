@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <system_error>
 #include <utility>
+#include <vector>
 namespace meldra::hosting
 {
 namespace
@@ -240,6 +241,48 @@ struct Win32Overlay::Impl
         SendMessageW(window_, WM_NCLBUTTONDOWN, HTCAPTION, 0);
         return true;
     }
+    void SetInteractiveRegions(std::span<const Win32OverlayRect> regions)
+    {
+        if (!window_ || options_.clickThrough)
+            return;
+        std::vector<Win32OverlayRect> next;
+        next.reserve(regions.size());
+        for (const auto &rect : regions)
+        {
+            if (rect.width <= 0 || rect.height <= 0)
+                continue;
+            next.push_back(rect);
+        }
+        if (next == interactiveRegions_)
+            return;
+        interactiveRegions_ = std::move(next);
+        if (interactiveRegions_.empty())
+        {
+            SetWindowRgn(window_, nullptr, TRUE);
+            return;
+        }
+        HRGN combined = CreateRectRgn(0, 0, 0, 0);
+        if (!combined)
+            return;
+        for (const auto &rect : interactiveRegions_)
+        {
+            RECT native{rect.x, rect.y, rect.x + rect.width, rect.y + rect.height};
+            HRGN piece = CreateRectRgnIndirect(&native);
+            if (!piece)
+            {
+                DeleteObject(combined);
+                return;
+            }
+            CombineRgn(combined, combined, piece, RGN_OR);
+            DeleteObject(piece);
+        }
+        if (!SetWindowRgn(window_, combined, TRUE))
+        {
+            DeleteObject(combined);
+            return;
+        }
+        // SetWindowRgn owns combined after success.
+    }
     LRESULT HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
     {
         if (!options_.clickThrough && options_.draggable && options_.targetBinding == Win32OverlayTargetBinding::None &&
@@ -389,6 +432,7 @@ struct Win32Overlay::Impl
     bool comInitialized_ = false;
     bool closed_ = false;
     bool surfaceVisible_ = false;
+    std::vector<Win32OverlayRect> interactiveRegions_;
 };
 Win32Overlay::Win32Overlay(Runtime &runtime, Win32OverlayOptions options)
     : impl_(std::make_unique<Impl>(runtime, std::move(options)))
@@ -424,5 +468,9 @@ void Win32Overlay::SetStateProvider(Win32OverlayStateProvider provider)
 bool Win32Overlay::BeginWindowDrag() noexcept
 {
     return impl_->BeginWindowDrag();
+}
+void Win32Overlay::SetInteractiveRegions(std::span<const Win32OverlayRect> regions)
+{
+    impl_->SetInteractiveRegions(regions);
 }
 } // namespace meldra::hosting

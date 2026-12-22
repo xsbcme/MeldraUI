@@ -1,4 +1,5 @@
 #include <Windows.h>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -179,6 +180,20 @@ int main(int argc, char **argv)
             current = rect(window);
             Require(current.left == 320 && current.top == 210 && current.right == 680 && current.bottom == 450,
                     "Built-in target tracking did not follow target movement/resizing");
+            SetWindowPos(target, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            std::array<meldra::hosting::Win32OverlayRect, 1> inputRegions{{{10, 20, 140, 90}}};
+            overlay.SetInteractiveRegions(inputRegions);
+            draw();
+            POINT inside{320 + 40, 210 + 50};
+            POINT outside{320 + 250, 210 + 150};
+            Require(WindowFromPoint(inside) == window, "Interactive region did not receive input");
+            Require(WindowFromPoint(outside) != window,
+                    "Transparent area outside interactive regions still captured input");
+            overlay.SetInteractiveRegions(std::span<const meldra::hosting::Win32OverlayRect>{});
+            draw();
+            Require(WindowFromPoint(outside) == window,
+                    "Clearing interactive regions did not restore a fully interactive window");
             ShowWindow(target, SW_HIDE);
             draw(false);
             Require(!IsWindowVisible(window) && hiddenFrames == 0,

@@ -4,9 +4,19 @@
 #include <meldra/runtime/Runtime.h>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
+#include <vector>
 namespace meldra::hosting
 {
+struct Win32OverlayRect
+{
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    bool operator==(const Win32OverlayRect &) const = default;
+};
 struct Win32OverlaySurfaceState
 {
     int x = 0;
@@ -76,6 +86,9 @@ class Win32Overlay
     void SetStateProvider(Win32OverlayStateProvider provider);
     // Begin native move for an interactive floating overlay; false when click-through or unavailable.
     bool BeginWindowDrag() noexcept;
+    // Interactive overlay only: physical client-pixel rectangles that receive input and remain visible.
+    // Empty restores a fully interactive window; click-through overlays ignore this list.
+    void SetInteractiveRegions(std::span<const Win32OverlayRect> regions);
 
   private:
     struct Impl;

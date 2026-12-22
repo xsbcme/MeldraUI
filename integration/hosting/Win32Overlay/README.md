@@ -89,6 +89,8 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 - 每帧只有一个策略写入者；外部需要目标跟踪时，可自行实现 provider，或读取内置跟踪结果后调整。
 - `SetSurfaceState` 的直接形状就是 `Win32OverlaySurfaceState`：物理屏幕像素的 `x/y/width/height` 与 `visible`，不携带 HWND、产品类型或 GPU 类型。
 
+交互式叠加层（`clickThrough=false`）默认整个窗口接收输入。`SetInteractiveRegions(...)` 接收相对叠加层客户区的物理像素矩形列表：只有这些区域参与窗口命中并接收输入，其余透明区域直接透传到下层目标窗口。传入空列表恢复整窗交互；`clickThrough=true` 的零接触叠加层始终忽略该列表。产品和弹层的可见交互矩形需要由宿主按帧更新；该区域同时裁剪叠加层绘制，非交互装饰若需要显示也必须纳入区域。
+
 ## 截图与录屏排除
 
 `options.excludeFromCapture = true` 在窗口创建后调用 `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)`；也可在 UI 线程调用 `SetCaptureExclusion(true/false)` 动态切换。`WDA_EXCLUDEFROMCAPTURE` 不会把窗口区域涂黑：物理屏幕照常显示叠加层，遵循 Windows 显示亲和性的截图与录屏会把该窗口排除，透明区域露出下方目标窗口的正常像素。
@@ -117,6 +119,7 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 - 当前实现 D3D11 与 D3D12 两个硬件后端，不自动回退 WARP，不自动恢复设备丢失；`Draw` 在创建设备/交换链、提交或 Present 失败时抛出带 HRESULT 或 Win32 错误的异常，由业务运行边界捕获。
 - 未提供目标或外部 provider 时，位置与尺寸是构造时的物理像素快照；内置目标跟踪每帧读取目标物理矩形，外部 provider 可完全覆盖几何。显示器拓扑或 DPI 变化只有在目标模式、外部 provider 或调用方更新状态后才会反映；窗口 DPI、客户区与时间仍由每帧平台快照更新。
 - `clickThrough=false` 提供完整输入路径；`draggable=true` 的默认拖拽手势是浮动模式的 `Alt + 左键`，自绘标题区可调用 `BeginWindowDrag()`。目标绑定模式不移动 HWND，产品菜单拖拽留在叠加层内部。
+- `SetInteractiveRegions` 使用窗口区域实现逐区命中：区域外的透明像素送到目标窗口，但区域同时裁剪叠加层绘制，非交互装饰若需要显示也必须纳入区域。
 - 没有实现 waitable frame latency 对象或撕裂提交；当前节奏为同步 `Present(1, 0)`。
 
 ## 测试与查看效果

@@ -44,6 +44,8 @@ Defaults: topmost, interactive (`clickThrough=false`), `excludeFromCapture=true`
 
 `--seconds=30` closes after 30 seconds; `--click-through` does not activate and passes pointer input through, suitable only for display-only overlays.
 
+When `VioletUI.Overlay.Target.exe` is running, the direct and injected demos bind to it automatically: the overlay covers the target client area and follows target movement, resizing, maximizing, minimizing and hiding. Only the VioletUI menu rectangle receives clicks; transparent areas outside the menu pass clicks directly to the target. HWND dragging is disabled in this bound mode; dragging moves the menu inside the overlay. Without a target window the demo falls back to a floating window where `Alt + left-drag` moves the whole window.
+
 ## Mode two: DLL creates the overlay after entering the target process
 
 Start the target process and give its PID to the injector. Without `--dll`, the injector uses `VioletUI.Overlay.Injected.dll` beside itself:
