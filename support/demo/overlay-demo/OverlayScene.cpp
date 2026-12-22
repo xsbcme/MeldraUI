@@ -28,7 +28,7 @@ void DrawBone(meldra::graphics::Canvas &canvas, meldra::Vec2 from, meldra::Vec2 
     canvas.AddCircleFilled(to, width * 1.15f, color);
 }
 void DrawHud(meldra::Runtime &runtime, const meldra::display::DisplayMetrics &display, double seconds,
-             bool menuVisible)
+             bool menuVisible, bool captureExcluded)
 {
     auto canvas = runtime.BackgroundCanvas();
     const meldra::Vec2 size = display.clientSizePx;
@@ -99,9 +99,11 @@ void DrawHud(meldra::Runtime &runtime, const meldra::display::DisplayMetrics &di
     // Non-interactive HUD hints sit under the centered menu in the bottom margin.
     canvas.AddText({24.f, size.y - 62.f}, meldra::Rgba8(255, 231, 150, 245),
                    "INSERT: show / hide function menu   |   HUD graphics are click-through; only the menu captures input");
-    canvas.AddText({24.f, size.y - 38.f}, meldra::Rgba8(180, 220, 240, 235),
-                   menuVisible ? "Menu: visible   |   drag the menu to move it inside the target"
-                               : "Menu: hidden   |   INSERT shows the menu again");
+    char state[256];
+    std::snprintf(state, sizeof(state), "%s   |   Capture exclusion: %s   |   %s", menuVisible ? "Menu: visible" : "Menu: hidden",
+                  captureExcluded ? "ON" : "OFF",
+                  menuVisible ? "drag the menu to move it inside the target" : "INSERT shows the menu again");
+    canvas.AddText({24.f, size.y - 38.f}, meldra::Rgba8(180, 220, 240, 235), state);
 }
 } // namespace
 int RunOverlayScene(const SceneOptions &options)
@@ -144,6 +146,9 @@ int RunOverlayScene(const SceneOptions &options)
         // The HUD is always zero-touch; the menu layer above it is interactive only inside its own region.
         meldra::hosting::Win32Overlay hud(hudRuntime, makeOptions(options.title + L" - HUD", true));
         meldra::hosting::Win32Overlay overlay(menuRuntime, makeOptions(options.title, options.clickThrough));
+        bool excludeFromCapture = options.excludeFromCapture;
+        meldra::hosting::Win32Overlay *captureLayers[]{&hud, &overlay};
+        meldra::hosting::Win32OverlayCaptureGroup captureGroup(captureLayers);
         overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
             if (menuVisible)
                 return std::nullopt;
@@ -168,7 +173,7 @@ int RunOverlayScene(const SceneOptions &options)
             hudAlive = hud.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
                 const double seconds =
                     std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-                DrawHud(frame.runtime, frame.display, seconds, menuVisible);
+                DrawHud(frame.runtime, frame.display, seconds, menuVisible, excludeFromCapture);
             });
             if (!hudAlive)
                 break;
@@ -183,9 +188,14 @@ int RunOverlayScene(const SceneOptions &options)
                                                 "; composed by DirectComposition in an independent HWND.";
                                             violet_ui::Text(context, backend);
                                             violet_ui::Text(context,
-                                                            options.excludeFromCapture
+                                                            excludeFromCapture
                                                                 ? "Display affinity: capture exclusion enabled."
                                                                 : "Display affinity: visible in screen capture.");
+                                            if (violet_ui::Switch(context, "exclude-capture", excludeFromCapture))
+                                            {
+                                                if (!captureGroup.Apply(excludeFromCapture))
+                                                    excludeFromCapture = !excludeFromCapture;
+                                            }
                                             if (!target)
                                                 violet_ui::Text(context,
                                                                 "Alt + left-drag moves this overlay window.");

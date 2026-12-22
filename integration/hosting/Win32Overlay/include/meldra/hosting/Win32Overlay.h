@@ -86,6 +86,9 @@ class Win32Overlay
     std::uintptr_t NativeWindowHandle() const noexcept;
     // Toggle WDA_EXCLUDEFROMCAPTURE / WDA_NONE on the UI thread. False if unavailable or the call is rejected.
     bool SetCaptureExclusion(bool exclude) noexcept;
+    // Read the actual display affinity on the UI thread: true for WDA_EXCLUDEFROMCAPTURE, false for
+    // WDA_NONE, nullopt when the window is gone, unsupported or carries another affinity.
+    std::optional<bool> CaptureExclusion() const noexcept;
     // External UI-thread provider. A returned state overrides the built-in target/floating policy for that
     // frame; nullopt falls back to the built-in policy. Pass {} to restore the default policy only.
     void SetStateProvider(Win32OverlayStateProvider provider);
@@ -98,5 +101,19 @@ class Win32Overlay
   private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
+};
+// Thin caller-owned coordinator for one privacy setting across multiple overlay layers.
+// It keeps no global state and applies the setting with best-effort rollback on partial failure.
+class Win32OverlayCaptureGroup
+{
+  public:
+    Win32OverlayCaptureGroup() = default;
+    explicit Win32OverlayCaptureGroup(std::span<Win32Overlay *const> overlays) noexcept;
+    bool Apply(bool exclude) noexcept;
+    // true: all layers excluded; false: all layers visible to capture; nullopt: empty, mixed or unknown.
+    std::optional<bool> Effective() const noexcept;
+
+  private:
+    std::vector<Win32Overlay *> overlays_;
 };
 } // namespace meldra::hosting

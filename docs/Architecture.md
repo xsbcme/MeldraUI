@@ -79,7 +79,7 @@ MeldraUI.Hosting.Win32Overlay 是独立于产品 UI 和内部演示的可选静�
 
 叠加层默认策略不依赖产品 UI：提供 `targetWindow` 时每帧计算目标客户区或扩展外框的物理像素矩形并跟随移动/缩放，按 `hideWithTarget` 处理隐藏、最小化和 DWM cloak；`topMost=false` 的绑定叠加层以目标为 Win32 owner，不带 `WS_EX_TOPMOST`，紧贴目标上方并随目标一起被其他普通窗口覆盖。没有目标时回退独立浮动窗口，可用内置 `draggable` 或 `BeginWindowDrag()` 移动。业务通过 `SetStateProvider` 返回 `optional<Win32OverlaySurfaceState>` 可优先覆盖几何/可见性，`nullopt` 回退内置策略。外部几何提供者、遮挡策略与目标追踪不需要进入底层呈现表面。
 
-输入路径与渲染层次分离：`clickThrough=true` 为无重定向表面、分层鼠标穿透、预乘 Alpha 的零接触模式；`clickThrough=false` 可接收产品输入，`SetInteractiveRegions` 以窗口区域限定可点击的产品矩形，其余透明区域透传到目标。非交互 HUD 绘制（Canvas 图形、文本、动态标记）应放在独立的 `clickThrough=true` 层；每个拥有平台/输入绑定的 `Win32Overlay` 使用自己的 `meldra::Runtime`，避免两个帧循环互相覆盖焦点/指针。功能菜单显隐属于业务状态，宿主不内置按键或菜单状态。菜单开关、Canvas HUD、目标按钮透传与目标绑定演示见 support/demo/overlay-demo；API、限制与测试边界见 integration/hosting/Win32Overlay 双语 README。
+输入路径与渲染层次分离：`clickThrough=true` 为无重定向表面、分层鼠标穿透、预乘 Alpha 的零接触模式；`clickThrough=false` 可接收产品输入，`SetInteractiveRegions` 以窗口区域限定可点击的产品矩形，其余透明区域透传到目标。非交互 HUD 绘制（Canvas 图形、文本、动态标记）应放在独立的 `clickThrough=true` 层；每个拥有平台/输入绑定的 `Win32Overlay` 使用自己的 `meldra::Runtime`，避免两个帧循环互相覆盖焦点/指针。功能菜单显隐属于业务状态，宿主不内置按键或菜单状态；隐私等业务配置由业务运行时持有，宿主提供 `SetCaptureExclusion`/`CaptureExclusion`，多叠加层由薄 `Win32OverlayCaptureGroup` 原子应用与回滚。菜单开关、Canvas HUD、目标按钮透传与目标绑定演示见 support/demo/overlay-demo；API、限制与测试边界见 integration/hosting/Win32Overlay 双语 README。
 
 ## 设计方式
 

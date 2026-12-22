@@ -78,7 +78,7 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
 |---|---|
 | VioletUI `0.14.0` | Full current component implementation; 16 component, layout, and composition demo pages |
 | SlateUI `0.4.0` | Independent light-style architecture sample: Button, Input, Select, Card, and Menu |
-| Workspace `0.6.1` | Multi-product builds, shared mechanisms, optional integrations, D3D11/D3D12 transparent overlay, and product source export |
+| Workspace `0.7.0` | Multi-product builds, shared mechanisms, optional integrations, D3D11/D3D12 transparent overlay, and product source export |
 | UI engine | Dear ImGui `1.92.5-docking`; no second UI engine implemented |
 | Demo backends | Windows x64: Direct3D 9 / 11 / 12 and Vulkan |
 | Application API | C++20, `Runtime`, `FrameScope`, product components, and `RenderFrame` |
@@ -95,7 +95,7 @@ The verified development environment is Windows x64 with Visual Studio 2022. UI-
 - **Product-owned styling**: palette, semantic colors, spacing, typography, radii, borders, motion, and component overrides.
 - **Scroll containers**: 4 LU bars with stable internal 8 LU rails outside the content viewport, hover visibility and persistent visibility during dragging; products supply colors.
 - **Rendering separation**: the same product source produces neutral drawing frames for an optional adapter or an application renderer.
-- **Win32 transparent overlay**: one public `MeldraUI::Hosting::Win32Overlay` API links either the D3D11 default or `.D3D12` backend; a policy-free presentation surface plus built-in target geometry/visibility policy and higher-priority external `SetStateProvider` override. With a target and `topMost=false`, overlays are target-owned windows that stay above the target yet are covered with it by normal windows; supports region-scoped input passthrough, separate zero-touch Canvas HUD layers, built-in or custom menu toggles, `WDA_EXCLUDEFROMCAPTURE` screenshot/recording exclusion, and standalone EXE, D3D12 direct and injected DLL demos.
+- **Win32 transparent overlay**: one public `MeldraUI::Hosting::Win32Overlay` API links either the D3D11 default or `.D3D12` backend; a policy-free presentation surface plus built-in target geometry/visibility policy and higher-priority external `SetStateProvider` override. With a target and `topMost=false`, overlays are target-owned windows that stay above the target yet are covered with it by normal windows; supports region-scoped input passthrough, separate zero-touch Canvas HUD layers, built-in or custom menu toggles, runtime `WDA_EXCLUDEFROMCAPTURE` screenshot/recording exclusion (menu switch, `CaptureExclusion` readback and `Win32OverlayCaptureGroup` multi-layer apply/rollback), and standalone EXE, D3D12 direct and injected DLL demos.
 - **Per-product skills**: VioletUI and SlateUI each carry an independently copyable skill that routes delivery form and hosting scheme to the matching API references and compilable templates.
 
 This is an immediate-mode C++ UI. It does not implement browser DOM, CSS parsing, Vue reactivity, or an application business framework. Replacing a graphics submission adapter and replacing the UI engine are separate tasks.
@@ -104,7 +104,7 @@ This is an immediate-mode C++ UI. It does not implement browser DOM, CSS parsing
 
 ## Quick start
 
-To try the UI, download `MeldraUI-0.6.1-demos-windows-x64.zip` from Releases, extract it completely, and double-click `Start.cmd`. It includes the component demo, Canvas and SlateUI demos plus the overlay direct EXE, D3D12 direct EXE, injected DLL and injector: nine Release EXEs and one DLL with the font and licenses. No development tools or separate VC++ runtime installation is required. DX11 is the default; `Start-WARP.cmd` uses software rendering. `Start-Overlay-Direct.cmd`, `Start-Overlay-D3D12.cmd` and `Start-Overlay-Injected.cmd` launch the transparent overlay demos. Vulkan requires a system driver; overlay demos require a desktop GPU and DWM. See [automatic publishing](docs/GitHub-Actions.en.md).
+To try the UI, download `MeldraUI-0.7.0-demos-windows-x64.zip` from Releases, extract it completely, and double-click `Start.cmd`. It includes the component demo, Canvas and SlateUI demos plus the overlay direct EXE, D3D12 direct EXE, injected DLL and injector: nine Release EXEs and one DLL with the font and licenses. No development tools or separate VC++ runtime installation is required. DX11 is the default; `Start-WARP.cmd` uses software rendering. `Start-Overlay-Direct.cmd`, `Start-Overlay-D3D12.cmd` and `Start-Overlay-Injected.cmd` launch the transparent overlay demos. Vulkan requires a system driver; overlay demos require a desktop GPU and DWM. See [automatic publishing](docs/GitHub-Actions.en.md).
 
 To build from source:
 

@@ -60,10 +60,14 @@ int main(int argc, char **argv)
             Require(GetWindowDisplayAffinity(window, &affinity) != FALSE &&
                         affinity == CaptureExclusionAffinity,
                     "Capture exclusion affinity was not applied");
+            Require(overlay.CaptureExclusion() == true,
+                    "CaptureExclusion did not read back the excluded affinity");
             Require(overlay.SetCaptureExclusion(false), "SetCaptureExclusion(false) failed");
             affinity = 0;
             Require(GetWindowDisplayAffinity(window, &affinity) != FALSE && affinity == WDA_NONE,
                     "Capture exclusion affinity was not cleared");
+            Require(overlay.CaptureExclusion() == false,
+                    "CaptureExclusion did not read back WDA_NONE");
             bool closed = false;
             for (unsigned iteration = 0; iteration < 1000000 && !closed; ++iteration)
             {
@@ -240,6 +244,20 @@ int main(int argc, char **argv)
             overlay.SetStateProvider({});
             draw();
             Require(IsWindowVisible(window), "Clearing the provider did not restore the built-in policy");
+            meldra::hosting::Win32OverlayOptions secondOptions = trackedOptions;
+            secondOptions.title = L"MeldraUI Overlay second capture layer";
+            secondOptions.clickThrough = true;
+            secondOptions.excludeFromCapture = false;
+            secondOptions.activateOnClick = true;
+            meldra::hosting::Win32Overlay second(runtime, secondOptions);
+            meldra::hosting::Win32Overlay *layers[]{&overlay, &second};
+            meldra::hosting::Win32OverlayCaptureGroup group(layers);
+            Require(group.Apply(true) && overlay.CaptureExclusion() == true &&
+                        second.CaptureExclusion() == true && group.Effective() == true,
+                    "Capture group did not atomically enable exclusion on every layer");
+            Require(group.Apply(false) && overlay.CaptureExclusion() == false &&
+                        second.CaptureExclusion() == false && group.Effective() == false,
+                    "Capture group did not atomically clear exclusion on every layer");
             overlay.RequestClose();
             for (int attempt = 0; attempt < 5 && overlay.Pump(); ++attempt)
             {

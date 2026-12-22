@@ -78,7 +78,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 |---|---|
 | VioletUI `0.14.0` | 完整的当前组件实现；16 页组件、布局与组合演示 |
 | SlateUI `0.4.0` | Button、Input、Select、Card、Menu 的独立风格架构验证 |
-| 工作区 `0.6.1` | 多产品构建、公共机制、可选接入、D3D11/D3D12 透明叠加层和单产品源码导出 |
+| 工作区 `0.7.0` | 多产品构建、公共机制、可选接入、D3D11/D3D12 透明叠加层和单产品源码导出 |
 | UI 引擎 | 已实现 Dear ImGui `1.92.5-docking`；未实现第二套 UI 引擎 |
 | 演示后端 | Windows x64：Direct3D 9 / 11 / 12、Vulkan |
 | 客户接口 | C++20，`Runtime` / `FrameScope` / 产品组件 / `RenderFrame` |
@@ -95,7 +95,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 - **统一样式配置**：产品内基础色板、语义颜色、间距、字号、圆角、边框、动效和组件覆盖。
 - **滚动容器**：默认 4 LU，内部固定预留 8 LU 轨道区域，正文自动避让，悬停显示、拖动保持，产品提供颜色。
 - **渲染解耦**：相同产品源码生成中立绘制帧，交给可选提交器或应用自己的渲染实现。
-- **Win32 透明叠加层**：可选静态库 `MeldraUI::Hosting::Win32Overlay`，同一公开 API 可链接 D3D11 默认后端或 `.D3D12` 后端；无策略呈现表面 + 内置目标几何/可见性策略 + 外部 `SetStateProvider` 优先覆盖。绑定目标且 `topMost=false` 时以目标为 owner（高于目标但随目标被普通窗口覆盖），支持点击区域透传、独立零接触 Canvas HUD、内置/自定义菜单开关、`WDA_EXCLUDEFROMCAPTURE` 反截图/反录屏，以及独立 EXE、D3D12 直启与注入 DLL 演示。
+- **Win32 透明叠加层**：可选静态库 `MeldraUI::Hosting::Win32Overlay`，同一公开 API 可链接 D3D11 默认后端或 `.D3D12` 后端；无策略呈现表面 + 内置目标几何/可见性策略 + 外部 `SetStateProvider` 优先覆盖。绑定目标且 `topMost=false` 时以目标为 owner（高于目标但随目标被普通窗口覆盖），支持点击区域透传、独立零接触 Canvas HUD、内置/自定义菜单开关、`WDA_EXCLUDEFROMCAPTURE` 反截图/反录屏（运行时可从功能菜单切换，`CaptureExclusion` 读回实际状态，`Win32OverlayCaptureGroup` 协调 HUD/菜单多层并失败回滚），以及独立 EXE、D3D12 直启与注入 DLL 演示。
 - **按产品 Skill 接入**：VioletUI / SlateUI 各自提供可独立复制的 Skill，先按交付包与宿主方案选择矩阵，再加载对应 API 与可编译模板。
 
 这是一套即时模式 C++ UI，不实现浏览器 DOM、CSS 解析、Vue 响应式模型或应用业务框架。更换图形提交器与更换 UI 引擎是两个独立工程任务。
@@ -104,7 +104,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 
 ## 快速运行
 
-只想体验界面：在 Releases 下载 `MeldraUI-0.6.1-demos-windows-x64.zip`，完整解压后双击 `Start.cmd`。包内包含完整组件演示、Canvas、SlateUI，以及透明叠加层的直启 EXE、D3D12 直启、注入 DLL 与注入器，共十个 Release EXE 和一个 DLL，附字体和许可证，无需安装开发工具或 VC++ 运行库。默认 DX11；`Start-WARP.cmd` 使用软件渲染；`Start-Overlay-Direct.cmd`、`Start-Overlay-D3D12.cmd`、`Start-Overlay-Injected.cmd` 直接体验透明叠加层。Vulkan 演示需要系统驱动，叠加层需要桌面 GPU 与 DWM。详情见[自动发布说明](docs/GitHub-Actions.md)。
+只想体验界面：在 Releases 下载 `MeldraUI-0.7.0-demos-windows-x64.zip`，完整解压后双击 `Start.cmd`。包内包含完整组件演示、Canvas、SlateUI，以及透明叠加层的直启 EXE、D3D12 直启、注入 DLL 与注入器，共十个 Release EXE 和一个 DLL，附字体和许可证，无需安装开发工具或 VC++ 运行库。默认 DX11；`Start-WARP.cmd` 使用软件渲染；`Start-Overlay-Direct.cmd`、`Start-Overlay-D3D12.cmd`、`Start-Overlay-Injected.cmd` 直接体验透明叠加层。Vulkan 演示需要系统驱动，叠加层需要桌面 GPU 与 DWM。详情见[自动发布说明](docs/GitHub-Actions.md)。
 
 从源码构建：
 

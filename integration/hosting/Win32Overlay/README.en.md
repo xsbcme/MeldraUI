@@ -65,6 +65,7 @@ The public header does not include `Windows.h`, so it can be included in either 
 | `topMost` | `true` | Global topmost band. Standalone floating HUDs may keep `true`; a target-bound overlay sets `false`, is created owned by the target without `WS_EX_TOPMOST`, sits directly above it and is covered together with the target by other normal windows |
 | `clickThrough` | `true` | Zero-touch pointer passthrough; `false` allows click activation and mouse, keyboard, text and IME input through the private Win32 binding |
 | `excludeFromCapture` | `false` | Windows 10 2004+ `WDA_EXCLUDEFROMCAPTURE` display affinity: physical screens show the overlay while capture tools honoring the affinity omit it; construction fails if the OS rejects the call |
+| `SetCaptureExclusion(bool)` / `CaptureExclusion()` | — | Runtime switch/readback of display affinity; `CaptureExclusion()` returns `true` (excluded), `false` (`WDA_NONE`) or `nullopt` (gone/unsupported/other affinity) |
 | `targetWindow` | `0` | Optional target HWND integer; nonzero enables built-in target tracking by default |
 | `targetBinding` | `ClientArea` | Built-in target binding: `ClientArea`, `WindowFrame` or `None` (independent floating HUD); no effect when `targetWindow=0` |
 | `hideWithTarget` | `true` | Hide while the target is hidden, minimized or DWM-cloaked; an external provider can override |

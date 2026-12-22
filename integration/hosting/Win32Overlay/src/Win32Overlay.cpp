@@ -480,6 +480,19 @@ bool Win32Overlay::SetCaptureExclusion(bool exclude) noexcept
 {
     return impl_->SetCaptureExclusion(exclude);
 }
+std::optional<bool> Win32Overlay::CaptureExclusion() const noexcept
+{
+    if (!impl_->window_ || !IsWindow(impl_->window_))
+        return std::nullopt;
+    DWORD affinity = 0;
+    if (!GetWindowDisplayAffinity(impl_->window_, &affinity))
+        return std::nullopt;
+    if (affinity == CaptureExclusionAffinity)
+        return true;
+    if (affinity == WDA_NONE)
+        return false;
+    return std::nullopt;
+}
 void Win32Overlay::SetStateProvider(Win32OverlayStateProvider provider)
 {
     impl_->stateProvider_ = std::move(provider);
@@ -491,5 +504,48 @@ bool Win32Overlay::BeginWindowDrag() noexcept
 void Win32Overlay::SetInteractiveRegions(std::span<const Win32OverlayRect> regions)
 {
     impl_->SetInteractiveRegions(regions);
+}
+Win32OverlayCaptureGroup::Win32OverlayCaptureGroup(std::span<Win32Overlay *const> overlays) noexcept
+{
+    for (Win32Overlay *overlay : overlays)
+    {
+        if (overlay)
+            overlays_.push_back(overlay);
+    }
+}
+bool Win32OverlayCaptureGroup::Apply(bool exclude) noexcept
+{
+    std::vector<std::optional<bool>> previous;
+    previous.reserve(overlays_.size());
+    for (Win32Overlay *overlay : overlays_)
+        previous.push_back(overlay->CaptureExclusion());
+    std::size_t applied = 0;
+    for (; applied < overlays_.size(); ++applied)
+    {
+        if (!overlays_[applied]->SetCaptureExclusion(exclude))
+            break;
+    }
+    if (applied == overlays_.size())
+        return true;
+    for (std::size_t index = 0; index < applied; ++index)
+    {
+        const bool fallback = previous[index] ? *previous[index] : !exclude;
+        (void)overlays_[index]->SetCaptureExclusion(fallback);
+    }
+    return false;
+}
+std::optional<bool> Win32OverlayCaptureGroup::Effective() const noexcept
+{
+    if (overlays_.empty())
+        return std::nullopt;
+    const std::optional<bool> first = overlays_.front()->CaptureExclusion();
+    if (!first)
+        return std::nullopt;
+    for (Win32Overlay *overlay : overlays_)
+    {
+        if (overlay->CaptureExclusion() != first)
+            return std::nullopt;
+    }
+    return first;
 }
 } // namespace meldra::hosting
