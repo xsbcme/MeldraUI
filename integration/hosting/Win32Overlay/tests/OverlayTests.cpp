@@ -230,6 +230,13 @@ int main(int argc, char **argv)
             });
             draw(false);
             Require(!IsWindowVisible(window) && hiddenFrames == 0, "External hidden state was not applied");
+            // An owned window can be re-shown by the shell when its owner restores; a persistent
+            // provider hidden state must be re-applied on the next frame.
+            ShowWindow(window, SW_SHOWNOACTIVATE);
+            Require(IsWindowVisible(window), "Test could not simulate shell re-show of owned overlay");
+            draw(false);
+            Require(!IsWindowVisible(window) && hiddenFrames == 0,
+                    "Provider hidden state was not re-applied after the overlay was externally re-shown");
             overlay.SetStateProvider({});
             draw();
             Require(IsWindowVisible(window), "Clearing the provider did not restore the built-in policy");

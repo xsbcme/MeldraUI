@@ -215,11 +215,13 @@ struct Win32Overlay::Impl
             return false;
         if (!state.visible || state.width <= 0 || state.height <= 0)
         {
-            if (surfaceVisible_)
+            // Owned windows are hidden/restored together with their owner by the shell. A persistent
+            // provider "hidden" state must win even if ownership restored the HWND behind our back.
+            if (surfaceVisible_ || IsWindowVisible(window_))
             {
                 ShowWindow(window_, SW_HIDE);
-                surfaceVisible_ = false;
             }
+            surfaceVisible_ = false;
             return false;
         }
         const bool changed = !surfaceVisible_ || state.x != appliedX_ || state.y != appliedY_ ||

@@ -96,7 +96,7 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 ### 可见性与菜单开关归属
 
-叠加层宿主不解释“功能菜单是否显示”，也不内置 `Insert` 键：`DrawMenu` 是无状态即时调用，调用方决定这一帧是否执行它。菜单可见性属于业务状态；演示默认用 `GetAsyncKeyState(VK_INSERT)` 边沿切换 `menuVisible`，并可通过 `SceneOptions::toggleVirtualKey`/`--toggle-key` 自定义。隐藏菜单时业务可以把 `SetStateProvider` 返回的状态设为 `visible=false` 来隐藏交互层窗口，HUD 层与主机循环继续运行。宿主库只拥有窗口/表面可见性，不拥有菜单业务状态；这样自定义按键、配置项、业务条件或外部输入系统接管都不需要修改组件库。
+叠加层宿主不解释“功能菜单是否显示”，也不内置 `Insert` 键：`DrawMenu` 是无状态即时调用，调用方决定这一帧是否执行它。菜单可见性属于业务状态；演示默认用 `GetAsyncKeyState(VK_INSERT)` 边沿切换 `menuVisible`，并可通过 `SceneOptions::toggleVirtualKey`/`--toggle-key` 自定义。隐藏菜单时业务可以把 `SetStateProvider` 返回的状态设为 `visible=false` 来隐藏交互层窗口，HUD 层与主机循环继续运行。owned 窗口可能随目标最小化/恢复被外壳自动隐藏/重新显示；每一帧的 provider 隐藏状态都会重新检查 `IsWindowVisible` 并再次 `ShowWindow(SW_HIDE)`，因此业务隐藏状态不会被目标恢复动作覆盖。宿主库只拥有窗口/表面可见性，不拥有菜单业务状态；这样自定义按键、配置项、业务条件或外部输入系统接管都不需要修改组件库。
 
 目标绑定且 `topMost=false` 时，叠加层以 `targetWindow` 为 Win32 owner 创建，并紧贴 owner 上方；它不会出现在桌面其它普通窗口之上。目标被其他窗口完整遮挡时，叠加层也一起被遮挡，不会出现“HUD 画在遮挡目标窗口的窗口上”的错觉。目标激活或被抬升时，owned 叠加层随之位于目标上方；目标最小化/隐藏时由内置策略隐藏。`topMost=true` 仍保留给不绑定目标的独立浮动 HUD。
 
