@@ -95,7 +95,7 @@ The verified development environment is Windows x64 with Visual Studio 2022. UI-
 - **Product-owned styling**: palette, semantic colors, spacing, typography, radii, borders, motion, and component overrides.
 - **Scroll containers**: 4 LU bars with stable internal 8 LU rails outside the content viewport, hover visibility and persistent visibility during dragging; products supply colors.
 - **Rendering separation**: the same product source produces neutral drawing frames for an optional adapter or an application renderer.
-- **Win32 transparent overlay**: optional `MeldraUI::Hosting::Win32Overlay` static library with a D3D11 default and the same API on a `.D3D12` backend; standalone EXE and injected DLL demos, built-in target tracking with external state override, `Alt + left-drag`, pointer passthrough, and `WDA_EXCLUDEFROMCAPTURE` screenshot/recording exclusion.
+- **Win32 transparent overlay**: one public `MeldraUI::Hosting::Win32Overlay` API links either the D3D11 default or `.D3D12` backend; a policy-free presentation surface plus built-in target geometry/visibility policy and higher-priority external `SetStateProvider` override. With a target and `topMost=false`, overlays are target-owned windows that stay above the target yet are covered with it by normal windows; supports region-scoped input passthrough, separate zero-touch Canvas HUD layers, built-in or custom menu toggles, `WDA_EXCLUDEFROMCAPTURE` screenshot/recording exclusion, and standalone EXE, D3D12 direct and injected DLL demos.
 - **Per-product skills**: VioletUI and SlateUI each carry an independently copyable skill that routes delivery form and hosting scheme to the matching API references and compilable templates.
 
 This is an immediate-mode C++ UI. It does not implement browser DOM, CSS parsing, Vue reactivity, or an application business framework. Replacing a graphics submission adapter and replacing the UI engine are separate tasks.
@@ -204,7 +204,7 @@ shared/Layout/       Pure nonvisual layout and box geometry
 shared/UiCore/       Neutral types, display, input, and drawing data
 shared/UiRuntime/    Runtime and nonvisual container/overlay contracts
 engines/ImGui/       Private implementation of the current UI engine
-integration/         Optional Win32 input and four graphics adapters; hosting/ adds a standalone overlay static library
+integration/         Optional Win32 input, four graphics adapters, and a D3D11/D3D12 overlay host
 support/demo/        Internal demo windows, devices, swap chains, and frame loops
 third_party/         Pinned dependency source and licenses
 cmake/ tools/        Build configuration, version generation, export, and checks

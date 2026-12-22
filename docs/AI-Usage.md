@@ -31,7 +31,7 @@ VioletUI 为完整组件库，包含 Table 数据表格，组件演示共 16 页
 
 - `source-ui`：默认源码包只链接产品目标，使用现有 `assets/Frame.cpp`、`Recipes.cpp`。
 - `source-own-host`：`--with-integrations` 源码包；业务自己持有 HWND、设备、交换链和 Present，按需链接 `MeldraUI.Platform.Win32` 与一个渲染提交器。
-- `source-overlay`：`--with-integrations` 源码包；显式链接 `MeldraUI::Hosting::Win32Overlay` 获得独立 D3D11/D3D12 + DirectComposition 透明叠加层（默认目标 D3D11，`.D3D12` 目标同 API），模板为 `assets/source-overlay/`。当前静态 SDK 不包含该目标。
+- `source-overlay`：`--with-integrations` 源码包；显式链接 `MeldraUI::Hosting::Win32Overlay` 获得独立 D3D11/D3D12 + DirectComposition 透明叠加层（默认目标 D3D11，`.D3D12` 目标同 API）。绑定 `targetWindow` 时可启用内置目标跟随，`topMost=false` 创建为目标 owned 窗口；外部 `SetStateProvider` 优先覆盖几何/可见性，`SetInteractiveRegions` 限定可点击菜单矩形，非交互 HUD 与交互层各用独立 Runtime。模板为 `assets/source-overlay/`，默认 Insert 切换菜单由业务持有。当前静态 SDK 不包含该目标。
 - `source-execution`：只有清单声明 `integration/execution` 的产品才生成，例如 VioletUI 的 `MeldraUI.Execution` 与可选 SerialWorker。
 - `static-sdk-dx11`：当前只有 VioletUI 的已安装 Windows 静态 SDK，仅含产品、DX11、Execution 与可选 SerialWorker，不含 Win32 平台绑定、叠加层宿主或 DX9/DX12/Vulkan；模板为 `assets/static-sdk/`。
 

@@ -53,7 +53,7 @@ engines/ImGui/
 integration/platforms/Win32/      可选系统输入、DPI、剪贴板、IME、光标
 integration/execution/            可选执行接口、宿主队列、会话和独立工作线程目标
 integration/renderers/            可选 DX9/DX11/DX12/Vulkan 提交器
-integration/hosting/Win32Overlay/ 可选独立叠加层宿主：自有 HWND、D3D11、DirectComposition 交换链
+integration/hosting/Win32Overlay/ 可选独立叠加层宿主：公开表面 + D3D11/D3D12 后端、目标跟随/外部状态策略、输入区域
 support/demo/                    演示窗口、设备、交换链和 Present
 third_party/                     锁定源码，禁止修改以适应本项目
 ```
@@ -75,7 +75,11 @@ flowchart TD
 
 可选执行层的 Executor/HostQueue/UiSession 属于 MeldraUI.Execution，默认单线程实现属于 MeldraUI.Execution.SerialWorker。产品不强制依赖工作线程。执行器保留会话清理记录，宿主在空闲和关闭边界排空；Runtime 本身继续只在所属 UI 线程串行访问。平台绑定支持独立撤销宿主回调，渲染器通过选项接收程序、资源与函数来源。详见带接入模块包的 integration/execution 与 integration/renderers 双语 README。
 
-MeldraUI.Hosting.Win32Overlay 是独立于产品 UI 和内部演示的可选静态库。业务项目显式链接时，它拥有顶层叠加窗口、硬件 D3D11 设备、DirectComposition 目标、composition 交换链与后缓冲渲染目标，并私有持有 Win32 平台绑定和 DX11 提交器；公共入口只借用 Runtime 及中立的显示类型，不传播 D3D、DirectComposition 或引擎头。未链接该目标的业务项目不增加窗口或图形依赖。默认零接触模式使用无重定向表面、分层鼠标穿透和预乘 Alpha 合成；业务可关闭穿透以接收输入。边界与用法见 integration/hosting/Win32Overlay 双语 README。
+MeldraUI.Hosting.Win32Overlay 是独立于产品 UI 和内部演示的可选静态库，采用“无策略呈现表面 + 内置默认策略 + 外部状态覆盖”的结构。公开门面 `Win32Overlay` 拥有叠加窗口、无重定向表面和私有 Win32 平台绑定，只借用调用方的 `Runtime` 及中立显示类型，不传播 D3D、DirectComposition 或引擎头；图形实现隔离在私有后端接口后。链接默认目标 `MeldraUI::Hosting::Win32Overlay` 使用 D3D11 设备、立即上下文、composition 交换链与 DX11 提交器；链接互斥目标 `MeldraUI::Hosting::Win32Overlay.D3D12` 使用 D3D12 设备、直接命令队列、RTV/SRV 描述符堆、命令列表/分配器、Fence 与 DX12 提交器。两者公开 API 与窗口/策略层相同，只切换图形后端。
+
+叠加层默认策略不依赖产品 UI：提供 `targetWindow` 时每帧计算目标客户区或扩展外框的物理像素矩形并跟随移动/缩放，按 `hideWithTarget` 处理隐藏、最小化和 DWM cloak；`topMost=false` 的绑定叠加层以目标为 Win32 owner，不带 `WS_EX_TOPMOST`，紧贴目标上方并随目标一起被其他普通窗口覆盖。没有目标时回退独立浮动窗口，可用内置 `draggable` 或 `BeginWindowDrag()` 移动。业务通过 `SetStateProvider` 返回 `optional<Win32OverlaySurfaceState>` 可优先覆盖几何/可见性，`nullopt` 回退内置策略。外部几何提供者、遮挡策略与目标追踪不需要进入底层呈现表面。
+
+输入路径与渲染层次分离：`clickThrough=true` 为无重定向表面、分层鼠标穿透、预乘 Alpha 的零接触模式；`clickThrough=false` 可接收产品输入，`SetInteractiveRegions` 以窗口区域限定可点击的产品矩形，其余透明区域透传到目标。非交互 HUD 绘制（Canvas 图形、文本、动态标记）应放在独立的 `clickThrough=true` 层；每个拥有平台/输入绑定的 `Win32Overlay` 使用自己的 `meldra::Runtime`，避免两个帧循环互相覆盖焦点/指针。功能菜单显隐属于业务状态，宿主不内置按键或菜单状态。菜单开关、Canvas HUD、目标按钮透传与目标绑定演示见 support/demo/overlay-demo；API、限制与测试边界见 integration/hosting/Win32Overlay 双语 README。
 
 ## 设计方式
 

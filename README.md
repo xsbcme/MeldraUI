@@ -95,7 +95,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 - **统一样式配置**：产品内基础色板、语义颜色、间距、字号、圆角、边框、动效和组件覆盖。
 - **滚动容器**：默认 4 LU，内部固定预留 8 LU 轨道区域，正文自动避让，悬停显示、拖动保持，产品提供颜色。
 - **渲染解耦**：相同产品源码生成中立绘制帧，交给可选提交器或应用自己的渲染实现。
-- **Win32 透明叠加层**：可选静态库 `MeldraUI::Hosting::Win32Overlay`，默认 D3D11，可用相同 API 切换 `.D3D12` 后端；支持独立 EXE 与注入 DLL、内置目标跟随/外部状态覆盖、`Alt + 左键` 拖动、点击穿透以及 `WDA_EXCLUDEFROMCAPTURE` 反截图/反录屏。
+- **Win32 透明叠加层**：可选静态库 `MeldraUI::Hosting::Win32Overlay`，同一公开 API 可链接 D3D11 默认后端或 `.D3D12` 后端；无策略呈现表面 + 内置目标几何/可见性策略 + 外部 `SetStateProvider` 优先覆盖。绑定目标且 `topMost=false` 时以目标为 owner（高于目标但随目标被普通窗口覆盖），支持点击区域透传、独立零接触 Canvas HUD、内置/自定义菜单开关、`WDA_EXCLUDEFROMCAPTURE` 反截图/反录屏，以及独立 EXE、D3D12 直启与注入 DLL 演示。
 - **按产品 Skill 接入**：VioletUI / SlateUI 各自提供可独立复制的 Skill，先按交付包与宿主方案选择矩阵，再加载对应 API 与可编译模板。
 
 这是一套即时模式 C++ UI，不实现浏览器 DOM、CSS 解析、Vue 响应式模型或应用业务框架。更换图形提交器与更换 UI 引擎是两个独立工程任务。
@@ -204,7 +204,7 @@ shared/Layout/       无视觉纯布局与盒模型
 shared/UiCore/       中立类型、显示、输入和绘制数据
 shared/UiRuntime/    运行入口及无视觉容器/浮层机制契约
 engines/ImGui/       当前 UI 引擎的私有实现
-integration/         可选 Win32 输入和四个图形提交器；hosting/ 另有可选独立叠加层静态库
+integration/         可选 Win32 输入、四个图形提交器和 D3D11/D3D12 叠加层宿主
 support/demo/        内部演示窗口、设备、交换链和帧循环
 third_party/         锁定的依赖源码及许可文件
 cmake/ tools/        构建、版本生成、源码导出与检查
