@@ -12,7 +12,7 @@ Open only the relevant group. Exact overloads and options follow the source head
 | [Basic control subset](api-basic.en.md) | `Button.h`, `Input.h`, `Select.h` |
 | [Menu and card](api-containers.en.md) | `Menu.h`, `Card.h` |
 | [Neutral runtime, input and drawing](api-runtime.en.md) | `Types.h`, `Display.h`, `Geometry.h`, `Canvas.h`, `Drawing.h`, `RenderFrame.h`, `Input.h`, `Runtime.h`, `PlatformServices.h`, `Binding.h` |
-| [Shared layout and nonvisual mechanisms](api-mechanisms.en.md) | `BoxModel.h`, `Layout.h`, `Container.h`, `ScrollArea.h`, `Scrollbar.h`, `AutoResizer.h`, `DrawLayout.h`, `DialogContainer.h`, `FloatingContainer.h`, `OverlayContainer.h` |
+| [Shared layout and nonvisual mechanisms](api-mechanisms.en.md) | `BoxModel.h`, `Layout.h`, `Grid.h`, `Container.h`, `ScrollArea.h`, `Scrollbar.h`, `AutoResizer.h`, `DrawLayout.h`, `DialogContainer.h`, `FloatingContainer.h`, `OverlayContainer.h` |
 
 Every public header of this product and its shared modules is assigned once. The source manifest records the product version and input SHA-256 digests.
 

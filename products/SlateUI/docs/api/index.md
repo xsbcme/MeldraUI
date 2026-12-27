@@ -12,6 +12,6 @@ SlateUI 0.4.0 仅为独立浅色架构验证，提供 Button/Input/Select/Card/M
 | [基础控件子集](basic.md) | `Button.h`, `Input.h`, `Select.h` |
 | [菜单与卡片](containers.md) | `Menu.h`, `Card.h` |
 | [中立运行、输入与绘制](runtime.md) | `Types.h`, `Display.h`, `Geometry.h`, `Canvas.h`, `Drawing.h`, `RenderFrame.h`, `Input.h`, `Runtime.h`, `PlatformServices.h`, `Binding.h` |
-| [公共布局与无视觉机制](mechanisms.md) | `BoxModel.h`, `Layout.h`, `Container.h`, `ScrollArea.h`, `Scrollbar.h`, `AutoResizer.h`, `DrawLayout.h`, `DialogContainer.h`, `FloatingContainer.h`, `OverlayContainer.h` |
+| [公共布局与无视觉机制](mechanisms.md) | `BoxModel.h`, `Layout.h`, `Grid.h`, `Container.h`, `ScrollArea.h`, `Scrollbar.h`, `AutoResizer.h`, `DrawLayout.h`, `DialogContainer.h`, `FloatingContainer.h`, `OverlayContainer.h` |
 
 本产品与所依赖共享模块的每个公开头都恰好归入一个分组。来源清单记录产品版本和输入文件 SHA-256。

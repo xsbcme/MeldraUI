@@ -14,6 +14,7 @@ VioletUI is MeldraUI's complete independent dark menu product, with violet empha
 - Configure appearance: [theme](docs/Theme.en.md); advanced interactions: [messages/dialogs](docs/Overlays.en.md) and [pagination](docs/Pagination.en.md).
 - Record keyboard, mouse and modifier combinations: [Key binding](docs/Keybind.en.md).
 - Present typed records with selection and pagination: [Table](docs/Table.en.md).
+- Natural card height, equal row heights and masonry: [Card layouts](docs/Cards.en.md).
 - AI-assisted consumption: [VioletUI Skill](skills/violet-ui/SKILL.md).
 
 ## Component catalog
@@ -24,7 +25,7 @@ VioletUI is MeldraUI's complete independent dark menu product, with violet empha
 | Forms | Input, Textarea, InputNumber, Keybind, Switch, Slider, Checkbox/Radio, Segmented, ColorSwatch/ColorPicker/ColorField, selection groups, Form/FormItem, Select | [Forms API](docs/api/forms.en.md) |
 | Navigation | NavigationMenu/Group, Dropdown, Tabs/TabPane, Pagination | [Navigation API](docs/api/navigation.en.md) |
 | Data | Table, typed columns, stable-key selection and fixed slots | [Table guide](docs/Table.en.md) |
-| Containers | Menu, Card, Scrollbar, Collapse/CollapseItem, layout adapter | [Containers API](docs/api/containers.en.md) |
+| Containers | Menu, Card (Auto/Fixed/Fill)/MeasureCard, generic Grid/Masonry layout, Scrollbar, Collapse/CollapseItem, layout adapter | [Containers API](docs/api/containers.en.md) |
 | Feedback | Progress, Spinner, Loading, Empty, Alert, Message, Tooltip | [Feedback API](docs/api/feedback.en.md) |
 | Overlays | Popover, Dialog, DialogActions, ConfirmDialog | [Overlays API](docs/api/overlays.en.md) |
 | Configuration | Context, StyleScope, Theme, GetBuildInfo | [Foundation API](docs/api/foundation.en.md) |

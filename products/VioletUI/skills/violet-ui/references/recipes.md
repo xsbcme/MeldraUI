@@ -27,7 +27,7 @@ VioletUI 0.15.0 是完整深色产品；本资料只覆盖它及其公开共享�
 
 ### 菜单外壳、卡片和主题
 
-组合五个页面，包含固定标签栏、独立滚动正文和填满父区域的 Table，并在独立 overlay 插槽提交弹窗。ConfigureAppearance 需在绘制作用域外调用。 菜单模板演示自定义 Logo 和菜单图标、固定展开宽度及调用方持有的折叠偏好；跨进程保存由应用在绘制之外处理。
+组合六个页面，包含固定标签栏、独立滚动正文和填满父区域的 Table，并在独立 overlay 插槽提交弹窗。ConfigureAppearance 需在绘制作用域外调用。 菜单模板演示自定义 Logo 和菜单图标、固定展开宽度及调用方持有的折叠偏好；跨进程保存由应用在绘制之外处理。
 
 [Menu.h](../assets/recipes/Menu.h)
 
@@ -60,6 +60,12 @@ Tabs.height=0.f 填满无滚动的父区域；Menu.pageScroll=false 或 Card.bod
 Table.height=0 填满有界且不滚动的父区域，只有正文纵向滚动、表头横向同步；自动列按权重分配剩余宽度并遵守最小/最大值，固定宽度列默认居中，固定列可停靠左右边缘，过窄时横向滚动。调用方筛选、切片并持有单选/多选稳定键，本页全选保留跨页选择。Tag/Button 单元格只记录意图；筛选/工具栏/页脚用明确高度或纯测量避免自然高度的一帧收敛，插槽只执行一次且不执行业务。详见配套表格指南。 搜索框使用 prefixIcon=IconName::Search；footerStart 显示已选数，footerEnd 放 Pagination。默认表头小字号、正文 Body，默认文字垂直居中。
 
 [Table.h](../assets/recipes/Table.h)
+
+### Card 尺寸参数与通用 Grid 布局
+
+同一 Card 通过 height=Auto 获取自然高度；纯测量计算内部空间。通用 Grid 在 Rows/Masonry 间切换，混排 Card 和普通文字；隐藏项不占位，外层负责滚动。
+
+[CardLayouts.h](../assets/recipes/CardLayouts.h)
 
 按原目录结构复制 assets，即可组合模板；`Recipes.cpp` 引用 `recipes/Menu.h`。`Frame.cpp` 是最小无图形设备样例。两者生成绘制数据，不创建窗口或呈现画面。
 

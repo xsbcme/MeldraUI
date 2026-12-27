@@ -45,6 +45,9 @@ Required/status/help/message display caller validation results; message wins ove
 
 ## Card
 
+VioletUI Card width/height reuse shared Dimension (Auto/Fixed/Fill and min/max). CardSlots combines drawing and optional pure measurements. Natural height requires measures for present sections; MeasureCard returns only the natural border box at an allocated width. Measurement/drawing share Box/Column and Divider trees. Fixed/Fill cards retain the cache contract for unmeasured footers.
+Grid/masonry is a generic shared/Layout strategy composing Row/Column and box geometry for equal-height rows or shortest-column placement with original-item mappings. It has no dependency on Card or other components, retains no business/input state and never replays drawing slots.
+
 Optional header/body/footer slots have separate ID scopes and execute synchronously in order at most once when usable. Empty title reserves no title section. Header/footer remain fixed; only body scrolls on actual overflow. Zero body allocation must not become native fill behavior. Missing footer reserves no area. Natural footer height can converge next frame; explicit footerHeight reserves a known LU size. Never replay content to eliminate this convergence.
 
 Card accepts LU size and may nest or work outside DrawMenu in StyleScope. DrawLayout Rect is LU; its size argument is drawing pixels and must be converted before passing to Card. bodyScroll=false clips and lets wheel input flow outward. Card does not register fields or own business data.

@@ -2,7 +2,9 @@
 #include "../../DemoCards.h"
 #include <array>
 #include <meldra/layout/AutoResizer.h>
+#include <meldra/layout/Grid.h>
 #include <string>
+#include <violet_ui/Layout.h>
 #include <violet_ui/Widgets.h>
 #include <violet_ui/components/Collapse.h>
 #include <violet_ui/components/FormItem.h>
@@ -110,6 +112,61 @@ void DrawContainerControls(Context &ui, ContainerControlsState &state)
                                                 ++state.cardActionCount;
                                             Text("操作次数  " + std::to_string(state.cardActionCount), true);
                                         }});
+                 }},
+        DemoCard{"grid", "Card 尺寸参数 / 通用 Grid 布局", 620,
+                 [&] {
+                     namespace l = meldra::layout;
+                     Checkbox(ui, "masonry", "最短列瀑布流（默认按行等高）", state.masonry);
+                     Checkbox(ui, "middle", "显示中间项目", state.showMiddle);
+                     const auto textOptions = [](float width) {
+                         return TextOptions{
+                             .layout = TextLayout::Wrap, .width = width, .widthMode = TextWidthMode::Fixed};
+                     };
+                     const auto card = [&](std::string_view value) {
+                         return CardSlots{
+                             .body =
+                                 [&ui, value, textOptions] {
+                                     Text(ui, value,
+                                          textOptions(ui.Scale().Lu(ui.Runtime().Draw().AvailablePx().x)));
+                                 },
+                             .measureBody =
+                                 [&ui, value, textOptions](float width) {
+                                     return MeasureText(ui, value, textOptions(width)).preferred.height;
+                                 }};
+                     };
+                     const auto natural =
+                         card("自然高度由 height=Auto 表达；同一 Card 也支持 Fixed、Fill 和 min/max。"
+                              "正文按实际宽度换行，卡片计入自己的内边距、分隔线和轨道。");
+                     Card(ui, "natural", natural, {.height = {l::Sizing::Auto}});
+                     const std::array slots{
+                         card("较长内容：按行模式让同一行的自动高度项目等高；瀑布流将下一项放到当前最短列。"
+                              "纯几何布局不依赖卡片、主题或业务状态。"),
+                         card("中等内容：隐藏后不保留空格和间距。")};
+                     const std::string_view plain = "普通文字：也可以参与同一个布局，不需要 Card 外壳。";
+                     std::vector<l::Node> items(3);
+                     for (std::size_t i = 0; i < slots.size(); ++i)
+                         items[i].measure = [&, i](float width) { return MeasureCard(ui, width, slots[i]); };
+                     items[1].visible = state.showMiddle;
+                     items[2].measure = [&](float width) {
+                         return MeasureText(ui, plain, textOptions(width)).preferred;
+                     };
+                     auto grid = l::Grid(std::move(items), ui.Scale().Lu(ui.Runtime().Draw().AvailablePx().x),
+                                         {.minimumColumnWidth = 160,
+                                          .gap = ui.GetTheme().spacing.lg,
+                                          .mode = state.masonry ? l::GridMode::Masonry : l::GridMode::Rows});
+                     const char *ids[]{"long", "medium"};
+                     DrawLayout(ui, grid.root, [&](std::size_t group, const l::Rect &, meldra::Vec2) {
+                         DrawLayout(
+                             ui, grid.root.children[group],
+                             [&](std::size_t cell, const l::Rect &rect, meldra::Vec2) {
+                                 const auto i = grid.indices[group][cell];
+                                 if (i < slots.size())
+                                     Card(ui, ids[i], meldra::Vec2{rect.width, rect.height}, slots[i]);
+                                 else
+                                     Text(ui, plain, textOptions(rect.width));
+                             },
+                             l::LayoutAnchor::Border);
+                     });
                  }},
         DemoCard{"collapse", "Collapse / CollapseItem / 折叠面板", 540, [&] {
                      Checkbox(ui, "disable-collapse", "禁用整个折叠组件", state.collapseDisabled);

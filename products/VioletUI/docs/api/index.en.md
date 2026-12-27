@@ -17,6 +17,6 @@ Open only the relevant group. Exact overloads and options follow the source head
 | [Feedback, messages and tooltip](feedback.en.md) | `Progress.h`, `Spinner.h`, `Loading.h`, `Empty.h`, `Alert.h`, `Message.h`, `Tooltip.h` |
 | [Popovers and modal dialogs](overlays.en.md) | `Popover.h`, `Dialog.h`, `DialogActions.h`, `ConfirmDialog.h` |
 | [Neutral runtime, input and drawing](runtime.en.md) | `Types.h`, `Display.h`, `Geometry.h`, `Canvas.h`, `Drawing.h`, `RenderFrame.h`, `Input.h`, `Runtime.h`, `PlatformServices.h`, `Binding.h` |
-| [Shared layout, containers and scrolling](mechanisms.en.md) | `BoxModel.h`, `Layout.h`, `Container.h`, `ScrollArea.h`, `Scrollbar.h`, `AutoResizer.h`, `DrawLayout.h`, `DialogContainer.h`, `FloatingContainer.h`, `OverlayContainer.h` |
+| [Shared layout, containers and scrolling](mechanisms.en.md) | `BoxModel.h`, `Layout.h`, `Grid.h`, `Container.h`, `ScrollArea.h`, `Scrollbar.h`, `AutoResizer.h`, `DrawLayout.h`, `DialogContainer.h`, `FloatingContainer.h`, `OverlayContainer.h` |
 
 Every public header of this product and its shared modules is assigned once. The source manifest records the product version and input SHA-256 digests.

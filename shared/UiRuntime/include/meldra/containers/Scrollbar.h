@@ -29,6 +29,10 @@ struct ScrollbarResult
     // Geometry.visible reports overflow; these report this frame's actual painting.
     bool horizontalShown = false, verticalShown = false;
 };
+// Pure LU viewport size for an allocated shell. Does not read a session/cursor or submit content.
+// Includes the engine's minimum child extent in tiny allocations; size may be zero on either axis.
+geometry::Size MeasureScrollbarContent(geometry::Size size, const display::ScaleContext &scale,
+                                       const ScrollbarOptions &options = {});
 // Size and metrics use LU. Width 0 fills available width; height must be positive.
 // Content runs synchronously once, including when clipped. Each enabled axis reserves a stable
 // rail of thickness + 2 * inset LU outside the content viewport, even without overflow or hover.

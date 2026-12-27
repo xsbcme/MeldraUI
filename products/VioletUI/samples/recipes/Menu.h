@@ -1,4 +1,5 @@
 #pragma once
+#include "CardLayouts.h"
 #include "Overlays.h"
 #include "Pagination.h"
 #include "Settings.h"
@@ -17,6 +18,7 @@ struct MenuState
     PaginationState pagination;
     TabsState tabs;
     TableState table;
+    CardLayoutsState cards;
 };
 
 // Change a copy outside any StyleScope; the application chooses when to apply the configuration.
@@ -41,10 +43,16 @@ inline void DrawMenu(violet_ui::Context &ui, MenuState &state, const meldra::dis
         {"pagination", "Pagination", "Caller-owned page and total", violet_ui::IconName::ChevronRight},
         {"tabs", "Tabs", "Fixed header with independently scrolling content", violet_ui::IconName::Menu},
         {"table", "Table", "Stable keys, custom cells and caller-owned pagination",
-         violet_ui::IconName::Grid}};
+         violet_ui::IconName::Grid},
+        {"cards", "Cards", "Natural height, aligned rows and masonry", violet_ui::IconName::Grid}};
     violet_ui::DrawMenu(
         ui, "usage-menu", pages, state.menu, display,
         [&](violet_ui::Context &context, int page) {
+            if (page == 5)
+            {
+                DrawCardLayouts(context, state.cards);
+                return;
+            }
             if (page == 4)
             {
                 DrawTable(context, state.table);

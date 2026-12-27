@@ -11,6 +11,11 @@ namespace meldra::containers
 {
 using ContainerId = std::uint32_t;
 
+// Pure effective border extent for an explicitly allocated child, in LU. Positive sizes use the
+// engine's pixel rounding/minimum; zero remains zero here (it never reads native fill/available space).
+// Does not apply padding or submit a container. Useful before width-dependent content measurement.
+geometry::Size MeasureChildSize(geometry::Size allocated, const display::ScaleContext &scale);
+
 struct Surface
 {
     geometry::Rect available;

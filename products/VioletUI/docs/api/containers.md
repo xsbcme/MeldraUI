@@ -14,6 +14,7 @@
 - MenuState::sidebarCollapsed 只保存手动偏好；自动折叠不覆盖，窗口恢复后还原。应用自行持久化；按钮释放后更新偏好，下一帧变更布局，不重复提交插槽。sidebarCollapseLabel/sidebarExpandLabel 可本地化。
 - brandText/brandIconSlot 提供紧凑的 Logo + 名称，折叠后只显示居中 Logo；brandSlot 可覆盖整行，接收扣除内边距的 LU 宽高及有效 collapsed，最多执行一次且受区域裁剪；Page.iconSlot/NavigationItem.iconSlot 使用 Canvas、屏幕像素矩形、含透明度的 tint 和 active，只绘图，不提交控件或输入。Page 含回调，用 const 数组而非 constexpr。
 - 启用可折叠侧栏且未显式设置 components.menu.navigationTop 时，品牌行到导航使用 spacing.xl 分区留白（默认 24 LU），展开和折叠一致，不复用菜单项间距。底部按钮默认区域高 38 LU，上下各留 6 LU；显式 navigationTop 仍控制导航起点。
+- Card 的 width/height 参数复用公共 Dimension：Auto 自然高度、Fixed 固定、Fill 填满及 min/max。CardSlots 的 measureHeader/measureBody/measureFooter 只测内容；MeasureCard 返回指定分配宽度下的自然边框盒，不提交控件。共享 Grid 是与组件无关的布局方式，通过 Node 测量和 DrawLayout 分配任意内容。
 
 ## violet_ui/Menu.h
 
@@ -95,6 +96,7 @@ void DrawLayout(Context &ui, meldra::layout::Node &root, const meldra::layout::D
 #pragma once
 #include <functional>
 #include <meldra/core/Types.h>
+#include <meldra/layout/Layout.h>
 #include <optional>
 #include <string_view>
 #include <violet_ui/Context.h>
@@ -105,26 +107,42 @@ struct CardSlots
     std::function<void()> header;
     std::function<void()> body;
     std::function<void()> footer;
+    // Optional pure CONTENT heights in LU at the allocated content width. Match drawing fonts/layout.
+    // Required for each present section when measuring or using Auto height (except an explicitly
+    // sized footer). Measurement may repeat; drawing callbacks run synchronously at most once.
+    std::function<float(float)> measureHeader;
+    std::function<float(float)> measureBody;
+    std::function<float(float)> measureFooter;
 };
 struct CardOptions
 {
     bool bodyScroll = true;
-    // Reserved footer block height in LU, including its divider. Must be finite and nonnegative.
-    // nullopt uses the previous rendered height; the first frame reserves zero. Width/content
-    // changes settle one frame later; DPI changes discard the cached height. Slots are never replayed.
+    // Entire footer block in LU, including its divider. Overrides measureFooter.
+    // Without either, fixed/fill cards use the preceding frame's height (first frame: zero).
+    // Width/content changes settle one frame later; DPI changes discard the cache.
     std::optional<float> footerHeight;
+    // Border-box dimensions for Card(ui, id, slots, options), using the shared box-model semantics.
+    // Default: fill available width, natural content height. Auto height can overflow its parent;
+    // use a scrolling parent, or Fixed/Fill height for a bounded, independently scrolling body.
+    meldra::layout::Dimension width = meldra::layout::Dimension::Fill();
+    meldra::layout::Dimension height;
 };
-// Header/footer keep their natural height; the body fills the remainder and may shrink to zero.
-// Only the body scrolls, and only on overflow; otherwise the wheel reaches a scrolling ancestor.
-// bodyScroll=false clips the body without scrolling and forwards the wheel to an ancestor.
-// Slots run in header/body/footer order at most once. Fully clipped cards skip their slots;
-// bodies below the native 4px minimum skip their callback/child. Oversized fixed slots are clipped by the
-// card.
+// Pure natural border-box size at an explicitly ALLOCATED outer width, including zero, in StyleScope.
+// Does not read cursor/available space, update caches or draw. Options width/height are parent sizing
+// rules and do not change this natural measurement. Padding/dividers/gaps/rails are included once.
+// Width follows child pixel rounding; height rounds up to contain measured content.
+meldra::geometry::Size MeasureCard(Context &ui, float width, const CardSlots &slots,
+                                   const CardOptions &options = {});
+// Resolve options.width/height in the current allocation, then draw the same Card component.
+// Auto height requires pure section measures. Fixed/Fill also accept unmeasured drawing slots.
+void Card(Context &ui, const char *id, const CardSlots &slots, const CardOptions &options = {});
+// Explicit allocation adapter: sizeLU overrides options.width/height. Header/footer stay fixed;
+// only body stretches/shrinks and scrolls on overflow. bodyScroll=false clips and forwards wheel.
+// Fully clipped cards skip drawing; bodies below the native 4px minimum skip their child/callback.
 void Card(Context &ui, const char *id, meldra::Vec2 sizeLU, const CardSlots &slots);
 void Card(Context &ui, const char *id, meldra::Vec2 sizeLU, const CardSlots &slots,
           const CardOptions &options);
-// Container component inside DrawMenu/StyleScope. sizeLU is the allocated drawing size.
-// Empty title omits the header. Owns surface/padding/clipping; content supplies all controls/layout.
+// Empty title omits the header. Owns surface/padding/clipping; content supplies controls/layout.
 void Card(Context &ui, const char *id, std::string_view title, meldra::Vec2 sizeLU,
           const std::function<void()> &drawContent);
 void Card(Context &ui, const char *id, std::string_view title, meldra::Vec2 sizeLU,

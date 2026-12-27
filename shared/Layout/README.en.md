@@ -11,6 +11,7 @@ Public target: `MeldraUI.Layout`. Pure C++20 geometry depending only on the stan
 |---|---|
 | `meldra/layout/Layout.h` | Node, Spec, Row/Column/Box, Spacer, Measure/Arrange |
 | `meldra/layout/BoxModel.h` | Size, Rect, Insets, BoxModel, BoxRects |
+| `meldra/layout/Grid.h` | Responsive grids and shortest-column masonry composed from Row/Column, with original-item mappings |
 | `Dimension` / `Fixed` / `Fill` | Auto is the default sizing; Fixed sets a border box; Fill shares remaining space by weight |
 | `Spec` | Width/height, min/max/shrink, gap, wrap, align/alignSelf, justify |
 | `Node.box` | Arranged margin, border, padding and content rectangles |
@@ -57,6 +58,14 @@ The application chooses how nodes map to content. A product DrawLayout adapter p
 
 Nodes may be rebuilt each frame or reused by the caller; do not retain addresses into temporary children across frames. A leaf measure(width) callback is pure and may execute repeatedly. It must not draw controls, mutate business state or send requests. Submit actual interactive slots once.
 
+## Responsive grids
+
+`Grid(items, availableWidth, options)` in `meldra/layout/Grid.h` returns a GridLayout arranged at natural height.
+Options include minimumColumnWidth, maximumColumns (zero means unlimited), gap, mode and the standard BoxModel.
+Rows stretches automatic-height items within each row and left-aligns a partial row, preserving explicit heights and min/max constraints. Masonry assigns source items to the shortest column, leftmost on ties. Hidden items do not measure or reserve space.
+`root.children` are rows or columns; `indices[group][cell]` maps to the original item. Recursively submit DrawLayout with the Border anchor.
+Grid controls cell width while preserving boxes and min/max constraints. Rebuild for width/content changes; measurements remain pure without UI or business state.
+
 ## Overflow and validation
 
 wrap=true permits reflow. Minimum sizes take priority; inspect root.overflow when content cannot fit, then let the outer container choose scrolling or another layout. Hidden subtrees consume no space. Border thickness is geometry and paints no line by itself.
@@ -64,7 +73,7 @@ wrap=true permits reflow. Minimum sizes take priority; inspect root.overflow whe
 Run in a full workspace configured with tests:
 
 ```powershell
-ctest --preset release -R '^Layout\.(Geometry|BoxModel)$'
+ctest --preset release -R '^Layout\.(Geometry|BoxModel|Grid)$'
 ```
 
 Coverage includes nesting, flex allocation, box geometry, hidden nodes, genuine overflow and fractional exact-fit wrapping. This directory is not a standalone CMake root; build from the workspace/source package. See the [architecture](../../docs/Architecture.en.md).

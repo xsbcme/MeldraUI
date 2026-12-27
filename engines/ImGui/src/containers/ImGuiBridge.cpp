@@ -2,6 +2,7 @@
 #include "ImGuiBridge.h"
 #include <cmath>
 #include <imgui_internal.h>
+#include <meldra/containers/Scrollbar.h>
 #include <stdexcept>
 
 // This is the only UiCore adapter that depends on private ImGui APIs, including native popups.
@@ -495,10 +496,10 @@ geometry::Size ScrollbarViewportSize(float scale, bool horizontal, bool vertical
                                      float inset)
 {
     const auto extent = ImGui::GetCurrentWindow()->InnerRect.GetSize();
-    const float clearance = (thickness + 2 * inset) * scale;
-    // Keep an explicit positive size: zero means native fill, and children have a 4px minimum.
-    return {ImMax(ImMin(4.f, extent.x), extent.x - (vertical ? clearance : 0.f)) / scale,
-            ImMax(ImMin(4.f, extent.y), extent.y - (horizontal ? clearance : 0.f)) / scale};
+    // Share viewport geometry with pure client measurement, including tiny native allocations.
+    return MeasureScrollbarContent(
+        {extent.x / scale, extent.y / scale}, display::ScaleContext(scale * 96.f),
+        {.horizontal = horizontal, .vertical = vertical, .thickness = thickness, .inset = inset});
 }
 void UseScrollbarShell()
 {

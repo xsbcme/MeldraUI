@@ -11,6 +11,7 @@
 |---|---|
 | `meldra/layout/Layout.h` | Node、Spec、Row/Column/Box、Spacer、Measure/Arrange |
 | `meldra/layout/BoxModel.h` | Size、Rect、Insets、BoxModel、BoxRects |
+| `meldra/layout/Grid.h` | 纯 Row/Column 组合的响应式网格与最短列瀑布流、原项索引映射 |
 | `Dimension` / `Fixed` / `Fill` | Auto 是默认 sizing；Fixed 固定边框盒；Fill 按权重分剩余空间 |
 | `Spec` | 宽高与 min/max/shrink、gap、wrap、align/alignSelf、justify |
 | `Node.box` | 测量/安排后的 margin、border、padding、content 四层矩形 |
@@ -57,6 +58,13 @@ l::Node MakeLayout(float availableWidthLU)
 
 节点可按帧构建或由调用方复用；不要跨帧保存临时 children 地址。`measure(width)` 是叶子纯测量，可多次调用；不能绘制控件、改业务值或发请求。真实交互插槽只提交一次。
 
+## 响应式网格
+
+`Grid(items, availableWidth, options)` 返回已安排自然高度的 GridLayout。options 支持 minimumColumnWidth、maximumColumns（零不限）、gap、mode 和标准 BoxModel。
+Rows 模式让同一行的自动高度项等高、末行靠左，显式高度与 min/max 仍保留；Masonry 按原项顺序放入最短列、并列选左。隐藏项不测量、不占位。
+`root.children` 为行或列，`indices[group][cell]` 对应原始项下标；沿树递归 DrawLayout 时使用 Border 锚点。
+Grid 控制单元宽度，保留盒模型与 min/max；宽度/内容改变后重建，测量回调保持纯粹，不持有 UI 或业务状态。
+
 ## 溢出与验证
 
 `wrap=true` 允许重排；最小尺寸优先，无法容纳时检查 `root.overflow`，由外层选择滚动或其他布局。隐藏子树不占位。边框厚度只是几何，不自动画线。
@@ -64,7 +72,7 @@ l::Node MakeLayout(float availableWidthLU)
 在启用测试的完整工作区执行：
 
 ```powershell
-ctest --preset release -R '^Layout\.(Geometry|BoxModel)$'
+ctest --preset release -R '^Layout\.(Geometry|BoxModel|Grid)$'
 ```
 
 覆盖嵌套、弹性分配、盒模型、隐藏节点、真实溢出与小数精度恰好放下的换行边界。目录不作为独立 CMake 根；从工作区/源码包构建。更多见[架构](../../docs/Architecture.md)。

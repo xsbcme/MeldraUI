@@ -201,7 +201,8 @@
           "sidebarCollapsible 默认 false，保留图标栏；启用后 sidebarExpandedWidth 由项目指定，窗口变窄只折叠，不按比例挤压。sidebarAutoCollapse 按 sidebarBreakpoint 和正文最小分配临时折叠，自动折叠时隐藏按钮并归还导航空间。",
           "MenuState::sidebarCollapsed 只保存手动偏好；自动折叠不覆盖，窗口恢复后还原。应用自行持久化；按钮释放后更新偏好，下一帧变更布局，不重复提交插槽。sidebarCollapseLabel/sidebarExpandLabel 可本地化。",
           "brandText/brandIconSlot 提供紧凑的 Logo + 名称，折叠后只显示居中 Logo；brandSlot 可覆盖整行，接收扣除内边距的 LU 宽高及有效 collapsed，最多执行一次且受区域裁剪；Page.iconSlot/NavigationItem.iconSlot 使用 Canvas、屏幕像素矩形、含透明度的 tint 和 active，只绘图，不提交控件或输入。Page 含回调，用 const 数组而非 constexpr。",
-          "启用可折叠侧栏且未显式设置 components.menu.navigationTop 时，品牌行到导航使用 spacing.xl 分区留白（默认 24 LU），展开和折叠一致，不复用菜单项间距。底部按钮默认区域高 38 LU，上下各留 6 LU；显式 navigationTop 仍控制导航起点。"
+          "启用可折叠侧栏且未显式设置 components.menu.navigationTop 时，品牌行到导航使用 spacing.xl 分区留白（默认 24 LU），展开和折叠一致，不复用菜单项间距。底部按钮默认区域高 38 LU，上下各留 6 LU；显式 navigationTop 仍控制导航起点。",
+          "Card 的 width/height 参数复用公共 Dimension：Auto 自然高度、Fixed 固定、Fill 填满及 min/max。CardSlots 的 measureHeader/measureBody/measureFooter 只测内容；MeasureCard 返回指定分配宽度下的自然边框盒，不提交控件。共享 Grid 是与组件无关的布局方式，通过 Node 测量和 DrawLayout 分配任意内容。"
         ],
         "en": [
           "DrawMenu Page has id/title/description/icon. MenuOptions exposes movable/resizable/minimum/footerText. The overlay callback runs after page content.",
@@ -211,7 +212,8 @@
           "sidebarCollapsible defaults to false for the original icon rail. When enabled, the application sets sidebarExpandedWidth; narrow windows collapse instead of squeezing it. sidebarAutoCollapse uses sidebarBreakpoint and the minimum body allocation, hiding the toggle and reclaiming its navigation space while automatically collapsed.",
           "MenuState::sidebarCollapsed stores the manual preference only; responsive collapse preserves it and widening restores it. The application owns persistence. Toggle release updates the preference for the next frame without replaying slots. Localize sidebarCollapseLabel/sidebarExpandLabel.",
           "brandText/brandIconSlot provide a compact logo + name row with a centered logo when collapsed; brandSlot overrides the row and receives padded content dimensions in LU and effective collapsed mode, runs at most once and is clipped. Page.iconSlot/NavigationItem.iconSlot receive Canvas, a screen-pixel rectangle, alpha-inclusive tint and active: draw only, with no flow controls or input items. Page contains a callback; use const arrays rather than constexpr.",
-          "With sidebarCollapsible enabled and no explicit components.menu.navigationTop, the brand-to-navigation section gap uses spacing.xl (24 LU by default) in both modes, independently of navigation item spacing. The bottom toggle defaults to a 38-LU allocation with 6 LU above and below; explicit navigationTop still controls the navigation start."
+          "With sidebarCollapsible enabled and no explicit components.menu.navigationTop, the brand-to-navigation section gap uses spacing.xl (24 LU by default) in both modes, independently of navigation item spacing. The bottom toggle defaults to a 38-LU allocation with 6 LU above and below; explicit navigationTop still controls the navigation start.",
+          "Card width/height reuse shared Dimension: Auto natural height, Fixed, Fill and min/max. CardSlots measureHeader/measureBody/measureFooter measure only content; MeasureCard returns the natural border box at an allocated width without drawing. Shared Grid lays out arbitrary nodes through pure measurement and DrawLayout; it is component-independent."
         ]
       }
     },
@@ -314,6 +316,7 @@
       "headers": [
         "shared/Layout/include/meldra/layout/BoxModel.h",
         "shared/Layout/include/meldra/layout/Layout.h",
+        "shared/Layout/include/meldra/layout/Grid.h",
         "shared/UiRuntime/include/meldra/containers/Container.h",
         "shared/UiRuntime/include/meldra/containers/ScrollArea.h",
         "shared/UiRuntime/include/meldra/containers/Scrollbar.h",
@@ -330,7 +333,8 @@
           "AutoResizer 同步读取当前位置可用 LU 大小，不是 DOM 观察器。WindowContainer 的 movable/resizable 独立；Placement 由调用方跨帧持有。",
           "ScrollArea 管裁剪和滚动，Scrollbar 自动分配安全正文视口与独立轨道并绘制滚动条，产品传配色。无视觉机制不画 Card、标题、遮罩或产品背景。",
           "滚轮由库内部根据指针位置选择滚动容器，嵌套区域到边后向可滚动父级传递，无需业务逐容器绑定事件或维护滚动偏移。标准 Win32 接入已转发鼠标位置和滚轮；自定义宿主须在 BeginFrame 前统一转发到 Runtime.Input().Pointer/Wheel。",
-          "Scrollbar 按启用轴稳定预留 thickness + 2 * inset LU（默认 8 LU），正文可用尺寸、裁剪与命中均排除轨道；使用可用宽度，不另加滚动条补偿。低层 ScrollArea 的覆盖式能力需显式管理内容避让。"
+          "Scrollbar 按启用轴稳定预留 thickness + 2 * inset LU（默认 8 LU），正文可用尺寸、裁剪与命中均排除轨道；使用可用宽度，不另加滚动条补偿。低层 ScrollArea 的覆盖式能力需显式管理内容避让。",
+          "Grid 纯组合 Row/Column：Rows 按行等高、末行靠左，Masonry 按源码顺序选择最短列并列取左；按实际内容宽度、minimumColumnWidth、maximumColumns 与 gap 响应式分列，宽度/内容改变后重建。MeasureScrollbarContent 纯测量预留轨道后的正文尺寸，包含极窄区域的引擎最小范围。"
         ],
         "en": [
           "Row/Column/Box measure pure geometry. Node.measure may run repeatedly: never draw widgets or change business values. DrawLayout interaction slots execute once.",
@@ -338,7 +342,8 @@
           "AutoResizer synchronously reports current available LU space, rather than observing a DOM. WindowContainer movement/resizing are independent; callers persist Placement.",
           "ScrollArea handles clipping/scrolling; Scrollbar allocates safe content viewports and separate rails and paints shared bars with product colors. Nonvisual mechanisms do not paint Cards, titles, backdrops or product surfaces.",
           "The library routes wheel input to the container under the pointer and hands it to a scrollable ancestor at a nested boundary. Business code needs no per-container wheel handler or scroll-offset state. The standard Win32 adapter forwards pointer and wheel input; custom hosts must forward both through Runtime.Input().Pointer/Wheel before BeginFrame.",
-          "Scrollbar stably reserves thickness + 2 * inset LU per enabled axis (8 LU by default). Content availability, clipping and hit testing exclude the rails; use the available width without additional scrollbar compensation. Low-level ScrollArea overlay use requires explicit content avoidance."
+          "Scrollbar stably reserves thickness + 2 * inset LU per enabled axis (8 LU by default). Content availability, clipping and hit testing exclude the rails; use the available width without additional scrollbar compensation. Low-level ScrollArea overlay use requires explicit content avoidance.",
+          "Grid purely composes Row/Column: Rows stretch within each row and left-align partial rows; Masonry assigns source items to the shortest column, leftmost on ties. Content width, minimumColumnWidth, maximumColumns and gap choose columns; rebuild after width/content changes. MeasureScrollbarContent purely measures the rail-safe viewport, including the engine minimum in tiny allocations."
         ]
       }
     }
@@ -399,8 +404,8 @@
         "en": "Menu shell, card and theme"
       },
       "notes": {
-        "zh": "组合五个页面，包含固定标签栏、独立滚动正文和填满父区域的 Table，并在独立 overlay 插槽提交弹窗。ConfigureAppearance 需在绘制作用域外调用。 菜单模板演示自定义 Logo 和菜单图标、固定展开宽度及调用方持有的折叠偏好；跨进程保存由应用在绘制之外处理。",
-        "en": "Compose five pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes. The menu recipe demonstrates custom branding and navigation icons, a fixed expanded width and caller-owned collapse preference; the application persists that preference outside drawing."
+        "zh": "组合六个页面，包含固定标签栏、独立滚动正文和填满父区域的 Table，并在独立 overlay 插槽提交弹窗。ConfigureAppearance 需在绘制作用域外调用。 菜单模板演示自定义 Logo 和菜单图标、固定展开宽度及调用方持有的折叠偏好；跨进程保存由应用在绘制之外处理。",
+        "en": "Compose six pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes. The menu recipe demonstrates custom branding and navigation icons, a fixed expanded width and caller-owned collapse preference; the application persists that preference outside drawing."
       }
     },
     {
@@ -456,6 +461,17 @@
       "notes": {
         "zh": "Table.height=0 填满有界且不滚动的父区域，只有正文纵向滚动、表头横向同步；自动列按权重分配剩余宽度并遵守最小/最大值，固定宽度列默认居中，固定列可停靠左右边缘，过窄时横向滚动。调用方筛选、切片并持有单选/多选稳定键，本页全选保留跨页选择。Tag/Button 单元格只记录意图；筛选/工具栏/页脚用明确高度或纯测量避免自然高度的一帧收敛，插槽只执行一次且不执行业务。详见配套表格指南。 搜索框使用 prefixIcon=IconName::Search；footerStart 显示已选数，footerEnd 放 Pagination。默认表头小字号、正文 Body，默认文字垂直居中。",
         "en": "Table.height=0 fills a bounded non-scrolling parent; only body rows scroll vertically and the header follows horizontal scrolling. Automatic columns share remaining width by weight within min/max bounds. Fixed-width columns default to centered text and may pin to either edge while the center overflows horizontally. Callers filter, slice and own single/multiple stable-key selection; current-page select-all preserves off-page keys. Tag/Button cells record intent only. Explicit slot height or pure measure avoids natural one-frame convergence; slots run once without business work. See the accompanying Table guide. Search uses prefixIcon=IconName::Search; footerStart shows selection statistics and footerEnd contains Pagination. Default header labels are Small, body text is Body, and default text is vertically centered."
+      }
+    },
+    {
+      "file": "samples/recipes/CardLayouts.h",
+      "title": {
+        "zh": "Card 尺寸参数与通用 Grid 布局",
+        "en": "Card sizing and generic Grid layout"
+      },
+      "notes": {
+        "zh": "同一 Card 通过 height=Auto 获取自然高度；纯测量计算内部空间。通用 Grid 在 Rows/Masonry 间切换，混排 Card 和普通文字；隐藏项不占位，外层负责滚动。",
+        "en": "The same Card uses height=Auto for natural height with pure content measurement. Generic Grid switches Rows/Masonry and mixes Cards with plain text; hidden items leave no slot and outer scrolling bounds the page."
       }
     }
   ],
@@ -822,10 +838,16 @@
     },
     "Card": {
       "zh": [
-        "子组件负责滚动时 bodyScroll=false；自然 footer 首帧为零，精确分配用 footerHeight。"
+        "Card(ui,id,slots,options) 的 width/height 复用 Dimension，默认 Fill 宽度、Auto 高度；Fixed/Fill 高度用于有界滚动正文，Auto 超出父级时由外层滚动。min/max 约束边框盒。",
+        "Auto 高度及 MeasureCard 要求所有现有插槽的纯 measureHeader/measureBody/measureFooter；返回实际内容宽度下的内容高度，不计内部 padding/divider/轨道。绘制通过当前可用宽度，最多执行一次。",
+        "MeasureCard 只返回指定已分配宽度下的自然边框盒，不读取父级空间或应用 options.width/height。已由父布局排布时使用 Card(sizeLU,slots)，显式尺寸覆盖 Options 的宽高。",
+        "footerHeight 是含分隔线的总页脚高度，显式值优先且无需 measureFooter。未提供页脚测量的 Fixed/Fill 调用保留上一帧缓存，首帧为零；有测量即可首帧分配。仅正文伸缩和滚动。"
       ],
       "en": [
-        "Use bodyScroll=false for child-owned scrolling; natural footer starts at zero, use footerHeight for exact allocation."
+        "Card(ui,id,slots,options) reuses Dimension width/height, defaulting to Fill width and Auto height. Fixed/Fill bound body scrolling; Auto may overflow into outer scrolling. min/max constrain the border box.",
+        "Auto height and MeasureCard require pure measureHeader/measureBody/measureFooter for present slots. Return content height at the actual content width without padding/dividers/rails. Drawing uses current available width and runs at most once.",
+        "MeasureCard returns the natural border box at an explicitly allocated width, without reading parent space or applying options.width/height. Use Card(sizeLU,slots) for parent-arranged allocations; explicit size overrides Options dimensions.",
+        "footerHeight includes its divider, overrides measurement and needs no measureFooter. Fixed/Fill calls without footer measurement retain the preceding-frame cache starting at zero; measured footers allocate immediately. Only body stretches/scrolls."
       ]
     },
     "Scrollbar": {

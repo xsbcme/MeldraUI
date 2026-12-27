@@ -114,7 +114,7 @@ void CheckCards(Context &ui, int page, size_t expected)
 }
 void Pages(Context &ui)
 {
-    constexpr std::array<size_t, DemoPageCount> counts{8, 0, 6, 3, 7, 7, 8, 5, 4, 3, 4, 5, 5, 2, 6, 0};
+    constexpr std::array<size_t, DemoPageCount> counts{8, 0, 7, 3, 7, 7, 8, 5, 4, 3, 4, 5, 5, 2, 6, 0};
     DemoState state;
     for (float dpi : {96.f, 120.f, 144.f, 192.f, 96.f})
         for (float width : {980.f, 980.13f, 752.f, 753.f, 480.f, 980.f})

@@ -12,6 +12,7 @@ Generated from public headers. Declarations, parameter types, default values and
 - ScrollArea handles clipping/scrolling; Scrollbar allocates safe content viewports and separate rails and paints shared bars with product colors. Nonvisual mechanisms do not paint Cards, titles, backdrops or product surfaces.
 - The library routes wheel input to the container under the pointer and hands it to a scrollable ancestor at a nested boundary. Business code needs no per-container wheel handler or scroll-offset state. The standard Win32 adapter forwards pointer and wheel input; custom hosts must forward both through Runtime.Input().Pointer/Wheel before BeginFrame.
 - Scrollbar stably reserves thickness + 2 * inset LU per enabled axis (8 LU by default). Content availability, clipping and hit testing exclude the rails; use the available width without additional scrollbar compensation. Low-level ScrollArea overlay use requires explicit content avoidance.
+- Grid purely composes Row/Column: Rows stretch within each row and left-align partial rows; Masonry assigns source items to the shortest column, leftmost on ties. Content width, minimumColumnWidth, maximumColumns and gap choose columns; rebuild after width/content changes. MeasureScrollbarContent purely measures the rail-safe viewport, including the engine minimum in tiny allocations.
 
 ## meldra/layout/BoxModel.h
 
@@ -153,6 +154,42 @@ Node FlexibleSpacer(float weight = 1, bool horizontal = true);
 } // namespace meldra::layout
 ```
 
+## meldra/layout/Grid.h
+
+```cpp
+#pragma once
+#include <cstddef>
+#include <meldra/layout/Layout.h>
+
+namespace meldra::layout
+{
+enum class GridMode
+{
+    Rows,   // Equal height within each row; an incomplete row stays left aligned.
+    Masonry // Source-order assignment to the shortest column; ties choose the leftmost.
+};
+struct GridOptions
+{
+    float minimumColumnWidth = 280;
+    std::size_t maximumColumns = 0; // Zero means no limit. Narrow space still gets one column.
+    float gap = 16;
+    GridMode mode = GridMode::Rows;
+    BoxModel box;
+};
+struct GridLayout
+{
+    Node root;
+    // root.children are rows or columns; their children map to original item indices.
+    std::vector<std::vector<std::size_t>> indices;
+    std::size_t columns = 0;
+};
+// Pure composition of Row/Column and the existing box model, measured and arranged at natural height.
+// Rebuild for a different width/content. Width includes the grid's margin; hidden items leave no slot.
+// Grid controls cell width, preserving item boxes and min/max constraints. Measurements may repeat.
+GridLayout Grid(std::vector<Node> items, float availableWidth, const GridOptions &options = {});
+} // namespace meldra::layout
+```
+
 ## meldra/containers/Container.h
 
 ```cpp
@@ -168,6 +205,11 @@ Node FlexibleSpacer(float weight = 1, bool horizontal = true);
 namespace meldra::containers
 {
 using ContainerId = std::uint32_t;
+
+// Pure effective border extent for an explicitly allocated child, in LU. Positive sizes use the
+// engine's pixel rounding/minimum; zero remains zero here (it never reads native fill/available space).
+// Does not apply padding or submit a container. Useful before width-dependent content measurement.
+geometry::Size MeasureChildSize(geometry::Size allocated, const display::ScaleContext &scale);
 
 struct Surface
 {
@@ -448,6 +490,10 @@ struct ScrollbarResult
     // Geometry.visible reports overflow; these report this frame's actual painting.
     bool horizontalShown = false, verticalShown = false;
 };
+// Pure LU viewport size for an allocated shell. Does not read a session/cursor or submit content.
+// Includes the engine's minimum child extent in tiny allocations; size may be zero on either axis.
+geometry::Size MeasureScrollbarContent(geometry::Size size, const display::ScaleContext &scale,
+                                       const ScrollbarOptions &options = {});
 // Size and metrics use LU. Width 0 fills available width; height must be positive.
 // Content runs synchronously once, including when clipped. Each enabled axis reserves a stable
 // rail of thickness + 2 * inset LU outside the content viewport, even without overflow or hover.

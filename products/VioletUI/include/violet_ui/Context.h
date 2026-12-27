@@ -17,8 +17,6 @@ struct UiAccess;
 class MenuSurfaceScope;
 } // namespace detail
 class StyleScope;
-struct CardSlots;
-struct CardOptions;
 class Context
 {
   public:
@@ -42,6 +40,5 @@ class Context
     friend struct style::ThemeAccess;
     friend class detail::MenuSurfaceScope;
     friend class StyleScope;
-    friend void Card(Context &, const char *, meldra::Vec2, const CardSlots &, const CardOptions &);
 };
 } // namespace violet_ui

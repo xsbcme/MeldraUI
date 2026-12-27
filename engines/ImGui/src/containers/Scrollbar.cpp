@@ -31,6 +31,22 @@ void Paint(graphics::Canvas &draw, const ScrollbarGeometry &bar, const Scrollbar
     draw.AddRectFilled({thumb.x, thumb.y}, {thumb.x + thumb.width, thumb.y + thumb.height}, color, radius);
 }
 } // namespace
+geometry::Size MeasureScrollbarContent(geometry::Size size, const display::ScaleContext &scale,
+                                       const ScrollbarOptions &options)
+{
+    if (!std::isfinite(size.width) || size.width < 0 || !std::isfinite(size.height) || size.height < 0 ||
+        !std::isfinite(options.thickness) || options.thickness <= 0 || !std::isfinite(options.inset) ||
+        options.inset < 0 || !std::isfinite((options.thickness + 2 * options.inset) * scale.Factor()))
+        throw std::invalid_argument(
+            "Scrollbar measurement needs finite nonnegative sizes and valid rail dimensions");
+    size = MeasureChildSize(size, scale);
+    const float minimum = 4.f / scale.Factor();
+    const float rail = options.thickness + 2 * options.inset;
+    return MeasureChildSize(
+        {std::max(std::min(minimum, size.width), size.width - (options.vertical ? rail : 0)),
+         std::max(std::min(minimum, size.height), size.height - (options.horizontal ? rail : 0))},
+        scale);
+}
 ScrollbarResult Scrollbar(ContainerRuntime &runtime, const char *id, geometry::Size size,
                           const display::ScaleContext &scale, const std::function<void()> &content,
                           const ScrollbarOptions &options)

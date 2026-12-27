@@ -44,12 +44,13 @@ For new projects, preview entry points and package upgrades, choose the scheme f
 
 | Product | Template | Content |
 |---|---|---|
-| VioletUI | recipes/Menu.h | Persistent state, theme, menu, five pages, cards and Table |
+| VioletUI | recipes/Menu.h | Persistent state, theme, menu, six pages, cards and Table |
 | VioletUI | recipes/Settings.h | Form/FormItem, input, switch, slider, number, select |
 | VioletUI | recipes/Overlays.h | ColorField, confirmation, messages |
 | VioletUI | recipes/Pagination.h | Page state, range calculation, refresh request |
 | VioletUI | recipes/Tabs.h | Fixed single-row tab header with independently scrolling content |
 | VioletUI | recipes/Table.h | Stable row keys, caller filtering/paging/selection, Tag/Button cells and fixed footer |
+| VioletUI | recipes/CardLayouts.h | Card sizing/pure measurement, generic Rows/Masonry, mixed Cards and plain text |
 | SlateUI | recipes/Menu.h, recipes/Settings.h | Light menu and existing basic controls |
 | Both | `source-ui` Frame.cpp, Recipes.cpp, CMakeLists.txt | Minimal windowless frame flow and a buildable recipe project |
 | Both | `source-overlay/main.cpp`, `CMakeLists.txt` | Real product menu composed inside `Win32Overlay::Draw`; this is a windowed overlay template, not a headless sample |
@@ -60,6 +61,8 @@ For new projects, preview entry points and package upgrades, choose the scheme f
 For Table, read the `data` API group and [Table guide](../products/VioletUI/docs/Table.en.md), then reuse the fifth-page recipe.
 `height=0` fills a bounded non-scrolling parent. Inside bounded Tabs set `TabsOptions.bodyScroll=false` so Table owns body scrolling.
 Stable-key selection preserves off-page records; the application filters and slices rows. Supply explicit slot height or pure measurement; slots run at most once per frame without business work.
+
+For natural-height Card, read [Card sizing and grid layout](../products/VioletUI/docs/Cards.en.md) and reuse the sixth-page recipe. Card width/height reuse shared Dimension; measureHeader/measureBody/measureFooter return only content height while Card owns internal spacing and dividers. Grid/Masonry is shared pure layout for arbitrary content; callers own stable IDs and compose scrolling/clipping.
 
 Validate the VioletUI template project from the workspace root:
 

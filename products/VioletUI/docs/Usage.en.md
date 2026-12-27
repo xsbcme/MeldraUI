@@ -27,7 +27,7 @@ VioletUI 0.15.0 is the complete dark product. These references cover only it and
 
 ### Menu shell, card and theme
 
-Compose five pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes. The menu recipe demonstrates custom branding and navigation icons, a fixed expanded width and caller-owned collapse preference; the application persists that preference outside drawing.
+Compose six pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes. The menu recipe demonstrates custom branding and navigation icons, a fixed expanded width and caller-owned collapse preference; the application persists that preference outside drawing.
 
 [Menu.h](../samples/recipes/Menu.h)
 
@@ -60,6 +60,12 @@ Tabs.height=0.f fills a non-scrolling parent: Menu.pageScroll=false or Card.body
 Table.height=0 fills a bounded non-scrolling parent; only body rows scroll vertically and the header follows horizontal scrolling. Automatic columns share remaining width by weight within min/max bounds. Fixed-width columns default to centered text and may pin to either edge while the center overflows horizontally. Callers filter, slice and own single/multiple stable-key selection; current-page select-all preserves off-page keys. Tag/Button cells record intent only. Explicit slot height or pure measure avoids natural one-frame convergence; slots run once without business work. See the accompanying Table guide. Search uses prefixIcon=IconName::Search; footerStart shows selection statistics and footerEnd contains Pagination. Default header labels are Small, body text is Body, and default text is vertically centered.
 
 [Table.h](../samples/recipes/Table.h)
+
+### Card sizing and generic Grid layout
+
+The same Card uses height=Auto for natural height with pure content measurement. Generic Grid switches Rows/Masonry and mixes Cards with plain text; hidden items leave no slot and outer scrolling bounds the page.
+
+[CardLayouts.h](../samples/recipes/CardLayouts.h)
 
 The templates are compiled together by `samples/Recipes.cpp`. Build the public sample target with `MELDRA_UI_BUILD_SAMPLES=ON`; the recipe target is `VioletUI.Recipes`. All examples link only the public product target.
 

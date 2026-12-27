@@ -13,13 +13,18 @@ int main()
     // Synthetic headless test metrics only. A real host reports the current system window metrics.
     meldra::FrameInfo info{{96, {1400, 1000}, {1920, 1080}}};
     std::size_t vertices = 0;
-    for (int page = 0; page < 5; ++page)
+    for (int page = 0; page < 6; ++page)
     {
         state.menu.selectedPage = page;
         state.overlays.confirmation.open = page == 1;
         for (int frameIndex = 0; frameIndex < 3; ++frameIndex)
         {
             auto frame = runtime.BeginFrame(info);
+            if (page == 5)
+            {
+                state.cards.masonry = frameIndex == 1;
+                state.cards.showMiddle = frameIndex != 2;
+            }
             violet_ui_examples::DrawMenu(ui, state, info.display);
             auto output = frame.End();
             if (output.VertexCount() == 0)

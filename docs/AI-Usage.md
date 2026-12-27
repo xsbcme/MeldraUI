@@ -43,12 +43,13 @@ VioletUI 为完整组件库，包含 Table 数据表格，组件演示共 16 页
 
 | 产品 | 模板 | 内容 |
 |---|---|---|
-| VioletUI | recipes/Menu.h | 跨帧状态、主题、菜单、五个页面、卡片与 Table |
+| VioletUI | recipes/Menu.h | 跨帧状态、主题、菜单、六个页面、卡片与 Table |
 | VioletUI | recipes/Settings.h | Form/FormItem、输入、开关、滑块、数字与下拉 |
 | VioletUI | recipes/Overlays.h | ColorField 颜色字段、确认框、消息 |
 | VioletUI | recipes/Pagination.h | 页码、范围计算与刷新意图 |
 | VioletUI | recipes/Tabs.h | 固定单行标签栏与独立滚动正文 |
 | VioletUI | recipes/Table.h | 稳定行键、调用方筛选/分页/选择、Tag/Button 单元格与固定页脚 |
+| VioletUI | recipes/CardLayouts.h | Card 尺寸参数与纯测量、通用 Rows/Masonry、卡片与普通文字混排 |
 | SlateUI | recipes/Menu.h、recipes/Settings.h | 浅色菜单与已有基础控件组合 |
 | 两者 | `source-ui` 的 Frame.cpp、Recipes.cpp、CMakeLists.txt | 最小无窗口帧流程与可直接构建的模板工程 |
 | 两者 | `source-overlay/main.cpp`、`CMakeLists.txt` | 在 `Win32Overlay::Draw` 中组合本产品真实菜单；这是窗口叠加层模板，不是 headless 样例 |
@@ -59,6 +60,8 @@ VioletUI 为完整组件库，包含 Table 数据表格，组件演示共 16 页
 组合 Table 时先读取 `data` API 分组与[表格指南](../products/VioletUI/docs/Table.md)，复用第五页配方。
 `height=0` 填满有界且不滚动的父区域；嵌入有界 Tabs 时设置 `TabsOptions.bodyScroll=false`，让 Table 自行处理正文滚动。
 稳定键选择保留跨页数据，筛选与切片由应用完成；插槽使用明确高度或纯测量，每帧最多一次且不执行业务。
+
+组合自然高度 Card 时读取[卡片尺寸与网格布局](../products/VioletUI/docs/Cards.md)，复用第六页配方。Card 的 width/height 复用公共 Dimension；measureHeader/measureBody/measureFooter 只返回内容高度，内部边距和分隔线由 Card 计算。Grid/Masonry 属于共享纯布局，可排列任意内容；调用方持有稳定 ID，并组合滚动与裁剪。
 
 从工作区根验证 VioletUI 模板工程：
 

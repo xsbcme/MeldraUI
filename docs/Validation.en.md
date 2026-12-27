@@ -4,6 +4,18 @@
 
 This page records workspace validation baselines and reproduction steps. Results depend on source version, build options and environment. Consult the matching commit's Actions run for automated build results.
 
+## Card size parameters and shared Grid (December 27, 2026)
+
+Windows x64 / Visual Studio 2022:
+
+- Implemented optional pure measures on existing CardSlots and shared Dimension width/height on CardOptions (Auto/Fixed/Fill, min/max). MeasureCard returns the natural border box at an allocated width. Shared Grid composes Row/Column and box geometry for Rows/Masonry with original-item mappings, mixing arbitrary components and text. Card measurement/drawing share Box/Column and Divider trees; pure container measures follow actual pixel allocations and viewport rules.
+- Debug passed 20 related CTests: Layout.Geometry / BoxModel / Grid, Containers.GeometryAndInput / ScrollAreaAndAutoResizer, VioletUI.Table / Tabs / LibraryCompletion / ComponentGeometry / MenuShell / Theme / ContainerComponents / Controls / ExtendedControls / Popover / PublicClient / Recipes / DemoLayout, and SlateUI.Isolation / Recipes. Release passed seven: the three Layout tests and VioletUI.ContainerComponents / PublicClient / Recipes / DemoLayout.
+- Covered Auto/Fixed/Fill, min/max, explicit allocation overrides, first-frame footer allocation, one content submission, zero width/tiny rails, theme changes, fractional wrapping boundaries and 96/120/144/192/96 DPI. Existing unmeasured slots retain fixed-section, scrolling, clipping and exception regressions. Pure geometry covers breakpoints, hidden/empty items, shortest-column mapping, box geometry and invalid configuration.
+- The default standalone VioletUI source package was exported. Source and usage templates copied into separate directories outside the workspace built in Release using only the package's public VioletUI::VioletUI target. Six Usage pages ran, including Auto Card, generic Rows/Masonry, mixed content and hidden items, producing 56520 recipe vertices. All 312 local links in the external usage materials exist and stay inside their directory. The build used bundled fixed sources without workspace fallback.
+- ArchitectureTests.py 3/3, UsageSkillsTests.py 10/10 and ExportProductTests.py 30/30 passed. Generated documentation, templates and API/Skill source snapshots are synchronized.
+- Documentation and skills: updated Card sizing/pure measurement, shared Grid, the six-page recipe index and UiRuntime pure sizing guidance. UpdateUsageSkills.py --check found all 147 generated files current; VerifyDocs.py checked 220 Markdown files and 1220 local links without failures. Skill entrypoint validation passed. Both local VioletUI skill installations were backed up and synchronized: each has 69 matching file digests and 312 valid links contained within its skill directory.
+- Scope: pure geometry, headless real-engine regressions and public-client builds; no claim of manual real-window, mixed-monitor DPI or four-backend visual acceptance.
+
 ## VioletUI 0.15.0 version and usage Skill synchronization (December 27, 2026)
 
 - The product manifest advances the base version from 0.14.0 to 0.15.0. Current bilingual product entrypoints, integration guides, API references and Skill source digests are synchronized. Guidance covers the default 24-LU brand section gap, fixed expanded width, persistence of manual preference and automatic-collapse toggle visibility.

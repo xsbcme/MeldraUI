@@ -77,7 +77,7 @@ struct Client
     meldra::FrameInfo info{{96, {1400, 1000}, {1920, 1080}}};
     std::array<violet_ui::Page, 1> pages{{{"controls", "Controls", "Public API"}}};
     meldra::graphics::RenderFrame Frame(const std::function<void()> &content,
-                                          const std::function<void()> &overlay = {})
+                                        const std::function<void()> &overlay = {})
     {
         auto frame = runtime.BeginFrame(info);
         violet_ui::DrawMenu(
@@ -464,6 +464,11 @@ int main()
     try
     {
         const auto build = violet_ui::GetBuildInfo();
+        const meldra::display::ScaleContext measureScale(120);
+        const auto allocation = meldra::containers::MeasureChildSize({100.3f, 50.1f}, measureScale);
+        const auto content = meldra::containers::MeasureScrollbarContent(allocation, measureScale);
+        Require(std::abs(allocation.width - 100.f) < .01f && std::abs(content.width - 92.f) < .01f,
+                "Pure container measurement works before any Runtime or frame exists");
         Require(!build.version.empty() && build.revision > 0 &&
                     build.label == "v" + std::string(build.version) + "+" + std::to_string(build.revision),
                 "Public version information matches the compiled library");

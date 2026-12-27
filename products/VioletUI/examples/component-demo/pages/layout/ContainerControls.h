@@ -13,6 +13,7 @@ struct ContainerControlsState
     std::vector<int> expanded{1, 2}, nestedExpanded{1};
     int rows = 14, clicks = 0;
     bool horizontal = true, clearance = false, custom = false;
+    bool masonry = false, showMiddle = true;
 };
 void DrawContainerControls(Context &ui, ContainerControlsState &state);
 } // namespace violet_ui::example

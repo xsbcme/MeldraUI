@@ -4,6 +4,18 @@
 
 本页记录工作区验证基线与复现方法。测试结果与源码版本、构建选项和运行环境相关；自动构建结果以对应提交的 Actions 记录为准。
 
+## Card 尺寸参数与公共 Grid（2026-12-27）
+
+Windows x64 / Visual Studio 2022：
+
+- 实现：原有 CardSlots 增加可选纯测量，CardOptions 的 width/height 复用公共 Dimension（Auto/Fixed/Fill、min/max）；MeasureCard 返回指定分配宽度下的自然边框盒。共享 Grid 组合 Row/Column 与盒模型，提供 Rows / Masonry 纯几何和原项索引，可混排卡片、文字等任意内容。Card 测量/绘制共用 Box/Column 与 Divider 布局树，容器层纯测量遵循实际像素分配与视口规则。
+- Debug 通过 20 项相关 CTest：Layout.Geometry / BoxModel / Grid，Containers.GeometryAndInput / ScrollAreaAndAutoResizer，VioletUI.Table / Tabs / LibraryCompletion / ComponentGeometry / MenuShell / Theme / ContainerComponents / Controls / ExtendedControls / Popover / PublicClient / Recipes / DemoLayout，以及 SlateUI.Isolation / Recipes。Release 通过 7 项：三项 Layout 与 VioletUI.ContainerComponents / PublicClient / Recipes / DemoLayout。
+- 覆盖 Auto/Fixed/Fill、min/max、显式矩形覆盖、首帧页脚、单次内容提交、零宽/极窄轨道、主题变化、小数换行边界和 96/120/144/192/96 DPI；保留原无测量插槽的固定头尾、滚动、裁剪与异常恢复回归。纯几何覆盖断点、隐藏/空项、最短列映射、盒模型与非法配置。
+- 默认 VioletUI 独立源码包已导出；将源码与使用模板分别复制到工作区外，只链接包内公开 VioletUI::VioletUI，Release 构建并运行六页 Usage（含 Auto Card、通用 Rows/Masonry、混合内容及隐藏项），输出 56520 recipe vertices。外置使用资料的 312 个本地链接存在且不越出自身目录。该构建使用包内固定源码，不回退工作区依赖。
+- ArchitectureTests.py 3/3、UsageSkillsTests.py 10/10、ExportProductTests.py 30/30；生成文档、模板及 API/Skill 来源摘要同步检查通过。
+- 文档与技能同步：补齐 Card 尺寸参数/纯测量、共享 Grid、六页模板目录及 UiRuntime 纯尺寸测量说明。UpdateUsageSkills.py --check 的 147 个生成文件无过期；VerifyDocs.py 检查 220 个 Markdown、1220 个本地链接无失败。技能入口格式校验通过；本机两份 VioletUI 技能经备份后同步，每份 69 个文件摘要一致、312 个本地链接可解析且不越出技能目录。
+- 范围：以上为纯几何、真实引擎无窗口回归和公开客户构建，不代表本次新增内容已完成真实窗口、多屏跨 DPI 或四图形后端的人工视觉验收。
+
 ## VioletUI 0.15.0 版本与使用 Skill 同步（2026-12-27）
 
 - 基础版本由产品清单从 0.14.0 升至 0.15.0；同步当前双语产品入口、接入说明、API 和 Skill 来源摘要。补充品牌区 24 LU 默认分区留白、固定展开宽度、手动偏好保存和自动折叠按钮显隐约定。

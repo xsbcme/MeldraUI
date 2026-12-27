@@ -80,7 +80,9 @@
       "Tabs.md",
       "Tabs.en.md",
       "Table.md",
-      "Table.en.md"
+      "Table.en.md",
+      "Cards.md",
+      "Cards.en.md"
     ]
   }
 }

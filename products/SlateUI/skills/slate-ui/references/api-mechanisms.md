@@ -12,6 +12,7 @@
 - ScrollArea 管裁剪和滚动，Scrollbar 自动分配安全正文视口与独立轨道并绘制滚动条，产品传配色。无视觉机制不画 Card、标题、遮罩或产品背景。
 - 滚轮由库内部根据指针位置选择滚动容器，嵌套区域到边后向可滚动父级传递，无需业务逐容器绑定事件或维护滚动偏移。标准 Win32 接入已转发鼠标位置和滚轮；自定义宿主须在 BeginFrame 前统一转发到 Runtime.Input().Pointer/Wheel。
 - Scrollbar 按启用轴稳定预留 thickness + 2 * inset LU（默认 8 LU），正文可用尺寸、裁剪与命中均排除轨道；使用可用宽度，不另加滚动条补偿。低层 ScrollArea 的覆盖式能力需显式管理内容避让。
+- Grid 纯组合 Row/Column：Rows 按行等高、末行靠左，Masonry 按源码顺序选择最短列并列取左；按实际内容宽度、minimumColumnWidth、maximumColumns 与 gap 响应式分列，宽度/内容改变后重建。MeasureScrollbarContent 纯测量预留轨道后的正文尺寸，包含极窄区域的引擎最小范围。
 
 ## meldra/layout/BoxModel.h
 
@@ -153,6 +154,42 @@ Node FlexibleSpacer(float weight = 1, bool horizontal = true);
 } // namespace meldra::layout
 ```
 
+## meldra/layout/Grid.h
+
+```cpp
+#pragma once
+#include <cstddef>
+#include <meldra/layout/Layout.h>
+
+namespace meldra::layout
+{
+enum class GridMode
+{
+    Rows,   // Equal height within each row; an incomplete row stays left aligned.
+    Masonry // Source-order assignment to the shortest column; ties choose the leftmost.
+};
+struct GridOptions
+{
+    float minimumColumnWidth = 280;
+    std::size_t maximumColumns = 0; // Zero means no limit. Narrow space still gets one column.
+    float gap = 16;
+    GridMode mode = GridMode::Rows;
+    BoxModel box;
+};
+struct GridLayout
+{
+    Node root;
+    // root.children are rows or columns; their children map to original item indices.
+    std::vector<std::vector<std::size_t>> indices;
+    std::size_t columns = 0;
+};
+// Pure composition of Row/Column and the existing box model, measured and arranged at natural height.
+// Rebuild for a different width/content. Width includes the grid's margin; hidden items leave no slot.
+// Grid controls cell width, preserving item boxes and min/max constraints. Measurements may repeat.
+GridLayout Grid(std::vector<Node> items, float availableWidth, const GridOptions &options = {});
+} // namespace meldra::layout
+```
+
 ## meldra/containers/Container.h
 
 ```cpp
@@ -168,6 +205,11 @@ Node FlexibleSpacer(float weight = 1, bool horizontal = true);
 namespace meldra::containers
 {
 using ContainerId = std::uint32_t;
+
+// Pure effective border extent for an explicitly allocated child, in LU. Positive sizes use the
+// engine's pixel rounding/minimum; zero remains zero here (it never reads native fill/available space).
+// Does not apply padding or submit a container. Useful before width-dependent content measurement.
+geometry::Size MeasureChildSize(geometry::Size allocated, const display::ScaleContext &scale);
 
 struct Surface
 {
@@ -448,6 +490,10 @@ struct ScrollbarResult
     // Geometry.visible reports overflow; these report this frame's actual painting.
     bool horizontalShown = false, verticalShown = false;
 };
+// Pure LU viewport size for an allocated shell. Does not read a session/cursor or submit content.
+// Includes the engine's minimum child extent in tiny allocations; size may be zero on either axis.
+geometry::Size MeasureScrollbarContent(geometry::Size size, const display::ScaleContext &scale,
+                                       const ScrollbarOptions &options = {});
 // Size and metrics use LU. Width 0 fills available width; height must be positive.
 // Content runs synchronously once, including when clipped. Each enabled axis reserves a stable
 // rail of thickness + 2 * inset LU outside the content viewport, even without overflow or hover.

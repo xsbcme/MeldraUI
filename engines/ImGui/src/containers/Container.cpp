@@ -355,6 +355,17 @@ ContainerSnapshot ContainerRuntime::BeginWindow(const char *id, Placement &place
     }
     return snapshot;
 }
+geometry::Size MeasureChildSize(geometry::Size allocated, const display::ScaleContext &scale)
+{
+    geometry::Fit(allocated, allocated);
+    const auto extent = [&](float value) {
+        const float pixels = scale.Px(value);
+        if (!std::isfinite(pixels))
+            throw std::invalid_argument("Child allocation overflows display scale");
+        return value == 0 ? 0.f : scale.Lu(std::max(4.f, std::floor(pixels)));
+    };
+    return {extent(allocated.width), extent(allocated.height)};
+}
 ContainerSnapshot ContainerRuntime::BeginChild(const char *id, geometry::Size size, ChildOptions options,
                                                const display::ScaleContext *externalScale)
 {

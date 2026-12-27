@@ -10,9 +10,9 @@
 | 头目录 | 能力 |
 |---|---|
 | `meldra/runtime/Runtime.h` | Runtime、FrameInfo、FrameScope、剪贴板平台服务 |
-| `meldra/containers/Container.h` | ContainerRuntime、Placement、WindowContainer、ChildContainer |
+| `meldra/containers/Container.h` | ContainerRuntime、Placement、WindowContainer、ChildContainer、纯测量 MeasureChildSize |
 | `meldra/containers/ScrollArea.h` | 无视觉裁剪/滚动、度量、低层滚动条交互 |
-| `meldra/containers/Scrollbar.h` | 通用覆盖式滚动条与颜色选项 |
+| `meldra/containers/Scrollbar.h` | 独立轨道滚动条、颜色选项与纯视口测量 MeasureScrollbarContent |
 | `meldra/layout/AutoResizer.h` | 当前调用位置可用尺寸的同步 LU 回调 |
 | `meldra/layout/DrawLayout.h` | 将已分配布局矩形接入绘制 |
 | `meldra/overlays/` | FloatingContainer、DialogContainer、OverlayContainer 机制 |
@@ -76,6 +76,8 @@ AutoResizer 只同步报告调用位置的可用 LU，不创建窗口、ID、监
 在 `DrawLayout` 子回调中，可用尺寸和换行起点取自当前子项的边框盒。嵌套布局再扣自身内边距；局部排版不裁剪超大控件。
 
 Scrollbar 默认垂直、4 LU 粗、2 LU 内缩、24 LU 最小滑块；内部固定预留独立轨道区域，不覆盖正文。只有实际溢出且区域/后代 hover 才显示，拖动保持；产品提供未经 Alpha 预乘的 RGBA 颜色，共享绘制应用 Alpha 一次。可用 ScrollbarOptions 独立启用轴、设置显隐和尺寸。宽 0 填满，height 必须为正；每个启用轴固定预留 thickness + 2 * inset LU（默认 8 LU），正文可用尺寸与 Metrics.viewport 排除轨道；不随溢出或显隐改变，无需外部避让。
+
+MeasureChildSize 将显式 LU 分配转换为当前引擎实际使用的像素取整尺寸；MeasureScrollbarContent 在此基础上计算扣除轨道后的正文视口。两者不读取会话、光标或可用空间，不创建容器，零尺寸保持零；测量换行内容时使用实际视口宽度，不再重复扣除 padding 或轨道。
 
 ScrollMetrics 的 viewport/content/offset/maximum 为 LU，ScrollbarGeometry 是绘制/输入像素。内容后查询最新度量；每轴每帧最多提交一次 Bar，变更命中几何先 PrepareBar。初次溢出命中区使用上一完成帧，提交后更新度量；ScrollTo 下一次进入时生效。PaintOverlay 仅借用局部裁剪的非交互层，不扩展内容或覆盖无关窗口。
 

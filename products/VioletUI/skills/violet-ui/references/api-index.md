@@ -17,7 +17,7 @@ VioletUI 0.15.0 是完整深色产品；本资料只覆盖它及其公开共享�
 | [反馈、消息与提示](api-feedback.md) | `Progress.h`, `Spinner.h`, `Loading.h`, `Empty.h`, `Alert.h`, `Message.h`, `Tooltip.h` |
 | [气泡与模态弹窗](api-overlays.md) | `Popover.h`, `Dialog.h`, `DialogActions.h`, `ConfirmDialog.h` |
 | [中立运行、输入与绘制](api-runtime.md) | `Types.h`, `Display.h`, `Geometry.h`, `Canvas.h`, `Drawing.h`, `RenderFrame.h`, `Input.h`, `Runtime.h`, `PlatformServices.h`, `Binding.h` |
-| [公共布局、容器和滚动机制](api-mechanisms.md) | `BoxModel.h`, `Layout.h`, `Container.h`, `ScrollArea.h`, `Scrollbar.h`, `AutoResizer.h`, `DrawLayout.h`, `DialogContainer.h`, `FloatingContainer.h`, `OverlayContainer.h` |
+| [公共布局、容器和滚动机制](api-mechanisms.md) | `BoxModel.h`, `Layout.h`, `Grid.h`, `Container.h`, `ScrollArea.h`, `Scrollbar.h`, `AutoResizer.h`, `DrawLayout.h`, `DialogContainer.h`, `FloatingContainer.h`, `OverlayContainer.h` |
 
 本产品与所依赖共享模块的每个公开头都恰好归入一个分组。来源清单记录产品版本和输入文件 SHA-256。
 

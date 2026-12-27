@@ -14,6 +14,7 @@ VioletUI 是 MeldraUI 的完整独立深色菜单产品，提供紫色强调、�
 - 配置视觉：[主题](docs/Theme.md)；复杂交互：[消息与弹窗](docs/Overlays.md)、[分页](docs/Pagination.md)。
 - 录入键盘、鼠标及组合键：[按键绑定](docs/Keybind.md)。
 - 展示类型化记录、选择与分页：[表格](docs/Table.md)。
+- 卡片自然高度、按行等高与瀑布流：[卡片布局](docs/Cards.md)。
 - 让 AI 辅助使用：[VioletUI Skill](skills/violet-ui/SKILL.md)。
 
 ## 有哪些组件
@@ -24,7 +25,7 @@ VioletUI 是 MeldraUI 的完整独立深色菜单产品，提供紫色强调、�
 | 表单 | Input、Textarea、InputNumber、Keybind、Switch、Slider、Checkbox/Radio、Segmented、ColorSwatch/ColorPicker/ColorField、选择组、Form/FormItem、Select | [表单 API](docs/api/forms.md) |
 | 导航 | NavigationMenu/Group、Dropdown、Tabs/TabPane、Pagination | [导航 API](docs/api/navigation.md) |
 | 数据 | Table、类型化列、稳定键选择与固定插槽 | [表格指南](docs/Table.md) |
-| 容器 | Menu、Card、Scrollbar、Collapse/CollapseItem、布局适配 | [容器 API](docs/api/containers.md) |
+| 容器 | Menu、Card（Auto/Fixed/Fill）/MeasureCard、通用 Grid/Masonry 布局、Scrollbar、Collapse/CollapseItem、布局适配 | [容器 API](docs/api/containers.md) |
 | 反馈 | Progress、Spinner、Loading、Empty、Alert、Message、Tooltip | [反馈 API](docs/api/feedback.md) |
 | 浮层 | Popover、Dialog、DialogActions、ConfirmDialog | [浮层 API](docs/api/overlays.md) |
 | 配置 | Context、StyleScope、Theme、GetBuildInfo | [基础配置](docs/api/foundation.md) |

@@ -10,9 +10,9 @@ Public target: `MeldraUI.UiRuntime`, publicly exposing UiCore. Runtime owns the 
 | Header path | Capability |
 |---|---|
 | `meldra/runtime/Runtime.h` | Runtime, FrameInfo, FrameScope, clipboard platform services |
-| `meldra/containers/Container.h` | ContainerRuntime, Placement, WindowContainer, ChildContainer |
+| `meldra/containers/Container.h` | ContainerRuntime, Placement, WindowContainer, ChildContainer, pure MeasureChildSize |
 | `meldra/containers/ScrollArea.h` | Nonvisual clipping/scrolling, metrics, low-level bar interaction |
-| `meldra/containers/Scrollbar.h` | Shared overlay scrollbars and color options |
+| `meldra/containers/Scrollbar.h` | Reserved-rail scrollbars, color options and pure MeasureScrollbarContent |
 | `meldra/layout/AutoResizer.h` | Synchronous available LU size at the current call location |
 | `meldra/layout/DrawLayout.h` | Drawing allocated layout rectangles |
 | `meldra/overlays/` | FloatingContainer, DialogContainer, OverlayContainer mechanisms |
@@ -78,6 +78,8 @@ AutoResizer synchronously reports available LU at its call location without a wi
 Inside a `DrawLayout` child callback, available size and new lines follow the child border box. Nested layouts apply their own padding once. This local flow does not clip oversized controls.
 
 Scrollbar defaults to vertical, 4 LU thickness, 2 LU inset and a 24 LU minimum thumb. Bars use a separate reserved rail outside the safe content viewport. They paint only for actual overflow on region/descendant hover and stay visible while dragging. Products supply raw RGBA colors; shared drawing applies Alpha once. ScrollbarOptions controls axes, visibility and dimensions. Width 0 fills available width; height must be positive. Each enabled axis reserves thickness + 2 * inset LU (8 LU by default). Available content size and Metrics.viewport exclude the rails from the first frame and remain stable across overflow/visibility changes. No caller padding is needed.
+
+MeasureChildSize resolves an explicit LU allocation to the current engine's effective pixel-rounded extent; MeasureScrollbarContent also deducts scrollbar rails to obtain the body viewport. Neither reads a session, cursor or available space, or creates containers; zero stays zero. Use actual viewport width for wrapping measurements without deducting padding or rails again.
 
 ScrollMetrics viewport/content/offset/maximum use LU; ScrollbarGeometry uses drawing/input pixels. Query current metrics after content. Submit Bar at most once per axis per frame; declare changed hit geometry with PrepareBar before content. Initial overflow hit regions use the previous completed frame and metrics update after submission. ScrollTo applies on the next entry. PaintOverlay only borrows a locally clipped noninteractive layer without extending content or covering unrelated windows.
 

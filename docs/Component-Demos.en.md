@@ -8,7 +8,7 @@ VioletUI has 16 pages shared by DX9, DX11, DX12 and Vulkan. Run `RunDemo.cmd Dx1
 |---|---|---|---|
 | 0 | Foundation | Palette, spacing/font/radius scales, borders, motion, overrides and inheritance | foundation/StyleControls |
 | 1 | Layout | Box model, Row/Column/Box, Spacer, nesting, wrapping, move/resize toggles | layout/LayoutExamples |
-| 2 | Containers | AutoResizer, overlay Scrollbar, two-axis scrolling, fixed Card sections, Collapse | layout/ContainerControls |
+| 2 | Containers | AutoResizer, Scrollbar, two-axis scrolling, fixed/natural-height Card, generic Grid/explicit masonry, Collapse | layout/ContainerControls |
 | 3 | Actions | Button variants, selection/disabled, Icon, IconButton, CloseButton | basic/Actions |
 | 4 | Display | Text, wrapping/ellipsis, Avatar, Tag, Badge, Divider | basic/Display |
 | 5 | Inputs | Input, clear/password/read-only, Textarea, InputNumber, Slider | form/Inputs |
@@ -32,6 +32,8 @@ Workspace keeps meaningful general/parameter groups separated by its actions/div
 Table fills a bounded page; only this component-demo page sets `MenuOptions.pageScroll=false`. Only Table rows scroll vertically; the header follows horizontal scrolling while filters, toolbar and pagination footer stay fixed. Automatic columns share remaining width by weight within min/max bounds and overflow horizontally when narrow. Current-page select-all preserves off-page stable keys; callers own filtering, slicing and action requests. Pure slot measurement avoids natural one-frame convergence; slots run at most once per frame without business work. See the [Table recipe](../products/VioletUI/samples/recipes/Table.h) and [guide](../products/VioletUI/docs/Table.en.md). Inside bounded Tabs set `TabsOptions.bodyScroll=false`.
 
 ## Automated coverage and limits
+
+Outer demo pages continue to use aligned rows. The mixed-content generic Grid example inside Containers explicitly toggles shortest-column masonry without changing other pages' default arrangement.
 
 The default smoke is configured to visit every page for 24 frames: 384 frames for the 16-page catalog. Duration is calculated from the C++ catalog; `--frames=` overrides it. It includes body scrolling, width reduction/restoration, messages and nested dialog paths. The catalog count does not establish validation of the new Table page; smoke coverage is not an exhaustive manual interaction review.
 

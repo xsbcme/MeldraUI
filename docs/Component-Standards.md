@@ -209,6 +209,9 @@ Select 的下拉外框与实际选择触发框等宽，独立清空按钮不计�
 
 ## 公共盒模型与组件边界（2026-12-01）
 
+VioletUI 的 Card 通过 width/height 尺寸参数复用公共 Dimension（Auto/Fixed/Fill 与 min/max），CardSlots 统一承载绘制与可选纯测量。自然高度要求现有区域的纯测量，MeasureCard 只返回指定分配宽度下的自然边框盒；测量与绘制共用 Box/Column 与 Divider 布局树。固定/填满尺寸下未测量的页脚保留缓存约定。
+Grid/瀑布流属于 shared/Layout 的通用布局方式，仅组合 Row/Column 与盒模型，提供按行等高/最短列纯几何和原项索引。它不依赖 Card 或其他组件，也不持有业务数据、输入状态或重复执行绘制插槽。
+
 所有产品使用同一套公共 border-box 几何与嵌套锚点，详见 Box-Model.md。产品只提供 Theme 解析值并绘制外观，不再各自实现盒子相减。组件本身作为不透明叶节点时，preferred 使用它的完整测量尺寸、节点 padding 默认零；额外装饰通过 Box 组合，避免重复计入控件已有内边距。Card 用盒模型决定内容范围，Dialog 同时为实际边框预留厚度，FormItem 用布局组合字段与帮助文本，不再手动重复定位和占位。
 
 ## Table 数据展示
