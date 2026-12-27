@@ -1,8 +1,10 @@
-# VioletUI 0.14.0
+# VioletUI 0.15.0
 
 [中文](README.md) | **English**
 
 VioletUI is MeldraUI's complete independent dark menu product, with violet emphasis, instance themes, primitive controls, compositions, menus and overlays. Normal consumers use public C++20 APIs without including `imgui.h` or managing native UI frames. The host owns windows, devices, submission, GPU synchronization and Present.
+
+0.15.0 adds custom logos, brand rows and navigation icons, plus collapsible sidebars with an application-specified expanded width. Narrow windows temporarily collapse the sidebar and hide the unavailable toggle while preserving the caller's manual preference. The default brand-to-navigation gap is 24 LU. See [menu branding and collapse](#menu-branding-and-collapse).
 
 ## Start here
 
@@ -128,6 +130,18 @@ Real frame flow: forward all platform input → BeginFrame → DrawMenu → End 
 - Popover width includes padding; use ContentWidth inside. ColorPicker has no popup or completion button. ColorField adds a visible color field and popup; see [color control parameters](docs/Colors.en.md). Dialog opens centered within the menu and remains open on focus loss; modal input belongs to the Runtime.
 - Card/Dialog headers and footers stay fixed while bodies scroll. Shared scrollbars default to 4 LU, show on hover, and reserve stable internal 8 LU rails outside content.
 - Table `height=0` fills a bounded parent; only rows scroll vertically and the header follows horizontal scrolling. Automatic columns share remaining width by weight within min/max bounds, with horizontal overflow when narrow. Caller-owned single/multiple selection uses stable keys; current-page select-all preserves off-page keys. Explicit slot height or pure measurement avoids natural one-frame convergence; slots run once without business work. See [Table](docs/Table.en.md).
+
+## Menu branding and collapse
+
+The default remains an icon rail. Set `MenuOptions::sidebarCollapsible=true` for a labeled sidebar. The application sets `sidebarExpandedWidth` (200 LU by default); collapsed width comes from `Theme.components.menu.railWidth` (88 LU by default, respecting the icon minimum). Resizing triggers collapse without proportionally squeezing the sidebar.
+
+Navigation scrolls independently. The collapse button stays below navigation and above version information, including when version information is omitted. Localize it with `sidebarCollapseLabel/sidebarExpandLabel`. With `sidebarAutoCollapse=true`, widths below `sidebarBreakpoint` (760 LU by default), or insufficient room to retain the body allocation implied by `minimum.width` in icon-rail mode, temporarily collapse the sidebar and hide the toggle, returning its space to navigation. Widening restores the manual preference.
+
+Persist `MenuState::sidebarCollapsed` across frames as the manual preference; the application may save this bool in its own settings for later sessions. Responsive collapse never overwrites it, Placement or page selection. Releasing the toggle updates the preference; layout changes next frame without replaying slots.
+
+The compact built-in brand row uses `brandText` for the name and `brandIconSlot` for custom logo drawing. The logo aligns with navigation icons and centers when collapsed. The header-to-navigation section gap uses the theme's `spacing.xl`, 24 LU by default, in both expanded and collapsed modes.
+
+`brandSlot(Context&, widthLU, heightLU, collapsed)` overrides the built-in row and runs once in a padded, clipped fixed header. Its dimensions exclude padding; choose a full brand or compact logo from the effective mode. `Page::iconSlot` uses the same `NavigationIconSlot` as standalone NavigationMenu: draw vectors or Runtime-registered images through Canvas only, within the scaled and clipped screen-pixel rectangle. The supplied tint includes state color and inherited alpha. Never submit flow controls or input items. Since `Page` contains a callback, use `const` arrays instead of `constexpr`. See the compilable [Menu recipe](samples/recipes/Menu.h).
 
 ## Customize appearance
 

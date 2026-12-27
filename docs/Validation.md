@@ -4,6 +4,26 @@
 
 本页记录工作区验证基线与复现方法。测试结果与源码版本、构建选项和运行环境相关；自动构建结果以对应提交的 Actions 记录为准。
 
+## VioletUI 0.15.0 版本与使用 Skill 同步（2026-12-27）
+
+- 基础版本由产品清单从 0.14.0 升至 0.15.0；同步当前双语产品入口、接入说明、API 和 Skill 来源摘要。补充品牌区 24 LU 默认分区留白、固定展开宽度、手动偏好保存和自动折叠按钮显隐约定。
+- Debug / Release 各重新构建并通过 PublicClient、Recipes 两项检查；生成的版本为 0.15.0，公开版本接口与可编译客户模板通过。`BuildVersionTests.py`：4/4；`UsageSkillsTests.py`：10/10；Skill 入口格式检查通过。
+- `UpdateUsageSkills.py --check`：146 个生成文件无过期；`VerifyDocs.py`：218 个 Markdown、1205 个本地链接无失败；`git diff --check` 通过。
+- 本机两个正在使用的 VioletUI Skill 安装目录已备份并同步，每个目录的 68 个文件摘要均与仓库来源一致，307 个本地链接均可解析。此版本同步未重新执行源码包验证，下方 0.14.0 的包检查保留为历史基线。
+
+## VioletUI 侧栏品牌与折叠调整（2026-12-27）
+
+Windows x64 / Visual Studio 2022，在启用接入、演示、客户示例与测试的独立构建目录中执行：
+
+- Debug / Release 全量构建通过；两种配置各通过 31 项相关 CTest。选择范围为 `^(VioletUI[.]|Layout[.]|Architecture.EngineBoundary|Hosting.Win32Overlay.*VioletE2E)`，包括产品组件、公开客户程序、Recipes、DemoLayout、布局与引擎边界、D3D11/D3D12 叠加层、DX9/DX11/DX12/Vulkan 启动、DX11/DX12 WARP 和 Canvas 启动。
+- MenuShell 以真实鼠标事件覆盖自定义图标选择、固定展开宽度、手动偏好与响应式折叠往返、自动折叠时隐藏按钮并归还导航空间、无页脚的固定按钮，以及 96/144/192/96 DPI。默认按钮区域为 38 LU，上下各留 6 LU；回归同时检查两种手动状态的上下留白、品牌与导航间距、Logo 对齐、主题 navigationTop 显式覆盖、透明度恰好应用一次和插槽每帧只执行一次。
+- 本机 DX11 实际运行核对展开、手动折叠、窗口过窄自动折叠和恢复，保存对应运行截图供本次审阅。其余后端仅完成上述启动回归；未进行跨屏、混合 DPI 或全部后端的人工视觉验收。
+- 默认 VioletUI 0.14.0 单产品源码 ZIP 的 376 项文件摘要全部核对；解压到工作区之外，Release 构建并运行 Sample / Recipes。另将产品使用 Skill 复制到独立目录，302 个本地链接可解析，关闭产品示例的模板工程依赖该源码包构建并运行 Usage。验证使用包内固定依赖，无下载与工作区源码回退。外置模板暴露的 MSVC 本地编码编译问题通过生成模板显式启用 UTF-8 修复。
+- `UpdateUsageSkills.py --check`：146 个生成文件无过期；`UsageSkillsTests.py`：10/10；`ArchitectureTests.py`：3/3；`VerifyDocs.py`：218 个 Markdown、1200 个本地链接无失败；`git diff --check` 通过。
+- 已有的 `--customer` 裁剪导出仍被内容允许清单阻止：`skills/violet-ui/SKILL.md` 引用的 `references/schemes.en.md` 未被携带。此模式未记为通过；本次没有扩大交付工具的内容范围，以上包验证针对默认独立源码包。
+
+后续间距调整：品牌行到导航的默认留白由 10 LU 增至主题 `spacing.xl`（默认 24 LU），菜单项间距不变。Debug / Release 各重新构建并通过 MenuShell、DemoLayout 两项回归；MenuShell 检查缩放后的品牌间距及显式 navigationTop 覆盖。另重新构建 DX11 演示，核对并保存展开、折叠两种状态的新间距截图。上述全量检查与源码包验证属于此次间距调整前的基线，源码包未重新生成。
+
 ## Win32 叠加层与 Skill 方案重构（2026-12-22）
 
 Windows x64 / Visual Studio 2022，独立构建目录 `build/overlay-verify`（`MELDRA_UI_BUILD_DEMOS=OFF`、`MELDRA_UI_BUILD_SAMPLES=OFF`、`MELDRA_UI_DEMO_VULKAN=OFF`、`BUILD_TESTING=ON`）：

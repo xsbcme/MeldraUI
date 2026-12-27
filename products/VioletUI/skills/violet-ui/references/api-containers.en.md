@@ -1,4 +1,4 @@
-# VioletUI 0.14.0 · Product menu and containers
+# VioletUI 0.15.0 · Product menu and containers
 
 [中文](api-containers.md) | **English**
 
@@ -10,13 +10,17 @@ Generated from public headers. Declarations, parameter types, default values and
 - Pass Card logical sizeLU; header/body/footer execute at most once with independently scrolling body. Automatic footer height uses the prior frame; supply footerHeight for explicit allocation.
 - Product Scrollbar uses shared 4-LU hover bars with a stable internal 8-LU rail per enabled axis, outside content and without caller padding. Callers own Collapse state.
 - MenuOptions.pageScroll defaults to true. Use false with Tabs.height=0.f for a fixed header and pane-owned scrolling. In Card, use bodyScroll=false to avoid an outer scroll region.
+- sidebarCollapsible defaults to false for the original icon rail. When enabled, the application sets sidebarExpandedWidth; narrow windows collapse instead of squeezing it. sidebarAutoCollapse uses sidebarBreakpoint and the minimum body allocation, hiding the toggle and reclaiming its navigation space while automatically collapsed.
+- MenuState::sidebarCollapsed stores the manual preference only; responsive collapse preserves it and widening restores it. The application owns persistence. Toggle release updates the preference for the next frame without replaying slots. Localize sidebarCollapseLabel/sidebarExpandLabel.
+- brandText/brandIconSlot provide a compact logo + name row with a centered logo when collapsed; brandSlot overrides the row and receives padded content dimensions in LU and effective collapsed mode, runs at most once and is clipped. Page.iconSlot/NavigationItem.iconSlot receive Canvas, a screen-pixel rectangle, alpha-inclusive tint and active: draw only, with no flow controls or input items. Page contains a callback; use const arrays rather than constexpr.
+- With sidebarCollapsible enabled and no explicit components.menu.navigationTop, the brand-to-navigation section gap uses spacing.xl (24 LU by default) in both modes, independently of navigation item spacing. The bottom toggle defaults to a 38-LU allocation with 6 LU above and below; explicit navigationTop still controls the navigation start.
 
 ## violet_ui/Menu.h
 
 ```cpp
 #pragma once
 #include "Context.h"
-#include "widgets/Icon.h"
+#include "components/NavigationMenu.h"
 #include <functional>
 #include <meldra/containers/Container.h>
 #include <meldra/core/Types.h>
@@ -29,11 +33,15 @@ struct Page
     const char *id;
     std::string_view title, description;
     IconName icon = IconName::Grid;
+    NavigationIconSlot iconSlot; // Optional drawing-only replacement for icon.
 };
 struct MenuState
 {
     int selectedPage = 0;
     meldra::containers::Placement placement;
+    // Caller-owned manual preference. Temporary responsive collapse never overwrites it.
+    // Persist this bool in application settings if it should survive process restarts.
+    bool sidebarCollapsed = false;
 };
 struct MenuOptions
 {
@@ -42,6 +50,19 @@ struct MenuOptions
     meldra::geometry::Size minimum{360, 300};
     std::string_view footerText; // Borrowed for this call; fixed below navigation. Empty hides the footer.
     bool pageScroll = true; // false: bounded page viewport; the page owns scrolling (e.g. Tabs.height=0).
+    // false preserves the original icon-only rail and omits the collapse button.
+    bool sidebarCollapsible = false;
+    bool sidebarAutoCollapse = true;
+    float sidebarExpandedWidth = 200.f; // LU; application-owned width, never squeezed by window ratios.
+    float sidebarBreakpoint = 760.f;    // LU; auto-collapse also preserves the body's minimum allocation.
+    // Fixed bottom button; labels are borrowed for this call and may be localized.
+    std::string_view sidebarCollapseLabel = "Collapse", sidebarExpandLabel = "Expand";
+    // Built-in compact brand row: logo + name when expanded, logo alone when collapsed.
+    std::string_view brandText;
+    NavigationIconSlot brandIconSlot; // Optional drawing-only logo; active is always false.
+    // Overrides the whole built-in brand row. One call in a padded, clipped brand area.
+    // Dimensions are usable LU; collapsed allows a compact logo. Cursor starts at top-left.
+    std::function<void(Context &, float widthLU, float heightLU, bool collapsed)> brandSlot;
 };
 // Caller owns page selection and all business data. Callback draws exactly one selected page.
 // Call inside Runtime::BeginFrame/FrameScope::End. The caller owns window and device submission.

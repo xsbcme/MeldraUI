@@ -1,4 +1,4 @@
-# VioletUI 0.14.0 · Zero-touch DirectComposition overlay
+# VioletUI 0.15.0 · Zero-touch DirectComposition overlay
 
 [中文](api-adapter-host-win32-overlay.md) | **English**
 

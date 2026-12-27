@@ -16,7 +16,7 @@ Artifacts are retained for 14 days. Use versioned assets for distribution. Addin
 
 ## Tags follow the workspace version
 
-The root `CMakeLists.txt` currently declares MeldraUI `0.7.0`; product manifests declare VioletUI `0.14.0` and SlateUI `0.4.0`. The workspace tag is `v0.7.0`, not a product version. After merging and validating sources, run from the repository root:
+The root `CMakeLists.txt` currently declares MeldraUI `0.7.0`; product manifests declare VioletUI `0.15.0` and SlateUI `0.4.0`. The workspace tag is `v0.7.0`, not a product version. After merging and validating sources, run from the repository root:
 
 ```powershell
 git tag v0.7.0

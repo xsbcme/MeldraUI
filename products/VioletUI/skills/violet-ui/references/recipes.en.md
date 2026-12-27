@@ -2,7 +2,7 @@
 
 [中文](recipes.md) | **English**
 
-VioletUI 0.14.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components.
+VioletUI 0.15.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components.
 
 ## Frame and state
 
@@ -27,7 +27,7 @@ VioletUI 0.14.0 is the complete dark product. These references cover only it and
 
 ### Menu shell, card and theme
 
-Compose five pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes.
+Compose five pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes. The menu recipe demonstrates custom branding and navigation icons, a fixed expanded width and caller-owned collapse preference; the application persists that preference outside drawing.
 
 [Menu.h](../assets/recipes/Menu.h)
 

@@ -19,28 +19,40 @@ namespace violet_ui
 {
 namespace
 {
+float LeadingInset(const style::Metrics &m, const NavigationMenuOptions &options)
+{
+    return !options.horizontal && m.navigationMarkerWidth > 0
+               ? std::max(m.horizontalPadding,
+                          m.navigationMarkerInset + m.navigationMarkerWidth + m.horizontalPadding)
+               : m.horizontalPadding;
+}
 meldra::layout::Node Layout(Context &ui, std::span<const NavigationItem> items, float width,
-                              const NavigationMenuOptions &o)
+                            const NavigationMenuOptions &o)
 {
     detail::ValidateSelectionItems(items);
     if (!std::isfinite(o.gap) || (o.gap < 0 && o.gap != -1))
         throw std::invalid_argument("Invalid navigation gap");
     const auto &m = style::Get(ui).metrics;
+    const float leading = LeadingInset(m, o);
     std::vector<ControlSize> sizes;
     float minimumWidth = 0;
     for (const auto &item : items)
     {
-        if (item.icon)
+        if (item.icon && !item.iconSlot)
             widgets::ValidateIcon(*item.icon);
+        const bool hasIcon = item.icon.has_value() || static_cast<bool>(item.iconSlot);
         const float height =
-            std::max({m.navigationItem, item.icon ? m.iconSize : 0.f,
+            std::max({m.navigationItem, hasIcon ? m.iconSize : 0.f,
                       ui.Scale().Lu(meldra::ui::flow::TextHeight()) + m.verticalPadding * 2});
+        const float iconMinimum = std::max(height, m.iconSize + 2 * leading);
         const float natural =
-            o.iconOnly ? height
+            o.iconOnly ? iconMinimum
                        : MeasureText(ui, item.label, {.layout = TextLayout::SingleLine}).preferred.width +
-                             m.horizontalPadding * 2 + (item.icon ? m.iconSize + m.horizontalPadding : 0);
+                             leading + m.horizontalPadding + (hasIcon ? m.iconSize + m.horizontalPadding : 0);
         const float w = o.horizontal ? natural : o.iconOnly ? std::min(width, height) : width;
-        const float minimum = o.iconOnly ? height : m.horizontalPadding * 2 + (item.icon ? m.iconSize : 0);
+        const float minimum =
+            o.iconOnly ? iconMinimum
+                       : leading + m.horizontalPadding + (hasIcon ? m.iconSize + m.horizontalPadding : 0);
         minimumWidth = std::max(minimumWidth, minimum);
         sizes.push_back({{minimum, height}, {w, height}});
     }
@@ -68,8 +80,8 @@ bool NavigationMenu(Context &ui, const char *id, std::span<const NavigationItem>
     if (!std::isfinite(width) || width < 0)
         throw std::invalid_argument("Invalid navigation width");
     auto root =
-        Layout(ui, items,
-               width == 0 ? std::max(0.f, ui.Scale().Lu(meldra::ui::flow::Available().x)) : width, options);
+        Layout(ui, items, width == 0 ? std::max(0.f, ui.Scale().Lu(meldra::ui::flow::Available().x)) : width,
+               options);
     detail::IdScope identity(ui, id);
     detail::DisabledScope disabled(options.disabled);
     detail::GroupScope group;
@@ -82,6 +94,7 @@ bool NavigationMenu(Context &ui, const char *id, std::span<const NavigationItem>
         detail::DisabledScope itemDisabled(item.disabled);
         if (widgets::Activate(size, "##item"))
             selected = item.value;
+        bool truncated = false;
         if (meldra::ui::interaction::Visible())
         {
             const auto feedback = widgets::LastFeedback(ui);
@@ -96,18 +109,37 @@ bool NavigationMenu(Context &ui, const char *id, std::span<const NavigationItem>
                                               t.colors.navigationHovered, feedback.hover)),
                 radius);
             const auto color = active ? t.colors.accent : t.colors.muted;
-            float left = a.x + s.Px(t.metrics.horizontalPadding);
-            if (item.icon)
+            float left = a.x + s.Px(LeadingInset(t.metrics, options));
+            if (item.icon || item.iconSlot)
             {
                 const float glyph = s.Px(t.metrics.iconSize);
-                widgets::DrawIcon(ui, *item.icon,
-                                  {options.iconOnly ? (a.x + b.x) / 2 : left + glyph / 2, (a.y + b.y) / 2},
-                                  glyph, color);
+                const float glyphLeft = options.iconOnly ? (a.x + b.x - glyph) / 2 : left;
+                const float glyphTop = (a.y + b.y - glyph) / 2;
+                if (item.iconSlot)
+                {
+                    auto canvas = meldra::ui::paint::Current();
+                    canvas.PushClipRect({glyphLeft, glyphTop}, {glyphLeft + glyph, glyphTop + glyph});
+                    struct RestoreClip
+                    {
+                        meldra::graphics::Canvas &canvas;
+                        ~RestoreClip()
+                        {
+                            canvas.PopClipRect();
+                        }
+                    } restore{canvas};
+                    item.iconSlot(canvas, {glyphLeft, glyphTop, glyph, glyph}, style::Color(color), active);
+                }
+                else
+                    widgets::DrawIcon(ui, *item.icon, {glyphLeft + glyph / 2, (a.y + b.y) / 2}, glyph, color);
                 left += glyph + s.Px(t.metrics.horizontalPadding);
             }
             if (!options.iconOnly)
+            {
+                truncated = MeasureText(ui, item.label, {.layout = TextLayout::SingleLine}).preferred.width >
+                            s.Lu(std::max(0.f, b.x - s.Px(t.metrics.horizontalPadding) - left));
                 widgets::Caption(item.label, {left, a.y}, {b.x - s.Px(t.metrics.horizontalPadding), b.y},
                                  color, false);
+            }
             if (active && !options.horizontal && t.metrics.navigationMarkerWidth > 0)
             {
                 const float x = a.x + s.Px(t.metrics.navigationMarkerInset);
@@ -120,7 +152,7 @@ bool NavigationMenu(Context &ui, const char *id, std::span<const NavigationItem>
             if (feedback.focusVisible)
                 widgets::FocusOutline(ui, a, b, radius);
         }
-        if (options.iconOnly)
+        if (options.iconOnly || truncated)
             Tooltip(ui, "label", item.label);
     });
     return selected != before;

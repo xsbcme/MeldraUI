@@ -57,7 +57,7 @@ Read only affected rows, then the linked API. Shared contracts: LU once, stable 
 
 | Component | Check |
 |---|---|
-| [NavigationMenu](api-navigation.en.md) | ☐ Flow navigation only, without routing, pages or scrollbar; parent supplies allocation. |
+| [NavigationMenu](api-navigation.en.md) | ☐ Flow navigation only, without routing, pages or scrollbar; parent supplies allocation. ☐ iconSlot is a drawing-only Canvas callback: use its screen-pixel bounds and tint without another scale or input item. The active marker has a separate gutter; truncated labels expose a Tooltip. |
 | [Dropdown](api-navigation.en.md) | ☐ reference follows single-item anchor contract; returns action on activation only, retains no selection. |
 | [Tabs](api-navigation.en.md) | ☐ Unset height is natural, 0 fills bounded parent; set bodyScroll=false for Table panes; headers never wrap. |
 | [TabPane](api-navigation.en.md) | ☐ Unique values/IDs; borrowed for this call; unknown selection renders no content. |
@@ -73,7 +73,7 @@ Read only affected rows, then the linked API. Shared contracts: LU once, stable 
 
 | Component | Check |
 |---|---|
-| [Menu](api-containers.en.md) | ☐ Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay. Library balances navigation rail gutters to center icons in the sidebar; no caller offset. |
+| [Menu](api-containers.en.md) | ☐ Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay. Navigation scrolls independently; branding, the collapse button and version information stay fixed. ☐ sidebarCollapsible defaults to false for the original icon rail. When enabled, the application sets sidebarExpandedWidth; narrow windows collapse instead of squeezing it. sidebarAutoCollapse uses sidebarBreakpoint and the minimum body allocation, hiding the toggle and reclaiming its navigation space while automatically collapsed. ☐ MenuState::sidebarCollapsed stores the manual preference only; responsive collapse preserves it and widening restores it. The application owns persistence. Toggle release updates the preference for the next frame without replaying slots. Localize sidebarCollapseLabel/sidebarExpandLabel. ☐ brandText/brandIconSlot provide a compact logo + name row with a centered logo when collapsed; brandSlot overrides the row and receives padded content dimensions in LU and effective collapsed mode, runs at most once and is clipped. Page.iconSlot/NavigationItem.iconSlot receive Canvas, a screen-pixel rectangle, alpha-inclusive tint and active: draw only, with no flow controls or input items. Page contains a callback; use const arrays rather than constexpr. ☐ With sidebarCollapsible enabled and no explicit components.menu.navigationTop, the brand-to-navigation section gap uses spacing.xl (24 LU by default) in both modes, independently of navigation item spacing. The bottom toggle defaults to a 38-LU allocation with 6 LU above and below; explicit navigationTop still controls the navigation start. |
 | [Layout](api-containers.en.md) | ☐ Fill and line starts use the child allocation; nest with Border. Pure measures may repeat, interaction runs once. |
 | [Card](api-containers.en.md) | ☐ Use bodyScroll=false for child-owned scrolling; natural footer starts at zero, use footerHeight for exact allocation. |
 | [Scrollbar](api-containers.en.md) | ☐ Content excludes reserved rails, so do not deduct again; working drag does not prove host wheel delivery. |

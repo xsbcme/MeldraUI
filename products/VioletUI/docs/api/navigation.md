@@ -1,4 +1,4 @@
-# VioletUI 0.14.0 · 导航与分页
+# VioletUI 0.15.0 · 导航与分页
 
 **中文** | [English](navigation.en.md)
 
@@ -10,17 +10,24 @@
 - Tabs 标题保持单行，溢出显示左右箭头；切换选项或布局变化时显示激活项，手动浏览不改变选中值。height 未设置为流式正文，0.f 填满父区域，正值限定总高度并固定标题、独立滚动正文。
 - Pagination 页码从 1 开始，total>=0、pageSize>0；Changed 后由应用取数。零数据范围为 0/0。
 - 完整分页放不下自动简约且不换行；宽度恢复后还原。layout/pageSizes 为当前调用借用跨度。
+- iconSlot 为只绘图的 Canvas 回调，使用传入屏幕像素框和 tint，不再缩放、不提交交互；激活标记预留独立间距，长标签省略并显示 Tooltip。
 
 ## violet_ui/components/NavigationMenu.h
 
 ```cpp
 #pragma once
 #include <functional>
+#include <meldra/geometry/Geometry.h>
+#include <meldra/graphics/Canvas.h>
 #include <optional>
 #include <span>
 #include <violet_ui/widgets/Icon.h>
 namespace violet_ui
 {
+// Drawing-only callback. Bounds are screen pixels, already scaled and clipped; tint includes
+// inherited alpha. Submit Canvas drawing only, never flow items, input or another window.
+using NavigationIconSlot = std::function<void(
+    meldra::graphics::Canvas &, const meldra::geometry::Rect &boundsPx, meldra::Color tint, bool active)>;
 struct NavigationItem
 {
     int value;
@@ -28,6 +35,8 @@ struct NavigationItem
     std::string_view label;
     std::optional<IconName> icon;
     bool disabled = false;
+    // Replaces the built-in glyph without submitting another item or changing navigation focus.
+    NavigationIconSlot iconSlot;
 };
 struct NavigationMenuOptions
 {

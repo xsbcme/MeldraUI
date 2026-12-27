@@ -28,7 +28,7 @@ meldra::Runtime runtime;
 violet_ui::Context ui(runtime); // 可选第二参数 FontHandle；完全空句柄表示默认字体。
 violet_ui::MenuState menu;
 bool enabled = true;
-constexpr violet_ui::Page pages[] = {{"general", "General", "Settings"}};
+const violet_ui::Page pages[] = {{"general", "General", "Settings"}};
 
 // 每帧，metrics 来自系统窗口；不提供应用内手动缩放设置。
 meldra::FrameInfo info{metrics, deltaSeconds};

@@ -17,7 +17,7 @@ int main()
         violet_ui::MenuState menu;
         bool enabled = true;
         unsigned applied = 0;
-        constexpr violet_ui::Page pages[] = {{"overlay", "Overlay", "VioletUI on DirectComposition"}};
+        const violet_ui::Page pages[] = {{"overlay", "Overlay", "VioletUI on DirectComposition"}};
         meldra::hosting::Win32OverlayOptions options;
         options.title = L"VioletUI overlay usage";
         options.x = 120;

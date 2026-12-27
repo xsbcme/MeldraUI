@@ -1,4 +1,4 @@
-# VioletUI 0.14.0 · 产品菜单与容器
+# VioletUI 0.15.0 · 产品菜单与容器
 
 **中文** | [English](containers.en.md)
 
@@ -10,13 +10,17 @@
 - Card 的 sizeLU 传逻辑尺寸，header/body/footer 各最多一次，正文独立滚动。自动页脚高度首次用上一帧结果，可显式给 footerHeight。
 - 产品 Scrollbar 复用通用层：4 LU、hover 显示，每个启用轴在正文视口外固定预留 8 LU 轨道，无需调用方补边距。Collapse 的开关状态由调用方持有。
 - MenuOptions.pageScroll 默认 true；固定标签页使用 false，由 Tabs.height=0.f 管理正文滚动。Card 中同样使用 bodyScroll=false，避免嵌套外层滚动。
+- sidebarCollapsible 默认 false，保留图标栏；启用后 sidebarExpandedWidth 由项目指定，窗口变窄只折叠，不按比例挤压。sidebarAutoCollapse 按 sidebarBreakpoint 和正文最小分配临时折叠，自动折叠时隐藏按钮并归还导航空间。
+- MenuState::sidebarCollapsed 只保存手动偏好；自动折叠不覆盖，窗口恢复后还原。应用自行持久化；按钮释放后更新偏好，下一帧变更布局，不重复提交插槽。sidebarCollapseLabel/sidebarExpandLabel 可本地化。
+- brandText/brandIconSlot 提供紧凑的 Logo + 名称，折叠后只显示居中 Logo；brandSlot 可覆盖整行，接收扣除内边距的 LU 宽高及有效 collapsed，最多执行一次且受区域裁剪；Page.iconSlot/NavigationItem.iconSlot 使用 Canvas、屏幕像素矩形、含透明度的 tint 和 active，只绘图，不提交控件或输入。Page 含回调，用 const 数组而非 constexpr。
+- 启用可折叠侧栏且未显式设置 components.menu.navigationTop 时，品牌行到导航使用 spacing.xl 分区留白（默认 24 LU），展开和折叠一致，不复用菜单项间距。底部按钮默认区域高 38 LU，上下各留 6 LU；显式 navigationTop 仍控制导航起点。
 
 ## violet_ui/Menu.h
 
 ```cpp
 #pragma once
 #include "Context.h"
-#include "widgets/Icon.h"
+#include "components/NavigationMenu.h"
 #include <functional>
 #include <meldra/containers/Container.h>
 #include <meldra/core/Types.h>
@@ -29,11 +33,15 @@ struct Page
     const char *id;
     std::string_view title, description;
     IconName icon = IconName::Grid;
+    NavigationIconSlot iconSlot; // Optional drawing-only replacement for icon.
 };
 struct MenuState
 {
     int selectedPage = 0;
     meldra::containers::Placement placement;
+    // Caller-owned manual preference. Temporary responsive collapse never overwrites it.
+    // Persist this bool in application settings if it should survive process restarts.
+    bool sidebarCollapsed = false;
 };
 struct MenuOptions
 {
@@ -42,6 +50,19 @@ struct MenuOptions
     meldra::geometry::Size minimum{360, 300};
     std::string_view footerText; // Borrowed for this call; fixed below navigation. Empty hides the footer.
     bool pageScroll = true; // false: bounded page viewport; the page owns scrolling (e.g. Tabs.height=0).
+    // false preserves the original icon-only rail and omits the collapse button.
+    bool sidebarCollapsible = false;
+    bool sidebarAutoCollapse = true;
+    float sidebarExpandedWidth = 200.f; // LU; application-owned width, never squeezed by window ratios.
+    float sidebarBreakpoint = 760.f;    // LU; auto-collapse also preserves the body's minimum allocation.
+    // Fixed bottom button; labels are borrowed for this call and may be localized.
+    std::string_view sidebarCollapseLabel = "Collapse", sidebarExpandLabel = "Expand";
+    // Built-in compact brand row: logo + name when expanded, logo alone when collapsed.
+    std::string_view brandText;
+    NavigationIconSlot brandIconSlot; // Optional drawing-only logo; active is always false.
+    // Overrides the whole built-in brand row. One call in a padded, clipped brand area.
+    // Dimensions are usable LU; collapsed allows a compact logo. Cursor starts at top-left.
+    std::function<void(Context &, float widthLU, float heightLU, bool collapsed)> brandSlot;
 };
 // Caller owns page selection and all business data. Callback draws exactly one selected page.
 // Call inside Runtime::BeginFrame/FrameScope::End. The caller owns window and device submission.

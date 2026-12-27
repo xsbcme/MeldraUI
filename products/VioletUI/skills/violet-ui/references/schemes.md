@@ -1,4 +1,4 @@
-# VioletUI 0.14.0 · 宿主接入方案
+# VioletUI 0.15.0 · 宿主接入方案
 
 **中文** | [English](schemes.en.md)
 

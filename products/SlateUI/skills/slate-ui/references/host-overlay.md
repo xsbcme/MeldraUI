@@ -30,7 +30,7 @@ meldra::Runtime runtime;
 violet_ui::Context ui(runtime);
 violet_ui::MenuState menu;
 bool enabled = true;
-constexpr violet_ui::Page pages[] = {{"general", "General", "Settings"}};
+const violet_ui::Page pages[] = {{"general", "General", "Settings"}};
 
 meldra::hosting::Win32OverlayOptions options;
 options.title = L"Inventory HUD";

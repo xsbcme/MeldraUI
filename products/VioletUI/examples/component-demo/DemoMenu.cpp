@@ -15,7 +15,7 @@ struct ExamplePage
     DrawPage draw;
     DrawPage overlay = nullptr;
 };
-constexpr std::array catalog{
+const std::array catalog{
     ExamplePage{
         DemoPage::Style,
         {"style", "设计 · 样式标准", "DESIGN / 色板、语义、字号、间距、状态与组件覆盖", IconName::Palette},
@@ -80,16 +80,13 @@ constexpr std::array catalog{
         [](Context &ui, DemoState &s) { DrawTableControls(ui, s.table); }},
 };
 static_assert(catalog.size() == DemoPageCount);
-static_assert([] {
-    for (size_t i = 0; i < catalog.size(); ++i)
-        if (static_cast<size_t>(catalog[i].key) != i)
-            return false;
-    return true;
-}());
-constexpr auto pages = [] {
+const auto pages = [] {
     std::array<Page, DemoPageCount> result{};
     for (size_t i = 0; i < result.size(); ++i)
+    {
+        assert(static_cast<size_t>(catalog[i].key) == i);
         result[i] = catalog[i].page;
+    }
     return result;
 }();
 } // namespace
@@ -112,8 +109,14 @@ void DrawDemo(Context &ui, DemoState &state, const meldra::display::DisplayMetri
                 ui.Runtime().Draw().ScrollToY(ui.Scale().Px(*scrollTo));
             catalog[page].draw(context, state);
         },
-        {.movable = state.layout.movable, .resizable = state.layout.resizable, .footerText = version,
-         .pageScroll = state.menu.selectedPage != static_cast<int>(DemoPage::Table)},
+        {.movable = state.layout.movable,
+         .resizable = state.layout.resizable,
+         .footerText = version,
+         .pageScroll = state.menu.selectedPage != static_cast<int>(DemoPage::Table),
+         .sidebarCollapsible = true,
+         .sidebarCollapseLabel = "收起菜单",
+         .sidebarExpandLabel = "展开菜单",
+         .brandText = "VioletUI"},
         [&](Context &context) {
             const auto page = state.menu.selectedPage;
             if (page >= 0 && page < DemoPageCount && catalog[page].overlay)

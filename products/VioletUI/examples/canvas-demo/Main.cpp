@@ -170,7 +170,7 @@ int main(int argc, char **argv)
     std::unique_ptr<violet_ui::Context> ui;
     bool menuVisible = true;
     bool insertDown = false;
-    constexpr std::array pages{
+    const std::array pages{
         violet_ui::Page{"canvas-test", "画布测试", "控制画布演示内容", violet_ui::IconName::Grid}};
     return meldra::demo::Run(argc, argv, L"VioletUI / Canvas drawing test",
         {.initialize = [&](meldra::Runtime &runtime) {

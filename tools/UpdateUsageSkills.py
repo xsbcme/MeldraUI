@@ -377,7 +377,8 @@ def outputs(product_root):
                 'add_subdirectory("${MELDRA_UI_SOURCE_DIR}" product-source)',
                 "add_executable(Usage Recipes.cpp)",
                 f"target_link_libraries(Usage PRIVATE {manifest['target']})",
-                "target_compile_features(Usage PRIVATE cxx_std_20)", ""])
+                "target_compile_features(Usage PRIVATE cxx_std_20)",
+                'target_compile_options(Usage PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")', ""])
         elif asset:
             template_dir = workspace / "skills-src/templates" / manifest["name"] / asset
             if not template_dir.is_dir():

@@ -1,6 +1,6 @@
 ---
 name: violet-ui
-description: Integrate and compose VioletUI C++ menus using public components, layout, theme, caller-owned state and the chosen hosting scheme, including the optional zero-touch Win32 DirectComposition overlay static library. Use for VioletUI source packages, the installed static SDK, forms, tables, dialogs and host/renderer integration.
+description: Integrate and compose VioletUI C++ menus using public components, custom branding and navigation icons, collapsible sidebars, layout, theme and caller-owned state. Use for VioletUI source packages, the installed static SDK, forms, tables, dialogs and host/renderer integration, including the optional zero-touch Win32 DirectComposition overlay static library.
 ---
 
 # VioletUI usage
@@ -20,6 +20,7 @@ Read [hosting schemes](references/schemes.en.md) ([中文](references/schemes.md
 ## Read only what applies
 
 - **Component work:** find its row in [component checklists](references/component-checklists.en.md) ([中文](references/component-checklists.md)), then follow its API link. Every public product header has a row; exact overloads and defaults come from the linked declarations or installed headers.
+- **Branding/sidebar changes:** read [Menu contracts](references/api-containers.en.md) ([中文](references/api-containers.md)) and [navigation icons](references/api-navigation.en.md) ([中文](references/api-navigation.md)); start from [assets/recipes/Menu.h](assets/recipes/Menu.h). Keep the application's expanded width and manual collapse preference separate from temporary responsive collapse; use the documented brand gap and toggle visibility rules.
 - **Layout/scrolling:** [mechanisms](references/api-mechanisms.en.md); **frame/input/resources:** [runtime](references/api-runtime.en.md); **all product headers:** [API index](references/api-index.en.md).
 - **Starting code:** [recipes](references/recipes.en.md) ([中文](references/recipes.md)); copy [assets/Frame.cpp](assets/Frame.cpp) or [assets/Recipes.cpp](assets/Recipes.cpp) with their directory structure. Headless samples do not establish real-window behavior.
 

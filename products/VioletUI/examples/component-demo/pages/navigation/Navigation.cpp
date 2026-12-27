@@ -14,7 +14,7 @@ void DrawNavigation(Context &ui, NavigationState &state)
 {
     if (Button(ui, "reset", "重置导航演示", 140))
         state = {};
-    constexpr NavigationItem navigation[]{{1, "overview", "概览", IconName::Grid},
+    const NavigationItem navigation[]{{1, "overview", "概览", IconName::Grid},
                                           {2, "settings", "设置", IconName::Settings},
                                           {3, "disabled", "锁定项", IconName::Folder, true}};
     const std::array cards{

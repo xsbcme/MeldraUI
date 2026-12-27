@@ -5,6 +5,7 @@
 #include "state/ContextState.h"
 #include "style/Style.h"
 #include <algorithm>
+#include <cmath>
 #include <meldra/detail/Ui.h>
 #include <stdexcept>
 #include <violet_ui/Menu.h>
@@ -23,6 +24,10 @@ void DrawMenu(Context &ui, const char *instanceId, std::span<const Page> pages, 
         return;
     if (!instanceId || !drawPage)
         throw std::invalid_argument("Menu needs an instance ID and page callback");
+    if (!std::isfinite(options.sidebarExpandedWidth) || options.sidebarExpandedWidth <= 0 ||
+        options.sidebarExpandedWidth > 100000 || !std::isfinite(options.sidebarBreakpoint) ||
+        options.sidebarBreakpoint < 0 || options.sidebarBreakpoint > 100000)
+        throw std::invalid_argument("Menu needs a positive sidebar width and nonnegative breakpoint in LU");
     StyleScope scope(ui, display);
     const auto &s = ui.Scale();
     auto &selectedPage = state.selectedPage;
@@ -54,20 +59,57 @@ void DrawMenu(Context &ui, const char *instanceId, std::span<const Page> pages, 
                 meldra::ui::flow::PopId();
             }
         } menuIdentity;
-        const float rail = std::min(s.Px(theme.metrics.rail), size.x * 0.25f);
+        const NavigationItem probe{0, "minimum", {}, IconName::Grid};
+        const ScrollbarOptions scrollbar;
+        const float track = scrollbar.thickness + 2 * scrollbar.inset;
+        const float collapsedWidth = std::max(
+            theme.metrics.rail,
+            MeasureNavigationMenu(ui, std::span(&probe, 1), 0, {.iconOnly = true}).minimum.width + 2 * track);
+        const float expandedWidth = std::max(options.sidebarExpandedWidth, collapsedWidth);
+        const float bodyMinimum = std::max(0.f, options.minimum.width - collapsedWidth);
+        const bool autoCollapsed = options.sidebarCollapsible && options.sidebarAutoCollapse &&
+                                   (logicalSize.width < options.sidebarBreakpoint ||
+                                    logicalSize.width < expandedWidth + bodyMinimum);
+        const bool collapsed = !options.sidebarCollapsible || state.sidebarCollapsed || autoCollapsed;
+        const float railLU = std::min(collapsed ? collapsedWidth : expandedWidth, logicalSize.width);
+        const bool compactFooter = options.sidebarCollapsible && collapsed;
+        const bool compactBrand = options.sidebarCollapsible && !ui.GetTheme().components.menu.navigationTop;
+        const float brandContentHeight = std::max(
+            theme.metrics.brandSize,
+            !collapsed && !options.brandText.empty() && !options.brandSlot ? theme.metrics.titleFont : 0.f);
+        const float brandHeight =
+            compactBrand ? brandContentHeight
+                         : std::max(0.f, std::min(brandContentHeight, theme.metrics.navigationTop -
+                                                                          theme.metrics.brandTop -
+                                                                          theme.metrics.navigationGap));
+        const float navigationTop = compactBrand
+                                        ? theme.metrics.brandTop + brandHeight + ui.GetTheme().spacing.xl
+                                        : theme.metrics.navigationTop;
+        const float rail = s.Px(railLU);
         meldra::ui::flow::LocalCursor(s.Px(0, theme.metrics.brandTop));
-        detail::DrawMenuBrand(ui, s.Lu(rail),
-                              std::max(0.f, theme.metrics.navigationTop - theme.metrics.brandTop -
-                                                theme.metrics.navigationGap));
-        const float footerHeight = std::min(detail::MeasureMenuFooter(ui, options.footerText, s.Lu(rail)),
-                                            std::max(0.f, logicalSize.height - theme.metrics.navigationTop));
+        detail::DrawMenuBrand(ui, railLU, brandHeight, collapsed, options);
+        const float footerHeight =
+            std::min(detail::MeasureMenuFooter(ui, options.footerText, railLU, compactFooter),
+                     std::max(0.f, logicalSize.height - navigationTop));
+        const float toggleHeight =
+            options.sidebarCollapsible && !autoCollapsed
+                ? std::min(detail::MeasureMenuToggle(ui),
+                           std::max(0.f, logicalSize.height - footerHeight - navigationTop))
+                : 0.f;
         const float navigationHeight =
-            logicalSize.height - theme.metrics.navigationTop - theme.metrics.navigationBottom - footerHeight;
-        meldra::ui::flow::LocalY(s.Px(theme.metrics.navigationTop));
+            std::max(0.f, logicalSize.height - navigationTop -
+                              (options.sidebarCollapsible ? 0.f : theme.metrics.navigationBottom) -
+                              footerHeight - toggleHeight);
+        meldra::ui::flow::LocalCursor(s.Px(0, navigationTop));
         if (navigationHeight > 0)
-            detail::DrawMenuNavigation(ui, pages, selectedPage, s.Lu(rail), navigationHeight);
+            detail::DrawMenuNavigation(ui, pages, selectedPage, railLU, navigationHeight, collapsed);
+        if (toggleHeight > 0)
+        {
+            meldra::ui::flow::LocalCursor(s.Px(0, logicalSize.height - footerHeight - toggleHeight));
+            detail::DrawMenuToggle(ui, railLU, toggleHeight, collapsed, state, options);
+        }
         meldra::ui::flow::LocalCursor(s.Px(0, logicalSize.height - footerHeight));
-        detail::DrawMenuFooter(ui, options.footerText, s.Lu(rail), footerHeight);
+        detail::DrawMenuFooter(ui, options.footerText, railLU, footerHeight, compactFooter);
         meldra::ui::flow::LocalCursor({rail, 0});
         {
             meldra::containers::ChildContainer body(detail::UiAccess::Containers(ui), "body",

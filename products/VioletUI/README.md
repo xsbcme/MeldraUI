@@ -1,8 +1,10 @@
-# VioletUI 0.14.0
+# VioletUI 0.15.0
 
 **中文** | [English](README.en.md)
 
 VioletUI 是 MeldraUI 的完整独立深色菜单产品，提供紫色强调、实例主题、基础控件、组合组件、菜单与浮层。普通使用只依赖公开 C++20 API，不需要包含 `imgui.h` 或调用原生帧函数。窗口、设备、提交、GPU 同步和 Present 由宿主负责。
+
+0.15.0 新增自定义 Logo、品牌行与菜单图标，以及固定展开宽度的可折叠侧栏。窗口过窄时临时折叠并隐藏不可用按钮，保留调用方的手动偏好；品牌与导航默认留白为 24 LU。用法见[菜单品牌与折叠](#菜单品牌与折叠)。
 
 ## 快速入口
 
@@ -128,6 +130,18 @@ int main()
 - Popover 外宽包含 padding，内部用 `ContentWidth()`；ColorPicker 不自带浮层或完成按钮；ColorField 提供可见当前颜色的字段与浮层，见[颜色控件参数](docs/Colors.md)。Dialog 打开时在菜单内居中，失焦保留打开状态；模态输入范围为所属 Runtime。
 - Card/Dialog 的头尾固定，正文独立滚动；公共滚动条默认 hover 显示、4 LU，内部固定预留 8 LU 轨道区域，正文自动避让。
 - Table 的 `height=0` 填满有界父区域，只有正文纵向滚动、表头横向同步；自动列按权重分配剩余宽度并遵守最小/最大值，放不下时横向溢出。调用方用稳定键持有单选/多选，本页全选保留跨页键。明确插槽高度或纯测量避免自然高度的一帧收敛，插槽只执行一次且不执行业务。详见[表格指南](docs/Table.md)。
+
+## 菜单品牌与折叠
+
+默认仍是图标栏。设置 `MenuOptions::sidebarCollapsible=true` 后使用带文字的侧栏：展开宽度由项目通过 `sidebarExpandedWidth` 指定（默认 200 LU），折叠宽度来自 `Theme.components.menu.railWidth`（默认 88 LU，并保留图标最小空间）。改变窗口大小只触发折叠，不按窗口比例挤压侧栏。
+
+导航独立滚动；折叠按钮固定在导航下方、版本信息上方，隐藏版本信息也保留按钮。按钮文案可用 `sidebarCollapseLabel/sidebarExpandLabel` 本地化。`sidebarAutoCollapse=true` 时，低于 `sidebarBreakpoint`（默认 760 LU），或展开后无法保留 `minimum.width` 在图标栏模式下的正文宽度时，临时折叠；此时隐藏展开按钮并归还导航空间。窗口恢复后回到手动偏好。
+
+`MenuState::sidebarCollapsed` 只保存手动偏好，调用方跨帧持有；需要重启后保留时由项目写入自己的设置。自动折叠不覆盖它，也不改变窗口 Placement 或页面选择。手动按钮释放后更新偏好，下一帧切换布局；插槽不重放。
+
+默认品牌区使用紧凑横排；设置 `brandText` 显示名称，`brandIconSlot` 自定义 Logo。Logo 对齐导航图标列，折叠后居中；品牌行与导航之间使用主题 `spacing.xl` 分区留白，默认为 24 LU，展开和折叠时一致。
+
+`brandSlot(Context&, widthLU, heightLU, collapsed)` 可覆盖整行，在带内边距和裁剪的固定顶部区域执行一次，可按折叠状态选择完整品牌或紧凑 Logo；传入宽高已扣留白。`Page::iconSlot` 使用与独立 NavigationMenu 相同的 `NavigationIconSlot`：只通过 Canvas 在已缩放、裁剪的屏幕像素矩形中画矢量图或 Runtime 注册的图片，使用传入 tint 继承状态颜色与透明度，不提交控件或输入项。`Page` 包含回调，使用 `const` 而非 `constexpr` 数组。完整可编译组合见 [Menu 模板](samples/recipes/Menu.h)。
 
 ## 修改样式
 

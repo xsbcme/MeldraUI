@@ -76,7 +76,7 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
 
 | Item | Implemented scope |
 |---|---|
-| VioletUI `0.14.0` | Full current component implementation; 16 component, layout, and composition demo pages |
+| VioletUI `0.15.0` | Full current component implementation; 16 component, layout, and composition demo pages |
 | SlateUI `0.4.0` | Independent light-style architecture sample: Button, Input, Select, Card, and Menu |
 | Workspace `0.7.0` | Multi-product builds, shared mechanisms, optional integrations, D3D11/D3D12 transparent overlay, and product source export |
 | UI engine | Dear ImGui `1.92.5-docking`; no second UI engine implemented |
@@ -238,9 +238,9 @@ Dependency boundaries:
 ## Export one product
 
 ```powershell
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-source
-python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.14.0-integrations
-python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.14.0-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.15.0-source
+python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.15.0-integrations
+python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.15.0-demos
 ```
 
 Each output path must be new. Export produces a standalone source directory, a matching ZIP, and a SHA-256 source manifest; it is not a prebuilt SDK. The default contains one product, shared modules, the current engine, and required dependencies. Optional modes add integrations and demos, never another product or internal tests. Source packages retain project and dependency licenses.

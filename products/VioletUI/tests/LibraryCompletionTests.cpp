@@ -439,7 +439,7 @@ void FeedbackAndComposition()
                 "FormItem reserves message height without replaying fields");
     });
     int selected = 1;
-    constexpr NavigationItem items[]{{1, "one", "Overview", IconName::Grid},
+    const NavigationItem items[]{{1, "one", "Overview", IconName::Grid},
                                      {2, "two", "Settings", IconName::Settings},
                                      {3, "lock", "Locked", IconName::Folder, true}};
     const auto nav = [&] {

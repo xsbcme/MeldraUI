@@ -2,7 +2,7 @@
 
 **中文** | [English](Integration.en.md)
 
-VioletUI 0.14.0 提供独立菜单、组件和布局。客户只接触本项目 API：Runtime 内部管理 UI 会话和帧，客户管理窗口、设备、命令提交与 Present。普通接入不包含 imgui.h，也不调用原生帧函数。
+VioletUI 0.15.0 提供独立菜单、组件和布局。客户只接触本项目 API：Runtime 内部管理 UI 会话和帧，客户管理窗口、设备、命令提交与 Present。普通接入不包含 imgui.h，也不调用原生帧函数。
 
 ## 构建
 
@@ -28,7 +28,7 @@ meldra::Runtime runtime;
 violet_ui::Context ui(runtime); // 可选第二参数 FontHandle；完全空句柄表示默认字体。
 violet_ui::MenuState menu;
 bool enabled = true;
-constexpr violet_ui::Page pages[] = {{"general", "General", "Settings"}};
+const violet_ui::Page pages[] = {{"general", "General", "Settings"}};
 
 // 每帧，metrics 来自系统窗口；不提供应用内手动缩放设置。
 meldra::FrameInfo info{metrics, deltaSeconds};
@@ -139,9 +139,9 @@ Context(font) → Context(runtime, fontHandle)；RegisterFont → runtime.AddFon
 ## 导出
 
 ```text
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-integrations --with-integrations
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-demos --with-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.15.0
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.15.0-integrations --with-integrations
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.15.0-demos --with-demos
 ```
 
 每个目标目录必须不存在。包仅含本产品及其依赖闭包，附 source-manifest.json 和 ZIP 摘要，禁止回退工作区或自动下载依赖。当前仅有 ImGui UI 引擎；完全替换 UI 引擎和替换图形提交的边界见包内[引擎隔离](../../../docs/Engine-Isolation-Design.md)。
@@ -152,6 +152,6 @@ python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.14.0-demos --
 
 ## 编译版本与侧栏页脚
 
-`#include <violet_ui/Version.h>` 后调用 `GetBuildInfo()`，取得本次编译库的 version、revision 与 label（如 v0.14.0+3）；字符串视图在库生命周期内有效，无需 UI 帧或图形设备。基础版本来自 product.json。源码修改后构建自动递增 revision；相同代码重编译不递增。一个构建目录的 Debug/Release/不同后端共用序号；新建或删除整个构建目录会开始新的计数。
+`#include <violet_ui/Version.h>` 后调用 `GetBuildInfo()`，取得本次编译库的 version、revision 与 label（如 v0.15.0+3）；字符串视图在库生命周期内有效，无需 UI 帧或图形设备。基础版本来自 product.json。源码修改后构建自动递增 revision；相同代码重编译不递增。一个构建目录的 Debug/Release/不同后端共用序号；新建或删除整个构建目录会开始新的计数。
 
-`MenuOptions.footerText` 为当次调用借用的只读文本，空值隐藏，可自行组合版本或产品信息。示例分两行显示 v0.14.0 和 Build 3，固定在左侧底部，不随导航滚动。默认源码包包含所需的 CMake 生成逻辑，无需 Python、联网或原工作区。
+`MenuOptions.footerText` 为当次调用借用的只读文本，空值隐藏，可自行组合版本或产品信息。示例分两行显示 v0.15.0 和 Build 3，固定在左侧底部，不随导航滚动。默认源码包包含所需的 CMake 生成逻辑，无需 Python、联网或原工作区。

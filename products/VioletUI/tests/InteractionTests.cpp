@@ -57,7 +57,7 @@ class Fixture
     void Frame()
     {
         ImGui::NewFrame();
-        constexpr violet_ui::Page pages[]{{"page", "Test", ""}};
+        const violet_ui::Page pages[]{{"page", "Test", ""}};
         violet_ui::DrawMenu(*ui, "InteractionTest", pages, menu, {96, {1000, 700}, {1920, 1080}},
                             [&](violet_ui::Context &context, int) {
                                 violet_ui::Text("Ordinary page text");
@@ -121,7 +121,7 @@ void OverflowAndResizeTests()
     auto frame = [&] {
         ImGui::GetIO().DisplaySize = {1280, 900};
         ImGui::NewFrame();
-        constexpr violet_ui::Page pages[]{{"overflow", "Overflow", ""}};
+        const violet_ui::Page pages[]{{"overflow", "Overflow", ""}};
         violet_ui::DrawMenu(
             *f.ui, "OverflowTest", pages, state, {96, {1280, 900}, {1920, 1080}},
             [&](violet_ui::Context &, int) {

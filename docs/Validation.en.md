@@ -4,6 +4,26 @@
 
 This page records workspace validation baselines and reproduction steps. Results depend on source version, build options and environment. Consult the matching commit's Actions run for automated build results.
 
+## VioletUI 0.15.0 version and usage Skill synchronization (December 27, 2026)
+
+- The product manifest advances the base version from 0.14.0 to 0.15.0. Current bilingual product entrypoints, integration guides, API references and Skill source digests are synchronized. Guidance covers the default 24-LU brand section gap, fixed expanded width, persistence of manual preference and automatic-collapse toggle visibility.
+- PublicClient and Recipes are rebuilt and pass in both Debug and Release. The generated version is 0.15.0; the public version API and compilable consumer recipes pass. `BuildVersionTests.py`: 4/4; `UsageSkillsTests.py`: 10/10; the Skill entrypoint format check passes.
+- `UpdateUsageSkills.py --check`: 146 generated files current; `VerifyDocs.py`: 218 Markdown files and 1205 local links without failures; `git diff --check` passes.
+- Both active local VioletUI Skill installations are backed up and synchronized. Each installation's 68 file digests match the repository source, and all 307 local links resolve. Source-package verification is not repeated for this version synchronization; the 0.14.0 package results below remain a historical baseline.
+
+## VioletUI sidebar branding and collapse adjustment (December 27, 2026)
+
+Windows x64 / Visual Studio 2022, using a separate build directory with integrations, demos, customer samples and testing enabled:
+
+- Full Debug / Release builds pass, with 31 relevant CTests passing in each configuration. The selection is `^(VioletUI[.]|Layout[.]|Architecture.EngineBoundary|Hosting.Win32Overlay.*VioletE2E)`: product components, public clients, Recipes, DemoLayout, layout and engine boundaries, D3D11/D3D12 overlay E2E, DX9/DX11/DX12/Vulkan startup, DX11/DX12 WARP and Canvas startup.
+- MenuShell uses real mouse events to cover custom-icon selection, stable expanded width, manual preference and responsive round trips, hidden automatic-collapse actions returning their allocation to navigation, a fixed toggle without a footer, and 96/144/192/96 DPI. The default toggle allocation is 38 LU with 6 LU above and below. Checks also cover padding in both manual modes, the brand/navigation gap, logo alignment, explicit themed navigationTop, alpha applied exactly once and slots submitted once per frame.
+- Live local DX11 checks cover expanded, manually collapsed, narrow-window automatic collapse and restoration, with runtime captures retained for this review. Other backends only received the startup regressions above. Cross-monitor, mixed-DPI and all-backend manual visual acceptance remain unperformed.
+- All 376 file digests in the default VioletUI 0.14.0 single-product source ZIP match. Extracted outside the workspace, Sample / Recipes build and run in Release. The product usage Skill is copied to a separate directory; all 302 local links resolve, and its template builds and runs Usage against that package with product samples disabled. These checks use bundled pinned dependencies without downloads or workspace source fallback. The detached template exposed an MSVC local-code-page compilation issue, fixed by explicitly enabling UTF-8 in the generated template.
+- `UpdateUsageSkills.py --check`: 146 generated files current; `UsageSkillsTests.py`: 10/10; `ArchitectureTests.py`: 3/3; `VerifyDocs.py`: 218 Markdown files and 1200 local links without failures; `git diff --check` passes.
+- The existing `--customer` trimmed export remains blocked by its content allowlist: `skills/violet-ui/SKILL.md` references `references/schemes.en.md`, which is omitted. That mode is not counted as passing. This change does not broaden delivery-tool content selection; package results above concern the default standalone source package.
+
+Spacing follow-up: the default brand-to-navigation gap increases from 10 LU to the theme's `spacing.xl` (24 LU by default); navigation item spacing is unchanged. MenuShell and DemoLayout are rebuilt and pass in both Debug and Release. MenuShell checks the scaled brand gap and explicit navigationTop overrides. The DX11 demo is also rebuilt, and expanded/collapsed captures verify the new spacing. The full checks and source-package verification above are the baseline before this spacing adjustment; the source package has not been regenerated.
+
 ## Win32 overlay and skill-scheme refactor (December 22, 2026)
 
 Windows x64 / Visual Studio 2022, separate build directory `build/overlay-verify` (`MELDRA_UI_BUILD_DEMOS=OFF`, `MELDRA_UI_BUILD_SAMPLES=OFF`, `MELDRA_UI_DEMO_VULKAN=OFF`, `BUILD_TESTING=ON`):

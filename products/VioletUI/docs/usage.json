@@ -1,8 +1,8 @@
 {
   "skill": "violet-ui",
   "scope": {
-    "zh": "VioletUI 0.14.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
-    "en": "VioletUI 0.14.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
+    "zh": "VioletUI 0.15.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
+    "en": "VioletUI 0.15.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
   },
   "groups": [
     {
@@ -130,13 +130,15 @@
           "NavigationMenu/Tabs 仅返回选择，不处理路由；Dropdown 返回当帧 optional<int> 命令，不保存业务回调。",
           "Tabs 标题保持单行，溢出显示左右箭头；切换选项或布局变化时显示激活项，手动浏览不改变选中值。height 未设置为流式正文，0.f 填满父区域，正值限定总高度并固定标题、独立滚动正文。",
           "Pagination 页码从 1 开始，total>=0、pageSize>0；Changed 后由应用取数。零数据范围为 0/0。",
-          "完整分页放不下自动简约且不换行；宽度恢复后还原。layout/pageSizes 为当前调用借用跨度。"
+          "完整分页放不下自动简约且不换行；宽度恢复后还原。layout/pageSizes 为当前调用借用跨度。",
+          "iconSlot 为只绘图的 Canvas 回调，使用传入屏幕像素框和 tint，不再缩放、不提交交互；激活标记预留独立间距，长标签省略并显示 Tooltip。"
         ],
         "en": [
           "NavigationMenu/Tabs expose selection rather than routing. Dropdown returns a frame-local optional<int> command without retained business callbacks.",
           "Tabs headers stay on one row with edge arrows on overflow. Selection or layout changes reveal the active tab; manual browsing preserves selection. Unset height keeps inline content, 0.f fills the parent, and positive LU bounds the total height with a fixed header and scrolling pane.",
           "Pagination pages start at 1, with total>=0 and pageSize>0. The application fetches data after Changed. Empty ranges are 0/0.",
-          "Pagination becomes compact on narrow allocations without wrapping and restores on widening. layout/pageSizes are borrowed spans."
+          "Pagination becomes compact on narrow allocations without wrapping and restores on widening. layout/pageSizes are borrowed spans.",
+          "iconSlot is a drawing-only Canvas callback: use its screen-pixel bounds and tint without another scale or input item. The active marker has a separate gutter; truncated labels expose a Tooltip."
         ]
       }
     },
@@ -195,13 +197,21 @@
           "DrawMenu 的 Page 包含 id/title/description/icon，MenuOptions 提供 movable/resizable/minimum/footerText，overlay 回调在页面之后。",
           "Card 的 sizeLU 传逻辑尺寸，header/body/footer 各最多一次，正文独立滚动。自动页脚高度首次用上一帧结果，可显式给 footerHeight。",
           "产品 Scrollbar 复用通用层：4 LU、hover 显示，每个启用轴在正文视口外固定预留 8 LU 轨道，无需调用方补边距。Collapse 的开关状态由调用方持有。",
-          "MenuOptions.pageScroll 默认 true；固定标签页使用 false，由 Tabs.height=0.f 管理正文滚动。Card 中同样使用 bodyScroll=false，避免嵌套外层滚动。"
+          "MenuOptions.pageScroll 默认 true；固定标签页使用 false，由 Tabs.height=0.f 管理正文滚动。Card 中同样使用 bodyScroll=false，避免嵌套外层滚动。",
+          "sidebarCollapsible 默认 false，保留图标栏；启用后 sidebarExpandedWidth 由项目指定，窗口变窄只折叠，不按比例挤压。sidebarAutoCollapse 按 sidebarBreakpoint 和正文最小分配临时折叠，自动折叠时隐藏按钮并归还导航空间。",
+          "MenuState::sidebarCollapsed 只保存手动偏好；自动折叠不覆盖，窗口恢复后还原。应用自行持久化；按钮释放后更新偏好，下一帧变更布局，不重复提交插槽。sidebarCollapseLabel/sidebarExpandLabel 可本地化。",
+          "brandText/brandIconSlot 提供紧凑的 Logo + 名称，折叠后只显示居中 Logo；brandSlot 可覆盖整行，接收扣除内边距的 LU 宽高及有效 collapsed，最多执行一次且受区域裁剪；Page.iconSlot/NavigationItem.iconSlot 使用 Canvas、屏幕像素矩形、含透明度的 tint 和 active，只绘图，不提交控件或输入。Page 含回调，用 const 数组而非 constexpr。",
+          "启用可折叠侧栏且未显式设置 components.menu.navigationTop 时，品牌行到导航使用 spacing.xl 分区留白（默认 24 LU），展开和折叠一致，不复用菜单项间距。底部按钮默认区域高 38 LU，上下各留 6 LU；显式 navigationTop 仍控制导航起点。"
         ],
         "en": [
           "DrawMenu Page has id/title/description/icon. MenuOptions exposes movable/resizable/minimum/footerText. The overlay callback runs after page content.",
           "Pass Card logical sizeLU; header/body/footer execute at most once with independently scrolling body. Automatic footer height uses the prior frame; supply footerHeight for explicit allocation.",
           "Product Scrollbar uses shared 4-LU hover bars with a stable internal 8-LU rail per enabled axis, outside content and without caller padding. Callers own Collapse state.",
-          "MenuOptions.pageScroll defaults to true. Use false with Tabs.height=0.f for a fixed header and pane-owned scrolling. In Card, use bodyScroll=false to avoid an outer scroll region."
+          "MenuOptions.pageScroll defaults to true. Use false with Tabs.height=0.f for a fixed header and pane-owned scrolling. In Card, use bodyScroll=false to avoid an outer scroll region.",
+          "sidebarCollapsible defaults to false for the original icon rail. When enabled, the application sets sidebarExpandedWidth; narrow windows collapse instead of squeezing it. sidebarAutoCollapse uses sidebarBreakpoint and the minimum body allocation, hiding the toggle and reclaiming its navigation space while automatically collapsed.",
+          "MenuState::sidebarCollapsed stores the manual preference only; responsive collapse preserves it and widening restores it. The application owns persistence. Toggle release updates the preference for the next frame without replaying slots. Localize sidebarCollapseLabel/sidebarExpandLabel.",
+          "brandText/brandIconSlot provide a compact logo + name row with a centered logo when collapsed; brandSlot overrides the row and receives padded content dimensions in LU and effective collapsed mode, runs at most once and is clipped. Page.iconSlot/NavigationItem.iconSlot receive Canvas, a screen-pixel rectangle, alpha-inclusive tint and active: draw only, with no flow controls or input items. Page contains a callback; use const arrays rather than constexpr.",
+          "With sidebarCollapsible enabled and no explicit components.menu.navigationTop, the brand-to-navigation section gap uses spacing.xl (24 LU by default) in both modes, independently of navigation item spacing. The bottom toggle defaults to a 38-LU allocation with 6 LU above and below; explicit navigationTop still controls the navigation start."
         ]
       }
     },
@@ -389,8 +399,8 @@
         "en": "Menu shell, card and theme"
       },
       "notes": {
-        "zh": "组合五个页面，包含固定标签栏、独立滚动正文和填满父区域的 Table，并在独立 overlay 插槽提交弹窗。ConfigureAppearance 需在绘制作用域外调用。",
-        "en": "Compose five pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes."
+        "zh": "组合五个页面，包含固定标签栏、独立滚动正文和填满父区域的 Table，并在独立 overlay 插槽提交弹窗。ConfigureAppearance 需在绘制作用域外调用。 菜单模板演示自定义 Logo 和菜单图标、固定展开宽度及调用方持有的折叠偏好；跨进程保存由应用在绘制之外处理。",
+        "en": "Compose five pages including fixed tabs, independently scrolling content and a fill Table. Submit dialogs in the separate overlay slot. ConfigureAppearance runs outside drawing scopes. The menu recipe demonstrates custom branding and navigation icons, a fixed expanded width and caller-owned collapse preference; the application persists that preference outside drawing."
       }
     },
     {
@@ -724,10 +734,12 @@
     },
     "NavigationMenu": {
       "zh": [
-        "只做流式导航，不带路由、页面或滚动条；宿主分配空间。"
+        "只做流式导航，不带路由、页面或滚动条；宿主分配空间。",
+        "iconSlot 为只绘图的 Canvas 回调，使用传入屏幕像素框和 tint，不再缩放、不提交交互；激活标记预留独立间距，长标签省略并显示 Tooltip。"
       ],
       "en": [
-        "Flow navigation only, without routing, pages or scrollbar; parent supplies allocation."
+        "Flow navigation only, without routing, pages or scrollbar; parent supplies allocation.",
+        "iconSlot is a drawing-only Canvas callback: use its screen-pixel bounds and tint without another scale or input item. The active marker has a separate gutter; truncated labels expose a Tooltip."
       ]
     },
     "Dropdown": {
@@ -784,10 +796,18 @@
     },
     "Menu": {
       "zh": [
-        "填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗；库内平衡导航轨道留白，图标对齐侧栏中心，无需客户端偏移。"
+        "填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗；导航独立滚动，顶部品牌、底部折叠按钮与版本信息固定。",
+        "sidebarCollapsible 默认 false，保留图标栏；启用后 sidebarExpandedWidth 由项目指定，窗口变窄只折叠，不按比例挤压。sidebarAutoCollapse 按 sidebarBreakpoint 和正文最小分配临时折叠，自动折叠时隐藏按钮并归还导航空间。",
+        "MenuState::sidebarCollapsed 只保存手动偏好；自动折叠不覆盖，窗口恢复后还原。应用自行持久化；按钮释放后更新偏好，下一帧变更布局，不重复提交插槽。sidebarCollapseLabel/sidebarExpandLabel 可本地化。",
+        "brandText/brandIconSlot 提供紧凑的 Logo + 名称，折叠后只显示居中 Logo；brandSlot 可覆盖整行，接收扣除内边距的 LU 宽高及有效 collapsed，最多执行一次且受区域裁剪；Page.iconSlot/NavigationItem.iconSlot 使用 Canvas、屏幕像素矩形、含透明度的 tint 和 active，只绘图，不提交控件或输入。Page 含回调，用 const 数组而非 constexpr。",
+        "启用可折叠侧栏且未显式设置 components.menu.navigationTop 时，品牌行到导航使用 spacing.xl 分区留白（默认 24 LU），展开和折叠一致，不复用菜单项间距。底部按钮默认区域高 38 LU，上下各留 6 LU；显式 navigationTop 仍控制导航起点。"
       ],
       "en": [
-        "Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay. Library balances navigation rail gutters to center icons in the sidebar; no caller offset."
+        "Disable pageScroll when a filling child owns scrolling; submit dialogs in overlay. Navigation scrolls independently; branding, the collapse button and version information stay fixed.",
+        "sidebarCollapsible defaults to false for the original icon rail. When enabled, the application sets sidebarExpandedWidth; narrow windows collapse instead of squeezing it. sidebarAutoCollapse uses sidebarBreakpoint and the minimum body allocation, hiding the toggle and reclaiming its navigation space while automatically collapsed.",
+        "MenuState::sidebarCollapsed stores the manual preference only; responsive collapse preserves it and widening restores it. The application owns persistence. Toggle release updates the preference for the next frame without replaying slots. Localize sidebarCollapseLabel/sidebarExpandLabel.",
+        "brandText/brandIconSlot provide a compact logo + name row with a centered logo when collapsed; brandSlot overrides the row and receives padded content dimensions in LU and effective collapsed mode, runs at most once and is clipped. Page.iconSlot/NavigationItem.iconSlot receive Canvas, a screen-pixel rectangle, alpha-inclusive tint and active: draw only, with no flow controls or input items. Page contains a callback; use const arrays rather than constexpr.",
+        "With sidebarCollapsible enabled and no explicit components.menu.navigationTop, the brand-to-navigation section gap uses spacing.xl (24 LU by default) in both modes, independently of navigation item spacing. The bottom toggle defaults to a 38-LU allocation with 6 LU above and below; explicit navigationTop still controls the navigation start."
       ]
     },
     "Layout": {

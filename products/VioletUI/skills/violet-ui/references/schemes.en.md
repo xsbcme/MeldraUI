@@ -1,4 +1,4 @@
-# VioletUI 0.14.0 · Hosting schemes
+# VioletUI 0.15.0 · Hosting schemes
 
 [中文](schemes.md) | **English**
 

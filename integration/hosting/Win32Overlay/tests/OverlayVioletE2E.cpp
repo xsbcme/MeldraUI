@@ -41,7 +41,7 @@ int main(int argc, char **argv)
         violet_ui::MenuState menu;
         bool enabled = true;
         unsigned applied = 0;
-        constexpr violet_ui::Page pages[] = {{"overlay", "Overlay", "VioletUI rendered by the overlay host"}};
+        const violet_ui::Page pages[] = {{"overlay", "Overlay", "VioletUI rendered by the overlay host"}};
         meldra::hosting::Win32OverlayOptions options;
         options.title = L"MeldraUI Overlay E2E";
         options.x = 140;

@@ -57,7 +57,7 @@
 
 | 组件 | 核对项 |
 |---|---|
-| [NavigationMenu](api-navigation.md) | ☐ 只做流式导航，不带路由、页面或滚动条；宿主分配空间。 |
+| [NavigationMenu](api-navigation.md) | ☐ 只做流式导航，不带路由、页面或滚动条；宿主分配空间。 ☐ iconSlot 为只绘图的 Canvas 回调，使用传入屏幕像素框和 tint，不再缩放、不提交交互；激活标记预留独立间距，长标签省略并显示 Tooltip。 |
 | [Dropdown](api-navigation.md) | ☐ reference 遵守单项锚点；只在激活帧返回动作，不保存选择。 |
 | [Tabs](api-navigation.md) | ☐ height 未设为自然布局，0 填满有界父级；表格页设 bodyScroll=false；表头不换行。 |
 | [TabPane](api-navigation.md) | ☐ 值和 ID 唯一；只借用本次调用；未知选择不绘制内容。 |
@@ -73,7 +73,7 @@
 
 | 组件 | 核对项 |
 |---|---|
-| [Menu](api-containers.md) | ☐ 填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗；库内平衡导航轨道留白，图标对齐侧栏中心，无需客户端偏移。 |
+| [Menu](api-containers.md) | ☐ 填满子容器滚动时关闭 pageScroll；overlay 中提交弹窗；导航独立滚动，顶部品牌、底部折叠按钮与版本信息固定。 ☐ sidebarCollapsible 默认 false，保留图标栏；启用后 sidebarExpandedWidth 由项目指定，窗口变窄只折叠，不按比例挤压。sidebarAutoCollapse 按 sidebarBreakpoint 和正文最小分配临时折叠，自动折叠时隐藏按钮并归还导航空间。 ☐ MenuState::sidebarCollapsed 只保存手动偏好；自动折叠不覆盖，窗口恢复后还原。应用自行持久化；按钮释放后更新偏好，下一帧变更布局，不重复提交插槽。sidebarCollapseLabel/sidebarExpandLabel 可本地化。 ☐ brandText/brandIconSlot 提供紧凑的 Logo + 名称，折叠后只显示居中 Logo；brandSlot 可覆盖整行，接收扣除内边距的 LU 宽高及有效 collapsed，最多执行一次且受区域裁剪；Page.iconSlot/NavigationItem.iconSlot 使用 Canvas、屏幕像素矩形、含透明度的 tint 和 active，只绘图，不提交控件或输入。Page 含回调，用 const 数组而非 constexpr。 ☐ 启用可折叠侧栏且未显式设置 components.menu.navigationTop 时，品牌行到导航使用 spacing.xl 分区留白（默认 24 LU），展开和折叠一致，不复用菜单项间距。底部按钮默认区域高 38 LU，上下各留 6 LU；显式 navigationTop 仍控制导航起点。 |
 | [Layout](api-containers.md) | ☐ 子回调按分配框自动填充、换行；嵌套用 Border 锚点。纯测量可重复，交互一次。 |
 | [Card](api-containers.md) | ☐ 子组件负责滚动时 bodyScroll=false；自然 footer 首帧为零，精确分配用 footerHeight。 |
 | [Scrollbar](api-containers.md) | ☐ 正文尺寸已排除独立轨道，勿再扣宽；可拖拽不代表宿主已转发滚轮。 |

@@ -1,10 +1,16 @@
 #pragma once
 #include <functional>
+#include <meldra/geometry/Geometry.h>
+#include <meldra/graphics/Canvas.h>
 #include <optional>
 #include <span>
 #include <violet_ui/widgets/Icon.h>
 namespace violet_ui
 {
+// Drawing-only callback. Bounds are screen pixels, already scaled and clipped; tint includes
+// inherited alpha. Submit Canvas drawing only, never flow items, input or another window.
+using NavigationIconSlot = std::function<void(
+    meldra::graphics::Canvas &, const meldra::geometry::Rect &boundsPx, meldra::Color tint, bool active)>;
 struct NavigationItem
 {
     int value;
@@ -12,6 +18,8 @@ struct NavigationItem
     std::string_view label;
     std::optional<IconName> icon;
     bool disabled = false;
+    // Replaces the built-in glyph without submitting another item or changing navigation focus.
+    NavigationIconSlot iconSlot;
 };
 struct NavigationMenuOptions
 {

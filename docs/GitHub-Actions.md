@@ -16,7 +16,7 @@ Artifacts 保留 14 天。正式分发使用版本附件。新增工作流不会
 
 ## 标签对应工作区版本
 
-根 `CMakeLists.txt` 当前为 MeldraUI `0.7.0`，产品清单分别为 VioletUI `0.14.0` 和 SlateUI `0.4.0`。工作区标签为 `v0.7.0`，不能用产品版本替代。源码合并并验证后，在仓库根运行：
+根 `CMakeLists.txt` 当前为 MeldraUI `0.7.0`，产品清单分别为 VioletUI `0.15.0` 和 SlateUI `0.4.0`。工作区标签为 `v0.7.0`，不能用产品版本替代。源码合并并验证后，在仓库根运行：
 
 ```powershell
 git tag v0.7.0

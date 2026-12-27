@@ -66,7 +66,7 @@ struct Fixture
     void Frame(const std::function<void()> &overlays = {}, const std::function<void()> &page = {})
     {
         ImGui::NewFrame();
-        constexpr Page pages[]{{"test", "Test", "Test"}};
+        const Page pages[]{{"test", "Test", "Test"}};
         DrawMenu(
             *ui, "OverlayTestMenu", pages, menu, {dpi, {1400, 1000}, {1400, 1000}},
             [&](Context &, int) {
@@ -415,7 +415,7 @@ void NestedAndExceptions()
     bool caught = false;
     try
     {
-        constexpr Page pages[]{{"test", "Test", "Test"}};
+        const Page pages[]{{"test", "Test", "Test"}};
         DrawMenu(
             *f.ui, "OverlayTestMenu", pages, f.menu, {96, {1400, 1000}, {1400, 1000}}, [](Context &, int) {},
             {}, [&](Context &) { draw(); });

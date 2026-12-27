@@ -30,11 +30,18 @@ inline void ConfigureAppearance(violet_ui::Context &ui)
 
 inline void DrawMenu(violet_ui::Context &ui, MenuState &state, const meldra::display::DisplayMetrics &display)
 {
-    constexpr violet_ui::Page pages[]{{"settings", "Settings", "Caller-owned form values"},
-                                      {"overlays", "Overlays", "Color popover and confirmation"},
-                                      {"pagination", "Pagination", "Caller-owned page and total"},
-                                      {"tabs", "Tabs", "Fixed header with independently scrolling content"},
-                                      {"table", "Table", "Stable keys, custom cells and caller-owned pagination"}};
+    const violet_ui::Page pages[]{
+        {"settings", "Settings", "Caller-owned form values", violet_ui::IconName::Settings,
+         [](meldra::graphics::Canvas &canvas, const meldra::geometry::Rect &bounds, meldra::Color tint,
+            bool) {
+             canvas.AddCircle({bounds.x + bounds.width / 2, bounds.y + bounds.height / 2},
+                              bounds.width * .35f, tint, 0, bounds.width * .08f);
+         }},
+        {"overlays", "Overlays", "Color popover and confirmation", violet_ui::IconName::Folder},
+        {"pagination", "Pagination", "Caller-owned page and total", violet_ui::IconName::ChevronRight},
+        {"tabs", "Tabs", "Fixed header with independently scrolling content", violet_ui::IconName::Menu},
+        {"table", "Table", "Stable keys, custom cells and caller-owned pagination",
+         violet_ui::IconName::Grid}};
     violet_ui::DrawMenu(
         ui, "usage-menu", pages, state.menu, display,
         [&](violet_ui::Context &context, int page) {
@@ -66,7 +73,16 @@ inline void DrawMenu(violet_ui::Context &ui, MenuState &state, const meldra::dis
                 }
             });
         },
-        {.footerText = "VioletUI usage recipes", .pageScroll = false},
+        {.footerText = "VioletUI usage recipes",
+         .pageScroll = false,
+         .sidebarCollapsible = true,
+         .brandText = "My Application",
+         .brandIconSlot =
+             [](meldra::graphics::Canvas &canvas, const meldra::geometry::Rect &bounds, meldra::Color tint,
+                bool) {
+                 canvas.AddCircle({bounds.x + bounds.width / 2, bounds.y + bounds.height / 2},
+                                  bounds.width * .35f, tint, 0, bounds.width * .08f);
+             }},
         [&](violet_ui::Context &context) { DrawOverlays(context, state.overlays); });
 }
 } // namespace violet_ui_examples

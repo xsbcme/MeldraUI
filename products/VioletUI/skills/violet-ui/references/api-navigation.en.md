@@ -1,4 +1,4 @@
-# VioletUI 0.14.0 · Navigation and pagination
+# VioletUI 0.15.0 · Navigation and pagination
 
 [中文](api-navigation.md) | **English**
 
@@ -10,17 +10,24 @@ Generated from public headers. Declarations, parameter types, default values and
 - Tabs headers stay on one row with edge arrows on overflow. Selection or layout changes reveal the active tab; manual browsing preserves selection. Unset height keeps inline content, 0.f fills the parent, and positive LU bounds the total height with a fixed header and scrolling pane.
 - Pagination pages start at 1, with total>=0 and pageSize>0. The application fetches data after Changed. Empty ranges are 0/0.
 - Pagination becomes compact on narrow allocations without wrapping and restores on widening. layout/pageSizes are borrowed spans.
+- iconSlot is a drawing-only Canvas callback: use its screen-pixel bounds and tint without another scale or input item. The active marker has a separate gutter; truncated labels expose a Tooltip.
 
 ## violet_ui/components/NavigationMenu.h
 
 ```cpp
 #pragma once
 #include <functional>
+#include <meldra/geometry/Geometry.h>
+#include <meldra/graphics/Canvas.h>
 #include <optional>
 #include <span>
 #include <violet_ui/widgets/Icon.h>
 namespace violet_ui
 {
+// Drawing-only callback. Bounds are screen pixels, already scaled and clipped; tint includes
+// inherited alpha. Submit Canvas drawing only, never flow items, input or another window.
+using NavigationIconSlot = std::function<void(
+    meldra::graphics::Canvas &, const meldra::geometry::Rect &boundsPx, meldra::Color tint, bool active)>;
 struct NavigationItem
 {
     int value;
@@ -28,6 +35,8 @@ struct NavigationItem
     std::string_view label;
     std::optional<IconName> icon;
     bool disabled = false;
+    // Replaces the built-in glyph without submitting another item or changing navigation focus.
+    NavigationIconSlot iconSlot;
 };
 struct NavigationMenuOptions
 {

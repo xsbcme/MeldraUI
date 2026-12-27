@@ -119,7 +119,7 @@ int RunOverlayScene(const SceneOptions &options)
         bool enabled = true;
         unsigned applied = 0;
         bool menuVisible = true;
-        constexpr violet_ui::Page pages[] = {
+        const violet_ui::Page pages[] = {
             {"overlay", "Overlay", "VioletUI hosted by MeldraUI.Hosting.Win32Overlay"}};
         const HWND target = FindWindowW(L"MeldraUI.OverlayDemo.Target", nullptr);
         auto makeOptions = [&](const std::wstring &title, bool clickThrough) {
