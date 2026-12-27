@@ -8,7 +8,7 @@ endif()
 if(NOT TARGET MeldraUI.Renderer.Dx11)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../renderers" "${CMAKE_CURRENT_BINARY_DIR}/renderers")
 endif()
-add_library(MeldraUI.Hosting.Win32Overlay STATIC src/Win32Overlay.cpp
+add_library(MeldraUI.Hosting.Win32Overlay STATIC src/Win32Overlay.cpp src/CompositionSurface.cpp src/InteractiveRegions.cpp
     src/backends/D3D11/D3D11OverlayBackend.cpp)
 add_library(MeldraUI::Hosting::Win32Overlay ALIAS MeldraUI.Hosting.Win32Overlay)
 target_include_directories(MeldraUI.Hosting.Win32Overlay PUBLIC include PRIVATE src)
@@ -18,7 +18,7 @@ target_link_libraries(MeldraUI.Hosting.Win32Overlay
 target_compile_definitions(MeldraUI.Hosting.Win32Overlay PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 meldra_target(MeldraUI.Hosting.Win32Overlay)
 
-add_library(MeldraUI.Hosting.Win32Overlay.D3D12 STATIC src/Win32Overlay.cpp
+add_library(MeldraUI.Hosting.Win32Overlay.D3D12 STATIC src/Win32Overlay.cpp src/CompositionSurface.cpp src/InteractiveRegions.cpp
     src/backends/D3D12/D3D12OverlayBackend.cpp)
 add_library(MeldraUI::Hosting::Win32Overlay.D3D12 ALIAS MeldraUI.Hosting.Win32Overlay.D3D12)
 target_include_directories(MeldraUI.Hosting.Win32Overlay.D3D12 PUBLIC include PRIVATE src)
@@ -29,6 +29,16 @@ target_compile_definitions(MeldraUI.Hosting.Win32Overlay.D3D12 PRIVATE UNICODE _
 meldra_target(MeldraUI.Hosting.Win32Overlay.D3D12)
 
 if(BUILD_TESTING)
+    add_executable(MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests
+        tests/ResourcesAndRegionsTests.cpp src/InteractiveRegions.cpp)
+    target_include_directories(MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests PRIVATE src include)
+    target_link_libraries(MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests
+        PRIVATE MeldraUI.UiRuntime user32 gdi32)
+    target_compile_definitions(MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests
+        PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+    meldra_target(MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests)
+    add_test(NAME Hosting.Win32Overlay.ResourcesAndRegions
+        COMMAND MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests)
     add_executable(MeldraUI.Hosting.Win32Overlay.Tests tests/OverlayTests.cpp)
     target_link_libraries(MeldraUI.Hosting.Win32Overlay.Tests PRIVATE MeldraUI.Hosting.Win32Overlay)
     target_compile_definitions(MeldraUI.Hosting.Win32Overlay.Tests PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)

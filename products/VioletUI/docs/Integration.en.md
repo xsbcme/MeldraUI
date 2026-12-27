@@ -115,6 +115,8 @@ runtime.RemoveImage(image);
 
 The host supplies CPU RGBA8 bytes. Old completed frames retain their texture versions after update/removal. Canvas/Drawing/ItemRef are valid only in their frame; RenderFrame owns mesh/texture snapshots and may outlive Runtime. Native GPU texture import is not implemented.
 
+Custom drawings can live inside menu or Card content: `Painter()` draws in the current window and `Draw().ReservePx()` reserves layout space; use `BackgroundCanvas()` for the client-area background. Logo/menu icons have their own drawing slots. Primitive composition and `AddTriangles()` meshes share the existing submission path; Canvas does not automatically add clicking, dragging or focus. See the bundled [UiCore custom drawing](../../../shared/UiCore/README.en.md) and [UiRuntime](../../../shared/UiRuntime/README.en.md) for examples, units and extension boundaries.
+
 Standalone controls run in a FrameScope and StyleScope, optionally composed with ContainerRuntime and WindowContainer/ChildContainer. They do not require DrawMenu. See [containers](../../../docs/Containers.en.md).
 
 ## Components, theme and overlays

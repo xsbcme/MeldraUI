@@ -4,6 +4,27 @@
 
 本页记录工作区验证基线与复现方法。测试结果与源码版本、构建选项和运行环境相关；自动构建结果以对应提交的 Actions 记录为准。
 
+## Canvas 使用说明与 0.8.0 发布准备（2026-12-27）
+
+- 工作区版本准备为 0.8.0，VioletUI 0.15.0 / SlateUI 0.4.0 产品版本不变；同步双语发布范围、迁移说明、Canvas 用法与生成 API/Skill 参考。Canvas 为既有公开能力，没有新增绘制 API。
+- UiCore 中英文文档使用相同代码片段；包外客户程序仅链接公开 MeldraUI.UiRuntime 目标，在 144 DPI 下通过 Release 编译与运行，输出 92 vertices。
+- 两产品的 `--with-integrations` 独立源码包重新导出并解压到工作区之外：VioletUI 的 504 项、SlateUI 的 294 项文件摘要全部匹配；各自六份相关指南的 37 / 28 个本地链接均有效且留在包内。
+- UsageSkillsTests.py 10/10、ExportProductTests.py 30/30、BuildVersionTests.py 4/4、ArchitectureTests.py 3/3、DemoPackageTests.py 11/11 通过；147 个生成文件无过期，220 个 Markdown 的 1236 个本地链接无失败，20 张 PNG 与四份图库文档同步，着色器生成契约检查通过。
+- 源码的 Debug / Release 各 10 项相关 CTest 结果见下节；随后仅调整文档与工作区版本，未重复硬件测试或进行新的人工视觉验收。0.8.0 标签与 Release 尚未创建，正式发布流水线仍待发布标签触发。
+
+## Win32 透明叠加层链路收敛与生命周期修复（2026-12-27）
+
+Windows x64 / Visual Studio 2022：
+
+- 两个图形后端的交换链描述、DirectComposition 绑定、Resize 与 Present 收敛至模块私有 CompositionSurface；设备、队列、绘制目标和 GPU 同步保留在后端。绘制仍走 Runtime → RenderFrame → 正式 Dx11/Dx12 提交器，无新增公开组件或第二套 Canvas/资源上传链路。调整尺寸只有在交换链及绘制目标创建成功后才提交尺寸缓存。
+- 隐藏与最小化统一推进空 Runtime 帧，跳过内容回调与 GPU 提交，不增加公开呈现帧索引；沿平台失焦路径释放鼠标捕获，引擎失焦路径清除按住状态及排队的快速点击、文字和滚轮。消息等待只补足距本实例上次 Draw 返回不足 10 ms 的部分，避免隐藏循环空转。
+- Debug / Release 各通过 10 项相关 CTest：两个 Containers、Engine.InputLifecycle、VioletUI.Keybind / Overlays、Hosting.Win32Overlay.ResourcesAndRegions，以及 D3D11/D3D12 各自的宿主核心与 VioletUI E2E。真实 Win32 消息检查按住鼠标时隐藏、捕获取消、恢复后的新按下/松开、隐藏关闭、帧索引和有界等待；原生引擎回归另检查 trickled 输入清理及同批次失焦/恢复后的新键盘与文字事件。VioletUI E2E 为实际窗口绘制与关闭回归，不代表所有按钮已经自动点击。
+- 无 GPU 的资源/区域回归通过：实际 Win32 区域并集与清空、坐标越界拒绝、非法 HWND 造成系统提交失败后保留原区域并能重试；事件句柄在取得后抛异常时自动释放。DX12 Fence 事件改为同一 RAII 所有权；本次没有注入真实 DX12 提交器构造失败。
+- ArchitectureTests.py 3/3、UsageSkillsTests.py 10/10、ExportProductTests.py 30/30 通过。双语架构、模块说明、公开 API 注释和两个产品的生成使用参考保持同步。
+- VioletUI 0.15.0 的 `--with-integrations` 独立源码 ZIP 已导出并解压到工作区之外，504 项文件摘要全部核对。只链接包内公开产品及宿主目标的 D3D11/D3D12 客户程序和 source-overlay 使用模板均通过 Release 构建；两个客户程序分别完成 3 次菜单呈现、3 次隐藏调用、恢复与关闭，退出码均为 0。构建仅使用包内固定源码，无下载与工作区回退。使用模板仅检查编译，未记作交互验收。
+- `UpdateUsageSkills.py --check`：147 个生成文件无过期；`VerifyDocs.py`：220 个 Markdown、1220 个本地链接无失败；`git diff --check` 通过。
+- 范围：以上为本机自动输入、生命周期、实际窗口绘制与交付检查；未进行跨屏混合 DPI、人工视觉验收、设备丢失恢复或真实 GPU/GDI 资源耗尽故障注入。
+
 ## Card 尺寸参数与公共 Grid（2026-12-27）
 
 Windows x64 / Visual Studio 2022：

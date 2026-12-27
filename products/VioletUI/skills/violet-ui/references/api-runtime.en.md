@@ -10,6 +10,9 @@ Generated from public headers. Declarations, parameter types, default values and
 - Read DisplayMetrics from the current system window. Convert LU by DPI once. Pointer positions use drawing pixels; framebufferScale is separate from layout scaling.
 - AddFont copies font data outside frames; AddImage takes CPU RGBA8. Handles belong to Runtime. Canvas/Drawing/ItemRef are frame-local; RenderFrame may be retained.
 - Forward all input before BeginFrame. Apply hostEffects after End for cursor/IME and application input policy. The host owns windows, devices, submission, synchronization and Present.
+- Canvas composes primitives, text, CPU images and AddTriangles meshes into the same RenderFrame. Painter draws in the current window; BackgroundCanvas draws the client-area background below all UI windows.
+- For container custom content, get the origin with Draw().CursorPx() and reserve space with ReservePx(). Positions, clipping and line widths use drawing pixels; convert LU once using current DPI. Canvas does not advance layout.
+- Drawing callbacks do not automatically provide clicking, dragging, focus or capture. New interactive widgets must reuse the owning engine mechanisms. Client-defined shaders, native GPU command callbacks and GPU texture import are not provided.
 
 ## meldra/core/Types.h
 
@@ -518,6 +521,7 @@ class InputQueue
     }
     void Keyboard(Key key, bool down);
     void Text(std::string_view utf8);
+    // Focus loss cancels held input and pending engine events preceding it, including trickled text/clicks.
     void Focus(bool focused)
     {
         Event e;

@@ -4,6 +4,27 @@
 
 This page records workspace validation baselines and reproduction steps. Results depend on source version, build options and environment. Consult the matching commit's Actions run for automated build results.
 
+## Canvas usage guidance and 0.8.0 release preparation (December 27, 2026)
+
+- The workspace version is prepared as 0.8.0; product versions remain VioletUI 0.15.0 / SlateUI 0.4.0. Bilingual release scope, migration guidance, Canvas usage and generated API/Skill references are synchronized. Canvas is an existing public capability; no drawing API is added.
+- The Chinese and English UiCore guides contain the same code snippet. An external consumer linking only the public MeldraUI.UiRuntime target builds and runs in Release at 144 DPI, producing 92 vertices.
+- Both standalone source packages are exported again with `--with-integrations` and extracted outside the workspace: all 504 VioletUI and 294 SlateUI file digests match. The 37 / 28 local links in six related guides per product resolve and stay inside their package.
+- UsageSkillsTests.py 10/10, ExportProductTests.py 30/30, BuildVersionTests.py 4/4, ArchitectureTests.py 3/3 and DemoPackageTests.py 11/11 pass. All 147 generated files are current; 1236 local links in 220 Markdown files have no failures; 20 PNGs and four gallery documents are current; the shader generation contract check passes.
+- The ten related CTests per Debug / Release configuration are recorded below. Only documentation and the workspace version changed afterward; hardware tests and manual visual acceptance were not repeated. The 0.8.0 tag and Release have not been created; the formal release workflow still awaits a release tag.
+
+## Win32 overlay pipeline consolidation and lifecycle fixes (December 27, 2026)
+
+Windows x64 / Visual Studio 2022:
+
+- Both graphics backends share the module-private CompositionSurface for swap-chain description, DirectComposition binding, Resize and Present. Devices, queues, render targets and GPU synchronization remain backend-specific. Drawing still uses Runtime → RenderFrame → the official Dx11/Dx12 renderers, with no new public component or second Canvas/resource upload path. Size caches commit only after the swap chain and render targets are ready.
+- Hidden and minimized surfaces advance empty Runtime frames without content callbacks, GPU submission or public presentation-index increments. The platform focus-loss path releases mouse capture; engine focus loss cancels held input and queued fast clicks, text and wheel events. Message waiting only fills the portion of 10 ms not already elapsed since this instance's previous Draw returned, preventing hidden-loop spinning.
+- Debug and Release each pass 10 related CTests: both Containers tests, Engine.InputLifecycle, VioletUI.Keybind / Overlays, Hosting.Win32Overlay.ResourcesAndRegions, and the D3D11/D3D12 core host and VioletUI E2E tests. Real Win32 messages cover hiding while a mouse button is held, capture cancellation, fresh press/release after restoration, hidden closing, frame indices and bounded waiting. Native engine checks also cover trickled-input cancellation and fresh keyboard/text events after same-batch focus loss/restoration. VioletUI E2E validates real-window drawing and closing; it does not automatically click every button.
+- GPU-free resource/region checks pass: real Win32 region union and clearing, coordinate rejection, retaining the previous region and retrying after an invalid HWND causes OS submission failure, and event-handle release when an exception follows acquisition. The DX12 Fence event now uses the same RAII ownership; no actual DX12 renderer-construction failure was injected.
+- ArchitectureTests.py 3/3, UsageSkillsTests.py 10/10 and ExportProductTests.py 30/30 pass. Bilingual architecture/module guidance, public API comments and both products' generated usage references are synchronized.
+- The VioletUI 0.15.0 standalone source ZIP with `--with-integrations` is exported and extracted outside the workspace; all 504 file digests match. D3D11/D3D12 consumer programs and the source-overlay usage template build in Release using only public product/host targets from the package. Each consumer completes three presented menu frames, three hidden calls, restoration and closing with exit code 0. Builds use bundled pinned sources without downloads or workspace fallback. The usage template is compile-checked, not counted as interactive acceptance.
+- `UpdateUsageSkills.py --check`: 147 generated files current; `VerifyDocs.py`: 220 Markdown files and 1220 local links without failures; `git diff --check` passes.
+- Scope: local automated input, lifecycle, real-window drawing and delivery checks. Cross-monitor mixed-DPI/manual visual acceptance, device-loss recovery and actual GPU/GDI resource-exhaustion injection were not performed.
+
 ## Card size parameters and shared Grid (December 27, 2026)
 
 Windows x64 / Visual Studio 2022:

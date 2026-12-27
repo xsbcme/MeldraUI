@@ -26,6 +26,8 @@ Runtime 必须先于 Context 创建、后于其销毁；仅 UI 线程使用，Fr
 
 Theme 使用 meldra::Color/Rgba8 和 LU 尺寸，在本实例 StyleScope 外 SetTheme。ID 与文案独立，Input 使用可写零结尾缓冲区，Select 使用调用方 optional<int>；Card 尺寸为 LU、标题固定、正文独立滚动。系统 DPI 自动适配，分辨率变化只改变空间。
 
+菜单和 Card 内容可通过 `runtime.Painter()` 自绘，配合 `Draw().ReservePx()` 预留空间；`BackgroundCanvas()` 绘制客户区背景。图元组合与 `AddTriangles()` 网格共用 RenderFrame，Canvas 不自动添加点击、拖拽或焦点。单位、生命周期、示例及 GPU 扩展边界见包内 [UiCore 自定义绘制](../../../shared/UiCore/README.md)与 [UiRuntime](../../../shared/UiRuntime/README.md)。
+
 MELDRA_UI_BUILD_SAMPLES=ON 编译不依赖图形设备的 SlateUI.Sample。默认源码包只带 UI，--with-integrations 带正式 Win32/DX9/DX11/DX12/Vulkan 接入，--with-demos 再带 SlateUI 的 DX11 比较演示；不存在其他产品。
 
 可选接入与资源同步契约见包内[架构](../../../docs/Architecture.md)；客户自己提供设备、窗口和 Present。提交器 ResetResources/销毁前先等待相关 GPU 提交完成。当前只有 ImGui UI 引擎，完全移除它需要实现私有引擎契约并替换所选提交器的私有实现。

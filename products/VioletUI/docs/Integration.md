@@ -112,6 +112,8 @@ runtime.RemoveImage(image);
 
 Canvas/Drawing 通过 runtime.Painter()/Draw() 取得，只有所属帧内有效。Canvas 的坐标为绘制像素；公开 Draw 提供占位、文字、ID、禁用和换行辅助。ItemRef 只在当前帧有效；RenderFrame 则拥有网格和纹理快照，可在下一帧及 Runtime 销毁后保留。当前图片只提供 CPU RGBA8，尚无 GPU 原生纹理导入接口。
 
+自定义绘制可嵌入菜单或 Card 内容：`Painter()` 绘制当前窗口，`Draw().ReservePx()` 预留布局；全客户区背景使用 `BackgroundCanvas()`。Logo/菜单图标可使用各自绘图插槽。图元组合与 `AddTriangles()` 自定义网格均走现有提交链路；Canvas 不自动提供点击、拖拽或焦点。示例、单位及扩展边界见包内 [UiCore 自定义绘制](../../../shared/UiCore/README.md)与 [UiRuntime](../../../shared/UiRuntime/README.md)。
+
 独立控件可在 FrameScope 内使用 StyleScope，组合 meldra::containers::ContainerRuntime(runtime) 与 WindowContainer/ChildContainer；无视觉容器用法见[公共容器](../../../docs/Containers.md)。不依赖 DrawMenu 的固定页面或宿主原生窗口。
 
 ## 组件和状态

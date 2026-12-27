@@ -81,6 +81,8 @@ MeldraUI.Hosting.Win32Overlay 是独立于产品 UI 和内部演示的可选静�
 
 输入路径与渲染层次分离：`clickThrough=true` 为无重定向表面、分层鼠标穿透、预乘 Alpha 的零接触模式；`clickThrough=false` 可接收产品输入，`SetInteractiveRegions` 以窗口区域限定可点击的产品矩形，其余透明区域透传到目标。非交互 HUD 绘制（Canvas 图形、文本、动态标记）应放在独立的 `clickThrough=true` 层；每个拥有平台/输入绑定的 `Win32Overlay` 使用自己的 `meldra::Runtime`，避免两个帧循环互相覆盖焦点/指针。功能菜单显隐属于业务状态，宿主不内置按键或菜单状态；隐私等业务配置由业务运行时持有，宿主提供 `SetCaptureExclusion`/`CaptureExclusion`，多叠加层由薄 `Win32OverlayCaptureGroup` 原子应用与回滚。菜单开关、Canvas HUD、目标按钮透传与目标绑定演示见 support/demo/overlay-demo；API、限制与测试边界见 integration/hosting/Win32Overlay 双语 README。
 
+透明表面的公共交换链参数、DirectComposition target/visual 绑定、Resize 与 Present 集中于模块私有 CompositionSurface；设备、队列、渲染目标与 GPU 同步保留在后端。隐藏/最小化仍通过同一 Runtime 推进空帧并取消输入，跳过产品回调与提交，按本实例调用间隔补足最多 10 ms 的消息等待；不改变已呈现帧索引。交互区域先通过 Win32 应用，成功后提交缓存；区域与 Fence 事件均有明确的 RAII 所有权。
+
 ## 设计方式
 
 - Runtime 是窄门面，FrameScope 使用 RAII，Context/StyleScope 使用 PImpl 隐藏实现；普通控件保持类型明确的函数和值对象。

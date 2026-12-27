@@ -93,13 +93,19 @@
           "Runtime 先创建后销毁；Context、输入和帧都在 UI 线程串行使用。FrameScope.End 仅一次，返回拥有数据的 RenderFrame。",
           "DisplayMetrics 来自当前系统窗口；LU 按 DPI 换算一次。Pointer 为绘制像素，framebufferScale 独立，不用分辨率给样式再乘倍率。",
           "AddFont 在帧外复制字体数据；AddImage 接收 CPU RGBA8。句柄属于 Runtime；Canvas/Drawing/ItemRef 仅当帧有效，RenderFrame 可保留。",
-          "BeginFrame 前完整转发输入；End 后根据 hostEffects 应用鼠标/IME 和业务输入策略。宿主拥有窗口、设备、提交、同步与 Present。"
+          "BeginFrame 前完整转发输入；End 后根据 hostEffects 应用鼠标/IME 和业务输入策略。宿主拥有窗口、设备、提交、同步与 Present。",
+          "Canvas 支持图元组合、文字、CPU 图片及 AddTriangles 自定义三角网格，统一生成 RenderFrame；Painter 绘制当前窗口，BackgroundCanvas 绘制所有 UI 窗口下方的客户区背景。",
+          "容器内自绘先用 Draw().CursorPx() 取得原点，再用 ReservePx() 预留空间；位置、裁剪、线宽均为绘制像素，LU 按当前 DPI 换算一次。Canvas 本身不推进布局。",
+          "绘图回调不自动提供点击、拖拽、焦点或捕获，新增交互控件须复用所属引擎机制。当前无客户自定义 shader、原生 GPU 命令回调或 GPU 纹理导入接口。"
         ],
         "en": [
           "Construct Runtime first and destroy it last. Context, input and frames use one serial UI thread. End a FrameScope once to obtain owning RenderFrame data.",
           "Read DisplayMetrics from the current system window. Convert LU by DPI once. Pointer positions use drawing pixels; framebufferScale is separate from layout scaling.",
           "AddFont copies font data outside frames; AddImage takes CPU RGBA8. Handles belong to Runtime. Canvas/Drawing/ItemRef are frame-local; RenderFrame may be retained.",
-          "Forward all input before BeginFrame. Apply hostEffects after End for cursor/IME and application input policy. The host owns windows, devices, submission, synchronization and Present."
+          "Forward all input before BeginFrame. Apply hostEffects after End for cursor/IME and application input policy. The host owns windows, devices, submission, synchronization and Present.",
+          "Canvas composes primitives, text, CPU images and AddTriangles meshes into the same RenderFrame. Painter draws in the current window; BackgroundCanvas draws the client-area background below all UI windows.",
+          "For container custom content, get the origin with Draw().CursorPx() and reserve space with ReservePx(). Positions, clipping and line widths use drawing pixels; convert LU once using current DPI. Canvas does not advance layout.",
+          "Drawing callbacks do not automatically provide clicking, dragging, focus or capture. New interactive widgets must reuse the owning engine mechanisms. Client-defined shaders, native GPU command callbacks and GPU texture import are not provided."
         ]
       }
     },

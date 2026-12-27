@@ -1,16 +1,16 @@
-#include "Keys.h"
 #include "BindingCapture.h"
+#include "Keys.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
 #include <cstring>
 #include <imgui_internal.h>
+#include <limits>
 #include <meldra/detail/Engine.h>
 #include <meldra/engine/NativeAccess.h>
 #include <meldra/graphics/CanvasTarget.h>
 #include <meldra/graphics/DrawingTarget.h>
-#include <limits>
 #include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
@@ -150,6 +150,13 @@ class Session final : public detail::Engine
             case input::EventType::Focus:
                 // Native AppFocusLost is a one-frame event, not persistent application state.
                 appFocused_ = e.down;
+                if (!e.down)
+                {
+                    // A suspended/blurred host must not replay trickled clicks or text after restoration.
+                    io.ClearEventsQueue();
+                    io.ClearInputKeys();
+                    io.ClearInputMouse();
+                }
                 io.AddFocusEvent(e.down);
                 break;
             }

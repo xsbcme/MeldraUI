@@ -44,6 +44,16 @@ Use the matching executable for SlateUI. Sample and Recipes generate neutral dra
 
 ## Version releases
 
+### 0.8.0 preparation scope (unreleased)
+
+Compared with `v0.7.0`, this range includes the merged sidebar branding/menu-icon customization, manual and responsive collapse, Card natural-height parameters and pure measurement, generic Grid Rows/Masonry layout, and Win32 overlay pipeline/lifecycle fixes. Because it contains new public capabilities, the workspace is prepared as `0.8.0`; product manifests remain VioletUI `0.15.0` and SlateUI `0.4.0`. Canvas custom drawing already exists; this update adds bilingual usage guidance and generated references.
+
+Migration: use `const` rather than `constexpr` for Page/NavigationItem arrays containing icon callbacks. Card section measurement callbacks return only content height at the allocated content width; MeasureCard computes the natural border-box size without replaying drawing slots. Rows/Masonry belong to generic layout. Invalid interactive-region coordinates or OS submission failures now throw and should be handled at the application run boundary; failure preserves the previous region and permits retry.
+
+0.8.0 is currently an unreleased source version. Updating CMake does not create a release tag or Release assets. See the [validation record](Validation.en.md) for completed checks. A matching-tag workflow performs the full build, independent-consumer, demo and asset checks for publication.
+
+### Release process
+
 The root CMake project defines the workspace version; each `product.json` defines its product version. Release tags use the workspace version. The `GetBuildInfo` build revision counter does not replace the source commit or tag.
 
 [GitHub Actions](GitHub-Actions.en.md) creates development artifacts for ordinary commits. Matching `v*` tags create Releases after builds, regressions, independent consumers and demo-package checks pass. Tags without suffixes, including `0.x`, publish regular releases marked Latest; suffixes such as `-rc` publish prereleases. Uploads begin as drafts and become public only when complete. Published tags, releases and same-name assets are never overwritten; fixes use a new version.

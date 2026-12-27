@@ -90,3 +90,11 @@ The library uses the native scroll state for wheel input, nested edge handoff, w
 Mechanisms paint no product bubble, backdrop, title or buttons. Nonmodal popover-style floats close on focus loss. Dialogs cancel dragging but remain open. A product Dialog is composed in the menu overlay callback; input modality belongs to Runtime, without an independent modal stack for each menu in the same Runtime.
 
 Use ctest --preset release -N in the full workspace for current test names. ContainerTests/ScrollAreaTests use restricted native bridging for real input, nesting, scrolling, clipping, DPI, exceptions and teardown. Source packages may omit internal tests. See [containers](../../docs/Containers.en.md) and [architecture](../../docs/Architecture.en.md).
+
+## Custom drawing and background canvas
+
+Call `Runtime::BackgroundCanvas()` inside an active frame to draw in client-area drawing pixels. It creates no input items and stays below all UI windows and floats regardless of submission order. `Painter()` draws in the current window. Canvases last only their frame; fonts and images belong to that Runtime. Convert theme LU positions and line widths once using the current DPI.
+
+Inside menu, Card or nonvisual-container content, compose custom graphics through `Painter()`: obtain the drawing origin with `Draw().CursorPx()`, then reserve flow space with `ReservePx()`. Canvas does not advance layout or add interaction. See [UiCore custom drawing](../UiCore/README.en.md) for capabilities, a local drawing example and GPU extension boundaries.
+
+`Canvas::MeasureText` returns text-layout dimensions in pixels. Measurement and `AddText` must use the same font handle, pixel size, text range and wrap width. An empty font handle and zero size select the current default font and size. Measure text and desired padding before drawing its background and text. Empty text has zero dimensions; measurement and drawing are valid only in the current frame.

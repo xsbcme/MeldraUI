@@ -1,14 +1,14 @@
+#include "InteractiveRegions.h"
 #include "OverlayGraphicsBackend.h"
+#include "Win32Support.h"
+#include <atomic>
+#include <chrono>
 #include <dwmapi.h>
+#include <limits>
 #include <meldra/hosting/Win32Overlay.h>
 #include <meldra/platforms/Win32.h>
 #include <objbase.h>
-#include <atomic>
-#include <iomanip>
-#include <limits>
-#include <sstream>
 #include <stdexcept>
-#include <system_error>
 #include <utility>
 #include <vector>
 namespace meldra::hosting
@@ -16,24 +16,8 @@ namespace meldra::hosting
 namespace
 {
 std::atomic<std::uint64_t> nextClassId{0};
-[[noreturn]] void ThrowHresult(HRESULT result, const char *operation)
-{
-    std::ostringstream message;
-    message << operation << " failed (HRESULT 0x" << std::hex << std::setw(8) << std::setfill('0')
-            << static_cast<unsigned long>(result) << ')';
-    throw std::runtime_error(message.str());
-}
-void Check(HRESULT result, const char *operation)
-{
-    if (FAILED(result))
-        ThrowHresult(result, operation);
-}
-[[noreturn]] void ThrowLastError(const char *operation)
-{
-    const DWORD error = GetLastError();
-    std::error_code code(static_cast<int>(error), std::system_category());
-    throw std::system_error(code, operation);
-}
+using detail::Check;
+using detail::ThrowLastError;
 constexpr int MaximumWindowSide = 32767;
 constexpr DWORD CaptureExclusionAffinity =
 #ifdef WDA_EXCLUDEFROMCAPTURE
@@ -72,9 +56,8 @@ struct Win32Overlay::Impl
             throw std::invalid_argument("Overlay width and height must both be zero or both be positive");
         if (options_.width > MaximumWindowSide || options_.height > MaximumWindowSide)
             throw std::invalid_argument("Overlay dimensions exceed the Win32 window limit");
-        if (options_.width > 0 &&
-            (options_.x > std::numeric_limits<int>::max() - options_.width ||
-             options_.y > std::numeric_limits<int>::max() - options_.height))
+        if (options_.width > 0 && (options_.x > std::numeric_limits<int>::max() - options_.width ||
+                                   options_.y > std::numeric_limits<int>::max() - options_.height))
             throw std::invalid_argument("Overlay bounds exceed the Win32 coordinate range");
     }
     void Initialize()
@@ -95,7 +78,7 @@ struct Win32Overlay::Impl
         graphics_ = detail::CreateOverlayGraphicsBackend(window_, width_, height_, options_.topMost);
         platform_ = std::make_unique<platforms::Win32>(runtime_, window_);
         ApplySurfaceState(Win32OverlaySurfaceState{bounds_.left, bounds_.top, static_cast<int>(width_),
-                                                    static_cast<int>(height_), true});
+                                                   static_cast<int>(height_), true});
         if (!options_.topMost && options_.targetWindow != 0 &&
             options_.targetBinding != Win32OverlayTargetBinding::None)
         {
@@ -178,26 +161,30 @@ struct Win32Overlay::Impl
                 if (!IsWindowVisible(target) || IsIconic(target))
                     visible = false;
                 DWORD cloaked = 0;
-                if (SUCCEEDED(DwmGetWindowAttribute(target, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked)
+                if (SUCCEEDED(DwmGetWindowAttribute(target, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) &&
+                    cloaked)
                     visible = false;
             }
             RECT bounds{};
             if (options_.targetBinding == Win32OverlayTargetBinding::WindowFrame)
             {
-                if (FAILED(DwmGetWindowAttribute(target, DWMWA_EXTENDED_FRAME_BOUNDS, &bounds, sizeof(bounds))) &&
+                if (FAILED(DwmGetWindowAttribute(target, DWMWA_EXTENDED_FRAME_BOUNDS, &bounds,
+                                                 sizeof(bounds))) &&
                     !GetWindowRect(target, &bounds))
-                    return Win32OverlaySurfaceState{appliedX_, appliedY_, appliedWidth_, appliedHeight_, false};
+                    return Win32OverlaySurfaceState{appliedX_, appliedY_, appliedWidth_, appliedHeight_,
+                                                    false};
             }
             else
             {
                 RECT client{};
                 POINT origin{0, 0};
                 if (!GetClientRect(target, &client) || !ClientToScreen(target, &origin))
-                    return Win32OverlaySurfaceState{appliedX_, appliedY_, appliedWidth_, appliedHeight_, false};
+                    return Win32OverlaySurfaceState{appliedX_, appliedY_, appliedWidth_, appliedHeight_,
+                                                    false};
                 bounds = {origin.x, origin.y, origin.x + client.right, origin.y + client.bottom};
             }
             return Win32OverlaySurfaceState{bounds.left, bounds.top, bounds.right - bounds.left,
-                                             bounds.bottom - bounds.top, visible};
+                                            bounds.bottom - bounds.top, visible};
         }
         if (window_)
         {
@@ -260,48 +247,13 @@ struct Win32Overlay::Impl
     {
         if (!window_ || options_.clickThrough)
             return;
-        std::vector<Win32OverlayRect> next;
-        next.reserve(regions.size());
-        for (const auto &rect : regions)
-        {
-            if (rect.width <= 0 || rect.height <= 0)
-                continue;
-            next.push_back(rect);
-        }
-        if (next == interactiveRegions_)
-            return;
-        interactiveRegions_ = std::move(next);
-        if (interactiveRegions_.empty())
-        {
-            SetWindowRgn(window_, nullptr, TRUE);
-            return;
-        }
-        HRGN combined = CreateRectRgn(0, 0, 0, 0);
-        if (!combined)
-            return;
-        for (const auto &rect : interactiveRegions_)
-        {
-            RECT native{rect.x, rect.y, rect.x + rect.width, rect.y + rect.height};
-            HRGN piece = CreateRectRgnIndirect(&native);
-            if (!piece)
-            {
-                DeleteObject(combined);
-                return;
-            }
-            CombineRgn(combined, combined, piece, RGN_OR);
-            DeleteObject(piece);
-        }
-        if (!SetWindowRgn(window_, combined, TRUE))
-        {
-            DeleteObject(combined);
-            return;
-        }
-        // SetWindowRgn owns combined after success.
+        interactiveRegions_.Apply(window_, regions);
     }
     LRESULT HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
     {
-        if (!options_.clickThrough && options_.draggable && options_.targetBinding == Win32OverlayTargetBinding::None &&
-            message == WM_LBUTTONDOWN && (GetKeyState(VK_MENU) & 0x8000) != 0)
+        if (!options_.clickThrough && options_.draggable &&
+            options_.targetBinding == Win32OverlayTargetBinding::None && message == WM_LBUTTONDOWN &&
+            (GetKeyState(VK_MENU) & 0x8000) != 0)
         {
             BeginWindowDrag();
             return 0;
@@ -396,27 +348,48 @@ struct Win32Overlay::Impl
     {
         if (!Pump())
             return false;
-        if (!ApplySurfaceState(*ResolveSurfaceState()))
+        const auto previousDraw = previousDraw_;
+        const bool presentable = ApplySurfaceState(*ResolveSurfaceState()) && !IsIconic(window_);
+        if (!presentable)
         {
-            if (platform_)
-                (void)platform_->Frame();
-            return true;
-        }
-        if (IsIconic(window_))
-        {
-            Sleep(10);
+            if (!suspended_)
+            {
+                // Reuse the platform's native capture/key cleanup, then the engine's focus-loss path.
+                platform_->ProcessMessage(WM_KILLFOCUS, 0, 0);
+                suspended_ = true;
+            }
+            const FrameInfo info = platform_->Frame();
+            runtime_.Input().Focus(false);
+            auto uiFrame = runtime_.BeginFrame(info);
+            (void)uiFrame.End();
+            // Bound hidden-only loops, but do not add a delay if another layer already paced this thread.
+            const auto deadline = previousDraw + std::chrono::milliseconds(10);
+            const auto now = std::chrono::steady_clock::now();
+            if (now < deadline)
+            {
+                const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(deadline - now);
+                if (MsgWaitForMultipleObjectsEx(0, nullptr, static_cast<DWORD>(remaining.count()),
+                                                QS_ALLINPUT, 0) == WAIT_FAILED)
+                    ThrowLastError("MsgWaitForMultipleObjectsEx");
+            }
+            previousDraw_ = std::chrono::steady_clock::now();
             return true;
         }
         if (resizeWidth_ && resizeHeight_)
         {
             const unsigned width = resizeWidth_;
             const unsigned height = resizeHeight_;
-            resizeWidth_ = resizeHeight_ = 0;
             graphics_->Resize(width, height);
+            resizeWidth_ = resizeHeight_ = 0;
             width_ = width;
             height_ = height;
         }
         const FrameInfo info = platform_->Frame();
+        if (suspended_)
+        {
+            runtime_.Input().Focus(GetForegroundWindow() == window_);
+            suspended_ = false;
+        }
         auto uiFrame = runtime_.BeginFrame(info);
         Win32OverlayFrame frame{info.display, info.deltaSeconds, frameIndex_, runtime_};
         if (draw)
@@ -425,6 +398,7 @@ struct Win32Overlay::Impl
         if (!options_.clickThrough)
             platform_->Apply(output.hostEffects);
         graphics_->Render(output);
+        previousDraw_ = std::chrono::steady_clock::now();
         ++frameIndex_;
         return true;
     }
@@ -451,7 +425,9 @@ struct Win32Overlay::Impl
     bool comInitialized_ = false;
     bool closed_ = false;
     bool surfaceVisible_ = false;
-    std::vector<Win32OverlayRect> interactiveRegions_;
+    detail::InteractiveRegions interactiveRegions_;
+    bool suspended_ = false;
+    std::chrono::steady_clock::time_point previousDraw_ = std::chrono::steady_clock::now();
 };
 Win32Overlay::Win32Overlay(Runtime &runtime, Win32OverlayOptions options)
     : impl_(std::make_unique<Impl>(runtime, std::move(options)))

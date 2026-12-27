@@ -30,6 +30,8 @@ Runtime outlives Context. Use the UI thread, forward all input before BeginFrame
 
 Theme uses neutral Color/Rgba8 and LU dimensions. Replace it outside this instance's StyleScopes. IDs are independent of labels. Input uses a writable zero-terminated buffer; Select uses caller-owned optional<int>. Card accepts LU, fixes its title and scrolls the body. Automatic system DPI preserves readable sizes; resolution changes available space.
 
+Use `runtime.Painter()` for custom menu/Card content, reserving space with `Draw().ReservePx()`; use `BackgroundCanvas()` for the client-area background. Primitive composition and `AddTriangles()` meshes share RenderFrame. Canvas does not automatically add clicking, dragging or focus. See the bundled [UiCore custom drawing](../../../shared/UiCore/README.en.md) and [UiRuntime](../../../shared/UiRuntime/README.en.md) for units, lifetimes, examples and GPU extension boundaries.
+
 MELDRA_UI_BUILD_SAMPLES=ON builds SlateUI.Sample without a GPU device. Default exports contain UI only; --with-integrations adds Win32/DX9/DX11/DX12/Vulkan adapters; --with-demos additionally includes SlateUI's DX11 host. No other product is included. The workspace root helper scripts primarily launch VioletUI; run SlateUI.Demo.Dx11 directly.
 
 The host creates the window/device and presents. Wait for relevant GPU work before renderer ResetResources or destruction. See the delivered [architecture](../../../docs/Architecture.en.md). Only ImGui is implemented as a UI engine; removing it requires implementing the private engine contract and replacing selected adapters' private submission code.

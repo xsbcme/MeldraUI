@@ -150,6 +150,7 @@ class InputQueue
     }
     void Keyboard(Key key, bool down);
     void Text(std::string_view utf8);
+    // Focus loss cancels held input and pending engine events preceding it, including trickled text/clicks.
     void Focus(bool focused)
     {
         Event e;

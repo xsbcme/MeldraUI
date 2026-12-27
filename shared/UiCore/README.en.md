@@ -51,6 +51,34 @@ RenderFrame owns meshes, textures and hostEffects and may outlive later frames o
 
 FontHandle/ImageHandle belong to their Runtime; never cast GPU pointers into them. Font registration copies memory; images are registered/updated using CPU RGBA8. The host/submitter owns GPU uploads, caches, completion waits and disposal. Retaining an old CPU frame does not automatically wait for GPU cache disposal.
 
+## Custom drawing
+
+Canvas is the public custom-drawing entry point. Compose lines, circles, rectangles, gradients, text and images, or triangulate arbitrary shapes and submit them through `AddTriangles(image, vertices)`. Vertices contain drawing-pixel positions, UVs and colors. Custom content shares RenderFrame, texture snapshots and the official renderers with product components; no second render loop is required.
+
+| Location | Entry point and layout |
+|---|---|
+| Content inside the current menu, Card or other container | `runtime.Painter()` inherits the current window's drawing clip; reserve flow space with `runtime.Draw().ReservePx()` |
+| Client-area background | `runtime.BackgroundCanvas()` stays below all UI windows without reserving layout or creating input items |
+| Local decoration above scrolling content | `ScrollArea::PaintOverlay()` clips to its region without extending content dimensions |
+
+Run this fragment inside container content during an active Runtime frame. Obtain `scale` from the current window DPI and provide sufficient container space:
+
+```cpp
+auto flow = runtime.Draw();
+const auto origin = flow.CursorPx();
+const auto size = scale.Px(120, 40);
+flow.ReservePx(size);
+auto canvas = runtime.Painter();
+canvas.AddRectFilled(origin, {origin.x + size.x, origin.y + size.y},
+                     meldra::Rgba8(80, 90, 160), scale.Px(6));
+canvas.AddText({origin.x + scale.Px(8), origin.y + scale.Px(8)},
+               meldra::Rgba8(255, 255, 255), "Custom drawing");
+```
+
+Canvas does not advance layout or automatically provide buttons, dragging, focus or input capture. New interactive widgets must reuse the owning engine's interaction mechanisms. Public drawing callbacks are not a general interactive-widget extension API; do not build a competing input stack. Balance `PushClipRect` / `PopClipRect`; their drawing clip alone does not establish interaction clipping.
+
+Canvas/Drawing last only their frame. Existing interfaces do not provide client-defined shaders, native GPU command callbacks or GPU texture import. Consuming the full RenderFrame with a custom renderer is a separate integration path. See [UiRuntime](../UiRuntime/README.en.md) for the frame entry points and background-canvas contract.
+
 ## Reading and validation
 
 See [UiRuntime](../UiRuntime/README.en.md) and a product Frame.cpp for a runnable flow, and the [architecture](../../docs/Architecture.en.md) for platform/renderer integration. Backend choice does not change the public component API.

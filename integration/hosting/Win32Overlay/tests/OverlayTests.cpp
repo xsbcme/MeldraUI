@@ -18,11 +18,83 @@ void Require(bool condition, const char *message)
     if (!condition)
         throw std::runtime_error(message);
 }
+void HiddenLifecycleTests()
+{
+    meldra::Runtime runtime;
+    meldra::hosting::Win32OverlayOptions options;
+    options.width = 320;
+    options.height = 180;
+    options.topMost = false;
+    options.clickThrough = false;
+    options.activateOnClick = false;
+    meldra::hosting::Win32Overlay overlay(runtime, options);
+    const HWND window = reinterpret_cast<HWND>(overlay.NativeWindowHandle());
+    unsigned callbacks = 0;
+    auto draw = [&](const meldra::hosting::Win32OverlayFrame &frame) {
+        Require(frame.index == callbacks++, "Hidden Runtime frames changed the public presentation index");
+    };
+    Require(overlay.Draw(draw), "Lifecycle fixture closed unexpectedly");
+    SendMessageW(window, WM_SETFOCUS, 0, 0);
+    SendMessageW(window, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(30, 30));
+    bool held = false;
+    Require(overlay.Draw([&](const auto &frame) {
+        draw(frame);
+        held = runtime.InputState().mouse[0];
+    }) && held,
+            "Fixture did not establish held input");
+    Require(GetCapture() == window, "Fixture did not establish native mouse capture");
+    SendMessageW(window, WM_CHAR, L'x', 0);
+    overlay.SetStateProvider([]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+        return meldra::hosting::Win32OverlaySurfaceState{0, 0, 320, 180, false};
+    });
+    for (int i = 0; i < 3; ++i)
+    {
+        Require(overlay.Draw(draw), "Hidden overlay closed unexpectedly");
+        Require(!runtime.IsDrawing(), "Hidden Draw did not finish its Runtime frame");
+        Require(runtime.Input().Take().empty(), "Hidden Draw retained unconsumed host input");
+        auto inspection = runtime.BeginFrame(runtime.CurrentFrame());
+        Require(!runtime.InputState().focused && !runtime.InputState().AnyDown(),
+                "Hidden Draw did not cancel input");
+        inspection.End();
+    }
+    Require(callbacks == 2 && GetCapture() != window, "Hidden Draw ran content or retained native capture");
+    overlay.SetStateProvider({});
+    Require(overlay.Draw([&](const auto &frame) {
+        draw(frame);
+        Require(!runtime.InputState().AnyDown(), "Restore replayed hidden input");
+    }),
+            "Restore closed the overlay");
+    SendMessageW(window, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(30, 30));
+    Require(overlay.Draw([&](const auto &frame) {
+        draw(frame);
+        Require(runtime.InputState().mouse[0], "Restore discarded fresh mouse input");
+    }),
+            "Restored mouse-down closed the overlay");
+    SendMessageW(window, WM_LBUTTONUP, 0, MAKELPARAM(30, 30));
+    Require(overlay.Draw([&](const auto &frame) {
+        draw(frame);
+        Require(!runtime.InputState().mouse[0], "Restored mouse release retained held input");
+    }),
+            "Restored mouse-up closed the overlay");
+    // Both layers hidden must be paced. No exact frame-rate assertion; tolerate normal timer jitter.
+    overlay.SetStateProvider([]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+        return meldra::hosting::Win32OverlaySurfaceState{0, 0, 320, 180, false};
+    });
+    overlay.Draw({});
+    const auto started = std::chrono::steady_clock::now();
+    for (int i = 0; i < 12; ++i)
+        Require(overlay.Draw({}), "Hidden pacing fixture closed unexpectedly");
+    Require(std::chrono::steady_clock::now() - started >= std::chrono::milliseconds(30),
+            "Hidden-only loop did not wait for messages");
+    overlay.RequestClose();
+    Require(!overlay.Draw(draw), "Hidden overlay did not process RequestClose");
+}
 } // namespace
 int main(int argc, char **argv)
 {
     try
     {
+        HiddenLifecycleTests();
         const unsigned holdMs = argc > 1 ? static_cast<unsigned>(std::strtoul(argv[1], nullptr, 10)) : 0;
         meldra::Runtime runtime;
         bool rejected = false;
@@ -66,8 +138,7 @@ int main(int argc, char **argv)
             affinity = 0;
             Require(GetWindowDisplayAffinity(window, &affinity) != FALSE && affinity == WDA_NONE,
                     "Capture exclusion affinity was not cleared");
-            Require(overlay.CaptureExclusion() == false,
-                    "CaptureExclusion did not read back WDA_NONE");
+            Require(overlay.CaptureExclusion() == false, "CaptureExclusion did not read back WDA_NONE");
             bool closed = false;
             for (unsigned iteration = 0; iteration < 1000000 && !closed; ++iteration)
             {
@@ -77,8 +148,8 @@ int main(int argc, char **argv)
                     auto canvas = frame.runtime.BackgroundCanvas();
                     const float x = 24.f + static_cast<float>(frame.index % 4) * 6.f;
                     canvas.AddRectFilled({x, 24.f}, {x + 180.f, 76.f}, meldra::Rgba8(86, 70, 220, 210), 12.f);
-                    canvas.AddRect({x, 24.f}, {x + 180.f, 76.f}, meldra::Rgba8(255, 255, 255, 140),
-                                   12.f, 2.f);
+                    canvas.AddRect({x, 24.f}, {x + 180.f, 76.f}, meldra::Rgba8(255, 255, 255, 140), 12.f,
+                                   2.f);
                     ++frames;
                     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                                              std::chrono::steady_clock::now() - started)
@@ -141,8 +212,9 @@ int main(int argc, char **argv)
         targetClassInfo.lpszClassName = targetClass;
         Require(RegisterClassExW(&targetClassInfo) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS,
                 "Cannot register overlay test target class");
-        HWND target = CreateWindowExW(WS_EX_TOOLWINDOW, targetClass, L"Overlay test target", WS_POPUP | WS_VISIBLE,
-                                      200, 150, 300, 200, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+        HWND target =
+            CreateWindowExW(WS_EX_TOOLWINDOW, targetClass, L"Overlay test target", WS_POPUP | WS_VISIBLE, 200,
+                            150, 300, 200, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         Require(target != nullptr && IsWindow(target), "Overlay test target window was not created");
         unsigned policyFrames = 0;
         unsigned hiddenFrames = 0;
@@ -187,12 +259,14 @@ int main(int argc, char **argv)
             };
             draw();
             RECT current = rect(window);
-            Require(current.left == 200 && current.top == 150 && current.right == 500 && current.bottom == 350,
+            Require(current.left == 200 && current.top == 150 && current.right == 500 &&
+                        current.bottom == 350,
                     "Built-in target tracking did not match the target client rect");
             SetWindowPos(target, nullptr, 320, 210, 360, 240, SWP_NOZORDER | SWP_NOACTIVATE);
             draw();
             current = rect(window);
-            Require(current.left == 320 && current.top == 210 && current.right == 680 && current.bottom == 450,
+            Require(current.left == 320 && current.top == 210 && current.right == 680 &&
+                        current.bottom == 450,
                     "Built-in target tracking did not follow target movement/resizing");
             SetWindowPos(target, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -222,12 +296,12 @@ int main(int argc, char **argv)
             current = rect(window);
             Require(current.left == 40 && current.top == 50 && current.right == 373 && current.bottom == 272,
                     "External state provider did not override the built-in target policy");
-            overlay.SetStateProvider([]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
-                return std::nullopt;
-            });
+            overlay.SetStateProvider(
+                []() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> { return std::nullopt; });
             draw();
             current = rect(window);
-            Require(current.left == 320 && current.top == 210 && current.right == 680 && current.bottom == 450,
+            Require(current.left == 320 && current.top == 210 && current.right == 680 &&
+                        current.bottom == 450,
                     "nullopt provider did not fall back to the built-in target policy");
             overlay.SetStateProvider([]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
                 return meldra::hosting::Win32OverlaySurfaceState{0, 0, 100, 100, false};
@@ -266,8 +340,8 @@ int main(int argc, char **argv)
         }
         DestroyWindow(target);
         UnregisterClassW(targetClass, GetModuleHandleW(nullptr));
-        std::printf("Win32 overlay smoke passed: %u click-through, %u interactive, %u policy frames\n", frames,
-                    interactiveFrames, policyFrames);
+        std::printf("Win32 overlay smoke passed: %u click-through, %u interactive, %u policy frames\n",
+                    frames, interactiveFrames, policyFrames);
         return 0;
     }
     catch (const std::exception &error)

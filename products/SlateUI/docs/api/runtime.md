@@ -10,6 +10,9 @@
 - DisplayMetrics 来自当前系统窗口；LU 按 DPI 换算一次。Pointer 为绘制像素，framebufferScale 独立，不用分辨率给样式再乘倍率。
 - AddFont 在帧外复制字体数据；AddImage 接收 CPU RGBA8。句柄属于 Runtime；Canvas/Drawing/ItemRef 仅当帧有效，RenderFrame 可保留。
 - BeginFrame 前完整转发输入；End 后根据 hostEffects 应用鼠标/IME 和业务输入策略。宿主拥有窗口、设备、提交、同步与 Present。
+- Canvas 支持图元组合、文字、CPU 图片及 AddTriangles 自定义三角网格，统一生成 RenderFrame；Painter 绘制当前窗口，BackgroundCanvas 绘制所有 UI 窗口下方的客户区背景。
+- 容器内自绘先用 Draw().CursorPx() 取得原点，再用 ReservePx() 预留空间；位置、裁剪、线宽均为绘制像素，LU 按当前 DPI 换算一次。Canvas 本身不推进布局。
+- 绘图回调不自动提供点击、拖拽、焦点或捕获，新增交互控件须复用所属引擎机制。当前无客户自定义 shader、原生 GPU 命令回调或 GPU 纹理导入接口。
 
 ## meldra/core/Types.h
 
@@ -518,6 +521,7 @@ class InputQueue
     }
     void Keyboard(Key key, bool down);
     void Text(std::string_view utf8);
+    // Focus loss cancels held input and pending engine events preceding it, including trickled text/clicks.
     void Focus(bool focused)
     {
         Event e;

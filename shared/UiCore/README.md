@@ -51,6 +51,34 @@ RenderFrame 拥有 meshes、textures、hostEffects，可跨帧并在 Runtime 销
 
 FontHandle/ImageHandle 归所属 Runtime；不能把 GPU 指针强转成句柄。字体注册复制内存，图像从 CPU RGBA8 注册/更新；GPU 上传、缓存、完成等待和释放由宿主/提交器负责。RenderFrame 保留旧版本不意味着 GPU 缓存已自动等待释放。
 
+## 自定义绘制
+
+Canvas 是公开自绘入口。可组合线条、圆、矩形、渐变、文字和图片；任意形状可由调用方三角化后通过 `AddTriangles(image, vertices)` 提交，顶点包含绘制像素位置、UV 和颜色。它们和产品组件共用 RenderFrame、纹理快照及正式提交器，不需要创建另一套渲染循环。
+
+| 使用位置 | 入口与布局 |
+|---|---|
+| 当前菜单、Card 或其他容器的内容 | `runtime.Painter()`，继承当前窗口的绘制裁剪；用 `runtime.Draw().ReservePx()` 预留流式空间 |
+| 客户区背景 | `runtime.BackgroundCanvas()`，位于所有 UI 窗口之下，不占布局或创建输入项 |
+| 滚动正文上方的局部装饰 | `ScrollArea::PaintOverlay()`，受所属区域裁剪，不扩展内容尺寸 |
+
+下面片段在活动 Runtime 帧的容器内容回调中执行；`scale` 来自当前窗口 DPI，容器需提供足够空间：
+
+```cpp
+auto flow = runtime.Draw();
+const auto origin = flow.CursorPx();
+const auto size = scale.Px(120, 40);
+flow.ReservePx(size);
+auto canvas = runtime.Painter();
+canvas.AddRectFilled(origin, {origin.x + size.x, origin.y + size.y},
+                     meldra::Rgba8(80, 90, 160), scale.Px(6));
+canvas.AddText({origin.x + scale.Px(8), origin.y + scale.Px(8)},
+               meldra::Rgba8(255, 255, 255), "Custom drawing");
+```
+
+Canvas 本身不推进布局，也不自动生成按钮、拖拽、焦点或输入捕获。新增交互控件应复用所属引擎的交互机制；公开绘图回调不等于通用交互控件扩展接口，不另建竞争输入栈。`PushClipRect` / `PopClipRect` 只限制绘图且须配对；仅裁剪绘图不等于交互裁剪。
+
+Canvas/Drawing 仅当帧有效。现有接口不提供客户自定义 shader、原生 GPU 命令回调或 GPU 纹理导入；自定义图形提交器可消费完整 RenderFrame，属于独立的接入方式。完整运行入口和背景画布约定见 [UiRuntime](../UiRuntime/README.md)。
+
 ## 阅读与验证
 
 完整可运行流程见 [UiRuntime](../UiRuntime/README.md) 和产品 Frame.cpp；平台/提交接入见[架构](../../docs/Architecture.md)。实际项目选用的后端不改变公开组件 API。

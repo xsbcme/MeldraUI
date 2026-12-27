@@ -31,7 +31,7 @@ enum class Win32OverlayTargetBinding
     ClientArea,
     WindowFrame,
 };
-// Owns one independent top-level DirectComposition overlay and its D3D11 presentation surface.
+// Owns one independent top-level DirectComposition overlay and its selected D3D11/D3D12 presentation surface.
 // The owning thread pumps and draws the overlay; RequestClose may be called from another thread.
 struct Win32OverlayOptions
 {
@@ -71,7 +71,8 @@ using Win32OverlayStateProvider = std::function<std::optional<Win32OverlaySurfac
 class Win32Overlay
 {
   public:
-    // Runtime must outlive the overlay. Creates the window, D3D11 device and composition swap chain.
+    // Runtime must outlive the overlay. Creates the window, selected graphics device and composition swap
+    // chain.
     explicit Win32Overlay(Runtime &runtime, Win32OverlayOptions options = {});
     ~Win32Overlay();
     Win32Overlay(const Win32Overlay &) = delete;
@@ -79,12 +80,15 @@ class Win32Overlay
     // Dispatches only this overlay's pending messages. False once closing or after its window is destroyed.
     bool Pump();
     // Pumps, draws through the borrowed Runtime and presents one synced frame. Null draw still presents.
-    // Returns false once closing. A minimized overlay skips drawing and waits briefly.
+    // Returns false once closing. Hidden/minimized surfaces advance empty Runtime frames to cancel input,
+    // skip draw/present and wait up to 10 ms for messages when the caller has not already paced them.
+    // index counts presented frames only. Restore requires fresh input; hidden clicks/text are discarded.
     bool Draw(const std::function<void(const Win32OverlayFrame &)> &draw);
     void RequestClose() noexcept;
     // Native HWND value, or zero after destruction. Kept as an integer so this header adds no Windows macros.
     std::uintptr_t NativeWindowHandle() const noexcept;
-    // Toggle WDA_EXCLUDEFROMCAPTURE / WDA_NONE on the UI thread. False if unavailable or the call is rejected.
+    // Toggle WDA_EXCLUDEFROMCAPTURE / WDA_NONE on the UI thread. False if unavailable or the call is
+    // rejected.
     bool SetCaptureExclusion(bool exclude) noexcept;
     // Read the actual display affinity on the UI thread: true for WDA_EXCLUDEFROMCAPTURE, false for
     // WDA_NONE, nullopt when the window is gone, unsupported or carries another affinity.
@@ -95,7 +99,9 @@ class Win32Overlay
     // Begin native move for an interactive floating overlay; false when click-through or unavailable.
     bool BeginWindowDrag() noexcept;
     // Interactive overlay only: physical client-pixel rectangles that receive input and remain visible.
-    // Empty restores a fully interactive window; click-through overlays ignore this list.
+    // Empty (or only nonpositive rectangles) restores full interaction; click-through overlays ignore this
+    // list. Coordinates must fit the signed 27-bit Win32 region range. Invalid input/OS failure throws; the
+    // previous region is retained and the same request can be retried.
     void SetInteractiveRegions(std::span<const Win32OverlayRect> regions);
 
   private:

@@ -93,11 +93,15 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 交互式叠加层（`clickThrough=false`）默认整个窗口接收输入。`SetInteractiveRegions(...)` 接收相对叠加层客户区的物理像素矩形列表：只有这些区域参与窗口命中并接收输入，其余透明区域直接透传到下层目标窗口。传入空列表恢复整窗交互；`clickThrough=true` 的零接触叠加层始终忽略该列表。产品和弹层的可见交互矩形需要由宿主按帧更新；该区域同时裁剪叠加层绘制，非交互装饰若需要显示也必须纳入区域。
 
+区域更新先校验并创建候选区域，再调用 Win32；只有系统应用成功后才替换缓存。非正宽高的矩形被忽略，过滤后为空等同于恢复整窗交互。矩形端点必须落在 Win32 区域的有符号 27 位坐标范围内；非法矩形或系统创建/合并/应用失败会抛异常，保留原区域，同一请求可重试。区域对象由 RAII 管理，成功后所有权交给窗口。
+
 需要同时绘制非交互 HUD（图形、文本、动态标记）和交互菜单时，使用两个同线程 `Win32Overlay`：底层 `clickThrough=true` 的 HUD 层覆盖目标客户区并绘制 `Canvas` 内容；上层交互层用 `SetInteractiveRegions` 只保留菜单矩形。两层都绑定同一个 `targetWindow`，创建顺序决定稳定的顶层次序。**每个叠加层各自拥有平台/输入绑定，必须各用一个独立的 `meldra::Runtime`**：若共享 Runtime，HUD 的每帧焦点/指针状态会覆盖菜单层输入，导致按钮和拖动失效。零接触 HUD 的输入始终透传，菜单层只在自己的区域命中。
 
 ### 可见性与菜单开关归属
 
 叠加层宿主不解释“功能菜单是否显示”，也不内置 `Insert` 键：`DrawMenu` 是无状态即时调用，调用方决定这一帧是否执行它。菜单可见性属于业务状态；演示默认用 `GetAsyncKeyState(VK_INSERT)` 边沿切换 `menuVisible`，并可通过 `SceneOptions::toggleVirtualKey`/`--toggle-key` 自定义。隐藏菜单时业务可以把 `SetStateProvider` 返回的状态设为 `visible=false` 来隐藏交互层窗口，HUD 层与主机循环继续运行。owned 窗口可能随目标最小化/恢复被外壳自动隐藏/重新显示；每一帧的 provider 隐藏状态都会重新检查 `IsWindowVisible` 并再次 `ShowWindow(SW_HIDE)`，因此业务隐藏状态不会被目标恢复动作覆盖。宿主库只拥有窗口/表面可见性，不拥有菜单业务状态；这样自定义按键、配置项、业务条件或外部输入系统接管都不需要修改组件库。
+
+隐藏或最小化时，`Draw` 继续通过同一个 Runtime 执行空帧，不调用内容、不提交 GPU、不推进 `Win32OverlayFrame::index`。进入隐藏状态会释放本窗口鼠标捕获，经现有失焦路径取消按住状态、待处理的快速点击和文本；恢复后只接受新输入。业务值和菜单位置仍由调用方持有。不可呈现时按本实例上次 `Draw` 返回时间补足最多 10 ms 的消息等待；若另一层或调用方已提供间隔，就不额外等待，因此隐藏菜单不会重复限制仍显示的 HUD。各层仍须由调用方持续调用 `Draw`/`Pump`；宿主不接管线程内其他窗口的消息。
 
 目标绑定且 `topMost=false` 时，叠加层以 `targetWindow` 为 Win32 owner 创建，并紧贴 owner 上方；它不会出现在桌面其它普通窗口之上。目标被其他窗口完整遮挡时，叠加层也一起被遮挡，不会出现“HUD 画在遮挡目标窗口的窗口上”的错觉。目标激活或被抬升时，owned 叠加层随之位于目标上方；目标最小化/隐藏时由内置策略隐藏。`topMost=true` 仍保留给不绑定目标的独立浮动 HUD。
 
@@ -123,6 +127,8 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 - **D3D11（默认目标）**：硬件 D3D11 设备/立即上下文 + `CreateSwapChainForComposition` + DComp + `MeldraUI.Renderer.Dx11`。
 - **D3D12（`.D3D12` 目标）**：`ID3D12Device` + 直接命令队列 + composition 交换链（`CreateSwapChainForComposition` 接收队列）+ RTV/SRV 描述符堆 + 命令列表/分配器 + Fence + `MeldraUI.Renderer.Dx12`；每帧提交后等待/信号 Fence，Resize 与销毁前等待在途 GPU 工作。
 
+两个后端共用模块私有的 `CompositionSurface`，统一交换链描述、DirectComposition target/visual 绑定、Resize 与 Present；D3D 设备/队列、渲染目标与 GPU 同步保留在各自后端。像素仍沿既有 `Runtime → RenderFrame → renderers::Dx11/Dx12 → NativeFrame` 链路提交，没有另一套 Canvas、字体或纹理上传。DX12 Fence 事件为 RAII 成员，初始化后续步骤失败也自动关闭；正常销毁先等待 GPU，再释放提交器及其依赖。
+
 两者均使用 `DXGI_FORMAT_B8G8R8A8_UNORM`、双缓冲、`DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL`、`DXGI_ALPHA_MODE_PREMULTIPLIED`，清为 `(0, 0, 0, 0)` 并 `Present(1, 0)`。`WM_SIZE`/状态尺寸变化只记录待处理尺寸，下一次 `Draw` 调整交换链；无 CPU 回读或 GDI 拷贝。D3D11 是默认兼容后端；D3D12 只使用硬件设备，不提供 WARP 回退。
 
 ## 已知边界
@@ -137,6 +143,9 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 - 没有实现 waitable frame latency 对象或撕裂提交；当前节奏为同步 `Present(1, 0)`。
 
 ## 测试与查看效果
+
+- `MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests`：无需 GPU，真实 Win32 区域并集/清空、越界拒绝、系统应用失败后保留原区域并重试、事件句柄异常展开清理；系统失败通过无效 HWND 触发，不增加生产用注入接口。
+- 两个后端的核心测试增加隐藏空帧、队列消费、按住状态与鼠标捕获取消、恢复、隐藏循环等待及隐藏期间关闭；`Engine.InputLifecycle` 补充原生输入队列中快速点击/按键/文本/滚轮的失焦丢弃和恢复后新输入。
 
 - `MeldraUI.Hosting.Win32Overlay.Tests`：核心冒烟，覆盖非法尺寸拒绝、零接触与非穿透窗口扩展样式、帧索引、四帧/两帧提交、`RequestClose` 与关闭后 `Pump`。它需要 Windows 桌面 GPU 与 DWM 合成会话。
 - 同一套测试也构建为 `MeldraUI.Hosting.Win32Overlay.D3D12.Tests` 与 `...D3D12.VioletE2E`，验证 D3D12 设备/队列/交换链/Fence 后端与真实 VioletUI 菜单 E2E；两套核心测试均覆盖内置目标跟随、最小化/隐藏、外部 provider 优先、`nullopt` 回退和状态可见性。

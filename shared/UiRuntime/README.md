@@ -89,9 +89,11 @@ ScrollMetrics 的 viewport/content/offset/maximum 为 LU，ScrollbarGeometry 是
 
 完整工作区通过 `ctest --preset release -N` 查测试名称；ContainerTests/ScrollAreaTests 使用受限原生桥接覆盖真实输入、嵌套、滚动、裁剪、DPI、异常和销毁。源码包允许省略内部测试。详见[容器](../../docs/Containers.md)和[架构](../../docs/Architecture.md)。
 
-## 全屏背景画布
+## 自定义绘制与背景画布
 
 在活动帧中调用 `Runtime::BackgroundCanvas()`，可使用 `Canvas` 的绘制像素接口在客户区绘制。该画布不创建输入项，位于所有 UI 窗口和浮层之下，提交顺序不影响其层级。`Painter()` 仍绘制当前窗口。画布仅在本帧有效，字体和图片使用该 Runtime 的句柄。位置和线宽采用绘制坐标，主题逻辑尺寸由调用方按当前 DPI 转换。
+
+在菜单、Card 或无视觉容器的内容回调中，通过 `Painter()` 组合自绘图形；先用 `Draw().CursorPx()` 取得绘制原点，再用 `ReservePx()` 预留占位。Canvas 不自行推进布局或添加交互。能力范围、局部绘制示例及 GPU 扩展边界见 [UiCore 自定义绘制](../UiCore/README.md)。
 
 
 `Canvas::MeasureText` 返回文字布局的像素尺寸。测量和 `AddText` 应使用相同的字体句柄、像素字号、文本范围及换行宽度。空字体句柄和零字号使用当前默认字体与字号。可根据测量结果和所需内边距先绘制背景矩形，再绘制文字。空文本返回零尺寸，画布和测量仅在当前帧有效。
