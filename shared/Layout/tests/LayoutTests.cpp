@@ -141,6 +141,24 @@ int main()
             rejected = true;
         }
         Require(rejected, "Invalid inputs rejected");
+        Node rowFactory = Row({Leaf(10, 10), Leaf(20, 12)}, {});
+        Require(rowFactory.kind == Kind::Row, "Row factory sets Kind::Row");
+        Require(Near(Measure(rowFactory, 100).height, 12), "Row factory measures children");
+        Node columnFactory = Column({Leaf(10, 10), Leaf(20, 12)}, {});
+        Require(columnFactory.kind == Kind::Column, "Column factory sets Kind::Column");
+        Require(Near(Measure(columnFactory, 100).height, 22), "Column factory measures children");
+        Node badLeaf = Leaf(10, 10);
+        badLeaf.children.push_back(Leaf(1, 1));
+        bool rejectedLeafChildren = false;
+        try
+        {
+            (void)Measure(badLeaf, 100);
+        }
+        catch (const std::invalid_argument &)
+        {
+            rejectedLeafChildren = true;
+        }
+        Require(rejectedLeafChildren, "Leaf with children rejected by Measure");
         meldra::display::ScaleContext dpi144(144), dpi96(96);
         Require(Near(dpi144.Px(30), 45) && Near(dpi144.Lu(900), 600) && Near(dpi96.Px(30), 30),
                 "DPI conversion once");

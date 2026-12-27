@@ -812,10 +812,12 @@
     },
     "Layout": {
       "zh": [
-        "子回调按分配框自动填充、换行；嵌套用 Border 锚点。纯测量可重复，交互一次。"
+        "子回调按分配框自动填充、换行；嵌套用 Border 锚点。纯测量可重复，交互一次。",
+        "手工组装带 children 的 Node 必须显式设置 kind，优先用 Row/Column/Box 工厂；Leaf 不能包含 children，Measure 会抛 invalid_argument。"
       ],
       "en": [
-        "Fill and line starts use the child allocation; nest with Border. Pure measures may repeat, interaction runs once."
+        "Fill and line starts use the child allocation; nest with Border. Pure measures may repeat, interaction runs once.",
+        "Manual nodes with children must set kind explicitly; prefer Row/Column/Box factories. Leaf cannot contain children and Measure throws invalid_argument."
       ]
     },
     "Card": {
