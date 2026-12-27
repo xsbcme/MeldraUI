@@ -102,9 +102,13 @@ jobs:
             }
           } else {
             $notes = @"
-          体验界面 / Try the UI: download ``MeldraUI-$($metadata.version)-demos-windows-x64.zip``, extract all files, and run ``Start.cmd``. Use ``Start-WARP.cmd`` for software rendering. Includes six demos, the font and licenses. Windows 10/11 x64; Vulkan requires a compatible system driver.
+          体验界面 / Try the UI: download ``MeldraUI-$($metadata.version)-demos-windows-x64.zip``, extract all files, and run ``Start.cmd``. Use ``Start-WARP.cmd`` for software rendering. Includes ten Release EXEs, one overlay DLL, the font and licenses. Windows 10/11 x64; Vulkan requires a compatible system driver.
 
           开发接入 / Development: download the VioletUI static SDK or the independent product source ZIPs. The demo bundle uses Release /MT; the SDK contains /MD and /MDd libraries. SHA256SUMS.txt covers every release payload.
+
+          版本范围与迁移 / Changes and migration: https://github.com/$($env:GH_REPO)/blob/$($env:SOURCE_COMMIT)/docs/Publishing.md ([English](https://github.com/$($env:GH_REPO)/blob/$($env:SOURCE_COMMIT)/docs/Publishing.en.md)).
+
+          已执行验证与边界 / Validation and limits: https://github.com/$($env:GH_REPO)/blob/$($env:SOURCE_COMMIT)/docs/Validation.md ([English](https://github.com/$($env:GH_REPO)/blob/$($env:SOURCE_COMMIT)/docs/Validation.en.md)).
           "@
             & gh release create $env:RELEASE_TAG --verify-tag --draft --title "MeldraUI $env:RELEASE_TAG" --notes $notes --generate-notes
             if ($LASTEXITCODE -ne 0) { throw 'Could not create the draft release' }

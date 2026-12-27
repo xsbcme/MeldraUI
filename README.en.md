@@ -78,7 +78,7 @@ Actual Windows x64 / DX11 / Release captures. Click an image for full size. Scre
 |---|---|
 | VioletUI `0.15.0` | Full current component implementation; 16 component, layout, and composition demo pages |
 | SlateUI `0.4.0` | Independent light-style architecture sample: Button, Input, Select, Card, and Menu |
-| Workspace `0.8.0` (unreleased) | Multi-product builds, shared mechanisms, optional integrations, D3D11/D3D12 transparent overlay, and product source export |
+| Workspace `0.8.0` | Multi-product builds, shared mechanisms, optional integrations, D3D11/D3D12 transparent overlay, and product source export |
 | UI engine | Dear ImGui `1.92.5-docking`; no second UI engine implemented |
 | Demo backends | Windows x64: Direct3D 9 / 11 / 12 and Vulkan |
 | Application API | C++20, `Runtime`, `FrameScope`, product components, and `RenderFrame` |
