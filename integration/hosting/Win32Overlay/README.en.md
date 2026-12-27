@@ -71,6 +71,8 @@ The public header does not include `Windows.h`, so it can be included in either 
 | `hideWithTarget` | `true` | Hide while the target is hidden, minimized or DWM-cloaked; an external provider can override |
 | `draggable` | `false` | Floating mode (`targetBinding=None` or no target): `Alt + left-drag` moves the native window; call `BeginWindowDrag()` from a custom drag region |
 | `activateOnClick` | `true` | Whether an interactive layer activates itself on click. A target-bound mouse menu/HUD sets `false`: adds `WS_EX_NOACTIVATE` and returns `MA_NOACTIVATE` for `WM_MOUSEACTIVATE`, still receives mouse messages, but keeps the target active so its title-bar drag and minimize/close buttons keep normal appearance. Keep `true` when keyboard/text input is required |
+| `foregroundOnly` | `false` | Target binding only: show while the target owner family or this overlay is foreground; unknown foreground hides. Independent of `hideWithTarget`; an explicit provider result still wins |
+| `detectTargetState` | `true` | Collect additional foreground membership, monitor bounds and coverage geometry. Set `false` for the minimal query path, retaining baseline tracking/visibility. Explicit `foregroundOnly` still collects the foreground observation required by that policy |
 
 Every window uses `WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW` and stays out of the taskbar. `clickThrough=true` additionally uses `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE` and calls `SetLayeredWindowAttributes(..., 255, LWA_ALPHA)` once. Those styles govern cross-process hit testing and activation only; every visible pixel comes from the premultiplied-alpha swap chain.
 
@@ -88,8 +90,49 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 - A returned state completely overrides the built-in target/floating policy for that frame: this is the extension point for external geometry, visibility and occlusion decisions.
 - `std::nullopt` falls back to the built-in policy; `SetStateProvider({})` restores default-only behavior.
-- One policy owns the frame. External trackers can wrap or replace the built-in logic.
+- One policy owns the frame. A provider reads `TargetState()` to reuse the same target geometry/state sample.
 - `Win32OverlaySurfaceState` is only physical-screen `x/y/width/height` plus `visible`; it carries no HWND, product, UI or GPU type.
+
+### Non-invasive target state and fullscreen geometry
+
+`TargetState()` returns an `optional<Win32OverlayTargetState>` value snapshot. A bound target is sampled during construction and once before the provider in each `Draw`, including hidden frames. Neither the getter nor `Pump()` queries again. No target, or `targetBinding=None`, returns `nullopt`; an invalid bound HWND still returns a sample with `valid=false`. Closing retains the last sample, which does not establish continued target validity. The target can change between queries; this is not an atomic cross-process transaction.
+
+| Information | Meaning |
+|---|---|
+| `valid` / `visible` / `minimized` | Window existence, visible style and minimization at sampling time; `visible` does not establish absence of occlusion |
+| `cloaked` | DWM cloak state; a failed query stays `nullopt`, rather than fabricating an uncloaked result |
+| `foreground` | Foreground is the target, this overlay or shares the target root owner. Unrelated windows in the same process do not qualify. Not requested, no system foreground window or a failed owner query returns `nullopt` |
+| `bounds` | Physical screen rectangle selected by `targetBinding`; absent on query failure or nonpositive dimensions |
+| `monitorBounds` / `geometry` | Full bounds of the monitor with the largest client-area intersection, including taskbar space; `Unknown`, `PartialMonitor` and `CoversMonitor` describe client geometry only |
+
+`CoversMonitor` means the client fully covers its selected monitor; spanning windows may qualify. It does not prove exclusive fullscreen, borderless styling or actual pixel visibility. Minimized, zero-size or wholly offscreen clients have `Unknown` geometry. `WindowFrame` placement uses the frame while coverage still uses the client area. Full-monitor geometry does not automatically hide the overlay as unsupported.
+
+```cpp
+options.targetWindow = targetHandle; // Caller-supplied native HWND integer.
+options.topMost = false;
+options.foregroundOnly = true;
+meldra::hosting::Win32Overlay overlay(runtime, options);
+overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+    const auto target = overlay.TargetState(); // Same sample used by built-in placement.
+    if (!menuVisible)
+        return meldra::hosting::Win32OverlaySurfaceState{0, 0, 0, 0, false};
+    // Read target for diagnostics or a caller-specific policy; nullopt keeps every built-in rule.
+    (void)target;
+    return std::nullopt;
+});
+```
+
+The built-in policy hides an invalid target or unavailable bounds. `hideWithTarget` handles visible style, minimization and known cloaking; unknown cloaking preserves existing behavior. `foregroundOnly=true` requires known foreground membership and hides on unknown. An explicit provider state overrides all of these rules, including visibility; returning `nullopt` keeps them. Observation does not enumerate processes, read target memory, inject DLLs, install hooks, rewrite the target window or switch its fullscreen mode. A destroyed target does not trigger a guessed replacement HWND.
+
+Performance boundary: existing per-frame target queries are reused. Placement, visibility, providers and drawing share one sample; observation itself performs no heap allocations. `detectTargetState=true` additionally collects foreground membership and monitor geometry by default. Performance-sensitive callers can set this before construction:
+
+```cpp
+options.detectTargetState = false;
+```
+
+This still refreshes `valid/visible/minimized/cloaked/bounds` for following, hiding and restoring. `monitorBounds` is absent, `geometry=Unknown`, and `foreground` is queried only when `foregroundOnly=true`; otherwise it is absent. `WindowFrame` binding also skips the client-area measurement that is no longer needed. This disables additional detection rather than all target queries and does not resolve exclusive-fullscreen composition limitations.
+
+No ETW/PresentMon, background thread, screen capture, GPU readback or per-frame z-order reshuffling is added. Each overlay instance samples independently without a global cross-instance cache; the getter copies a fixed-size value. Unchanged window geometry skips `SetWindowPos`, and unchanged backend dimensions skip swap-chain recreation. Rendering continues through the same RenderFrame/submitter pipeline. CPU-query cost and whole-frame GPU/Present cost are evaluated separately; zero performance impact in every environment is not promised.
 
 An interactive overlay (`clickThrough=false`) receives input over the whole window by default. `SetInteractiveRegions(...)` takes physical client-pixel rectangles: only those regions participate in window hit testing and receive input; transparent pixels outside them pass directly to the target beneath. An empty list restores full-window interaction; zero-touch `clickThrough=true` overlays ignore the list. The host updates visible interactive rectangles per frame; the region also clips overlay drawing, so non-interactive decoration that must remain visible has to be included.
 
@@ -133,7 +176,7 @@ Both use `DXGI_FORMAT_B8G8R8A8_UNORM`, double buffering, `DXGI_SWAP_EFFECT_FLIP_
 
 ## Known boundaries
 
-- True exclusive fullscreen bypasses DWM and cannot be covered by an ordinary top-level window; the desktop, ordinary windows and borderless fullscreen applications can be covered.
+- Ordinary external windows cannot guarantee stable coverage of true exclusive fullscreen. Fullscreen optimizations and independent flip also cannot be identified from window geometry alone. The snapshot reports no DXGI presentation mode and does not treat global notification state as target-specific exclusive state. Applications may integrate external diagnostics; the host contains no ETW implementation. Desktop, ordinary-window and borderless-fullscreen drawing use the existing window-composition path.
 - D3D11 and D3D12 hardware backends are implemented; there is no automatic WARP fallback or device-loss recovery. `Draw` throws an exception carrying the HRESULT/Win32 error when creation, submission or Present fails, to be caught at the business run boundary.
 - Without a target or external provider, position and size are a construction-time physical-pixel snapshot. Built-in target tracking reads the target's physical rect every frame; an external provider can fully replace geometry. Display-topology/DPI changes are reflected when target tracking, a provider or the caller updates state; window DPI, client area and time still come from per-frame platform snapshots.
 - `clickThrough=false` exposes the full input path; with `draggable=true` the default floating gesture is `Alt + left-drag`, and a custom title region can call `BeginWindowDrag()`. Target-bound overlays leave HWND movement alone and product menu dragging stays inside the overlay.
@@ -143,6 +186,8 @@ Both use `DXGI_FORMAT_B8G8R8A8_UNORM`, double buffering, `DXGI_SWAP_EFFECT_FLIP_
 - No waitable frame-latency object or tearing presentation is implemented; pacing is synchronised `Present(1, 0)`.
 
 ## Tests and viewing the result
+
+- `MeldraUI.Hosting.Win32Overlay.TargetState.Tests` needs no D3D device. It covers native-window visibility, minimization, full-monitor and zero-width clients, mirrored coordinates, frame binding and owner-family membership, plus negative coordinates, edge/spanning geometry, unknown state and visibility policies. D3D11/D3D12 hosting regressions additionally check one snapshot, provider precedence, initially hidden targets, hidden-frame refresh and foreground policy.
 
 - MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests needs no GPU: real Win32 region union/clear, coordinate rejection, retaining/retrying regions after OS failure, and event-handle cleanup during exception unwinding. Invalid HWND calls exercise OS failure without a production injection API.
 - Both backend core tests cover hidden empty frames, queue consumption, held-input/capture cancellation, restoration, hidden-loop waiting and closing while hidden. Engine.InputLifecycle additionally checks native trickled click/key/text/wheel cancellation on focus loss and fresh input after restoration.

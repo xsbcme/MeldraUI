@@ -13,7 +13,6 @@
 #include <meldra/graphics/DrawingTarget.h>
 #include <stdexcept>
 #include <unordered_map>
-#include <unordered_set>
 namespace meldra::engine
 {
 namespace
@@ -114,7 +113,7 @@ class Session final : public detail::Engine
         // Advanced borrowed contexts own their platform events and expose the native frame signal.
         return owned_ ? appFocused_ : !context_->IO.AppFocusLost;
     }
-    void Begin(const FrameInfo &info, std::vector<input::Event> events) override
+    void Begin(const FrameInfo &info, std::span<const input::Event> events) override
     {
         if (!owned_)
             throw std::logic_error("Borrowed runtime cannot own host frames");
@@ -162,7 +161,7 @@ class Session final : public detail::Engine
             }
         }
         error_.fill(0);
-        references_.clear();
+        firstReference_ = nextReference_;
         painters_.clear();
         drawingTarget_.reset();
         drawing_ = true;
@@ -223,13 +222,15 @@ class Session final : public detail::Engine
     {
         if (rgba.size() != ImageBytes(width, height))
             throw std::invalid_argument("RGBA image byte count mismatch");
+        return StoreImage(width, height,
+                          std::make_shared<const std::vector<std::byte>>(rgba.begin(), rgba.end()));
+    }
+    ImageHandle StoreImage(unsigned width, unsigned height,
+                           std::shared_ptr<const std::vector<std::byte>> pixels)
+    {
         const auto slot = static_cast<std::uint32_t>(images_.size());
         Image record;
-        record.snapshot = {{identity_, slot + 1, 1},
-                           1,
-                           width,
-                           height,
-                           std::make_shared<const std::vector<std::byte>>(rgba.begin(), rgba.end())};
+        record.snapshot = {{identity_, slot + 1, 1}, 1, width, height, std::move(pixels)};
         images_.push_back(std::move(record));
         return images_.back().snapshot.image;
     }
@@ -254,13 +255,14 @@ class Session final : public detail::Engine
     {
         if (!IsCurrent())
             throw std::logic_error("Item belongs to a different runtime");
+        if (nextReference_ == (std::numeric_limits<ControlId>::max)())
+            throw std::overflow_error("Item reference IDs exhausted");
         const auto id = ++nextReference_;
-        references_.insert(id);
         return {identity_, frame, id};
     }
     bool Valid(ItemRef item) const override
     {
-        return references_.contains(item.id);
+        return item.id > firstReference_ && item.id <= nextReference_;
     }
     void Services(PlatformServices services) override
     {
@@ -326,7 +328,7 @@ class Session final : public detail::Engine
     }
     void SnapshotTextures(ImDrawData &data);
     mutable std::uint64_t nextReference_ = 0;
-    mutable std::unordered_set<ControlId> references_;
+    ControlId firstReference_ = 0;
     std::uint64_t identity_;
     bool owned_, drawing_ = false, appFocused_ = true;
     ImGuiContext *context_ = nullptr, *previous_ = nullptr;
@@ -394,11 +396,11 @@ class CanvasTarget final : public graphics::detail::CanvasTarget
             return;
         if (points.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)()))
             throw std::invalid_argument("Polyline has too many points");
-        std::vector<ImVec2> nativePoints;
-        nativePoints.reserve(points.size());
+        nativePoints_.clear();
+        nativePoints_.reserve(points.size());
         for (const auto point : points)
-            nativePoints.emplace_back(point.x, point.y);
-        draw_->AddPolyline(nativePoints.data(), static_cast<int>(nativePoints.size()), color,
+            nativePoints_.emplace_back(point.x, point.y);
+        draw_->AddPolyline(nativePoints_.data(), static_cast<int>(nativePoints_.size()), color,
                            closed ? ImDrawFlags_Closed : 0, thickness);
     }
     void Circle(Vec2 p, float r, Color c, int n, float t, bool fill) override
@@ -476,6 +478,7 @@ class CanvasTarget final : public graphics::detail::CanvasTarget
     std::shared_ptr<bool> alive_;
     ImGuiContext *owner_;
     int frame_;
+    std::vector<ImVec2> nativePoints_;
 };
 } // namespace
 graphics::Canvas NativeCanvas(ImDrawList &draw)
@@ -645,7 +648,8 @@ void Session::SnapshotTextures(ImDrawData &data)
         if (texture->Status != ImTextureStatus_WantCreate && texture->Status != ImTextureStatus_WantUpdates)
             continue;
         const auto count = ImageBytes(texture->Width, texture->Height);
-        std::vector<std::byte> rgba(count);
+        auto pixels = std::make_shared<std::vector<std::byte>>(count);
+        auto &rgba = *pixels;
         if (texture->Format == ImTextureFormat_RGBA32)
             std::memcpy(rgba.data(), texture->Pixels, count);
         else
@@ -656,18 +660,22 @@ void Session::SnapshotTextures(ImDrawData &data)
             }
         auto it = atlases_.find(texture);
         if (it == atlases_.end())
-            it = atlases_.emplace(texture, AddImage(texture->Width, texture->Height, rgba)).first;
+            it = atlases_.emplace(texture, StoreImage(texture->Width, texture->Height, pixels)).first;
         else
         {
             auto &old = GetImage(it->second);
             if (old.width != static_cast<unsigned>(texture->Width) ||
                 old.height != static_cast<unsigned>(texture->Height))
             {
+                const auto replacement = StoreImage(texture->Width, texture->Height, pixels);
                 RemoveImage(it->second);
-                it->second = AddImage(texture->Width, texture->Height, rgba);
+                it->second = replacement;
             }
             else
-                UpdateImage(it->second, rgba);
+            {
+                old.pixels = std::move(pixels);
+                ++old.revision;
+            }
         }
         texture->SetTexID(static_cast<ImTextureID>(it->second.slot));
         texture->SetStatus(ImTextureStatus_OK);
@@ -686,11 +694,14 @@ graphics::RenderFrame Session::End()
     result.displayOriginPx = data.DisplayPos;
     result.displaySizePx = data.DisplaySize;
     result.framebufferScale = data.FramebufferScale;
+    result.meshes.reserve(data.CmdListsCount);
+    std::vector<std::uint32_t> referencedSlots;
     for (const auto *list : data.CmdLists)
     {
         graphics::Mesh mesh;
         mesh.vertices.reserve(list->VtxBuffer.Size);
         mesh.indices.reserve(list->IdxBuffer.Size);
+        mesh.batches.reserve(list->CmdBuffer.Size);
         for (const auto &v : list->VtxBuffer)
             mesh.vertices.push_back({v.pos, v.uv, v.col});
         for (auto index : list->IdxBuffer)
@@ -704,6 +715,7 @@ graphics::RenderFrame Session::End()
             const auto slot = static_cast<std::uint32_t>(cmd.GetTexID());
             ImageHandle image{identity_, slot, 1};
             GetImage(image);
+            referencedSlots.push_back(slot);
             mesh.batches.push_back({{cmd.ClipRect.x, cmd.ClipRect.y, cmd.ClipRect.z - cmd.ClipRect.x,
                                      cmd.ClipRect.w - cmd.ClipRect.y},
                                     image,
@@ -713,18 +725,13 @@ graphics::RenderFrame Session::End()
         }
         result.meshes.push_back(std::move(mesh));
     }
-    // Retain only images referenced by this frame; older frames own their own immutable versions.
-    for (const auto &image : images_)
-    {
-        if (!image.snapshot.pixels)
-            continue;
-        bool used = false;
-        for (const auto &mesh : result.meshes)
-            for (const auto &batch : mesh.batches)
-                used |= batch.image == image.snapshot.image;
-        if (used)
-            result.textures.push_back(image.snapshot);
-    }
+    // Visit referenced slots, not the registration history. Preserve slot order and immutable
+    // versions without retaining per-frame marks in the session's resource registry.
+    std::sort(referencedSlots.begin(), referencedSlots.end());
+    referencedSlots.erase(std::unique(referencedSlots.begin(), referencedSlots.end()), referencedSlots.end());
+    result.textures.reserve(referencedSlots.size());
+    for (const auto slot : referencedSlots)
+        result.textures.push_back(images_[slot - 1].snapshot);
     const auto &io = ImGui::GetIO();
     effects_.wantsPointer = io.WantCaptureMouse;
     effects_.wantsKeyboard = io.WantCaptureKeyboard;

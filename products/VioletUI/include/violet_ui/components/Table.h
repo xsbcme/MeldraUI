@@ -32,6 +32,8 @@ enum class TableVerticalAlign
 };
 
 // Caller-owned, owning stable keys. Off-page keys are preserved by current-page select-all.
+// Presentation reads one snapshot per Table call; table interactions refresh it immediately.
+// Writes from user callbacks are preserved and displayed by the next Table invocation.
 struct TableSelection
 {
     std::vector<std::string> keys;
@@ -80,9 +82,13 @@ template <class Entry> struct TableColumn
     TableColumnPin pin = TableColumnPin::None; // Pinned columns require an explicit width.
     std::optional<TextAlign> align; // Defaults to Center for fixed widths and Left for automatic widths.
     TextTone tone = TextTone::Normal;
+    // Display only. With exclusively built-in text cells, offscreen rows may be skipped.
+    // Stable keys and eligibility are still checked across all rows; no data is fetched here.
     std::function<std::string(const Entry &)> text;
     // cell/header replace the default label, not the surrounding cell. Both receive content LU
     // after padding and inherit caller item spacing. Arrange controls within that allocation.
+    // With pure cellMeasure on every custom column, offscreen cells may be skipped.
+    // A supplied measure must cover the drawn natural height at the allocated width.
     std::function<void(const Entry &, const TableCellContext &)> cell;
     std::function<void(float width, float height)> header;
     // Applies to text, custom cells and headings. Custom content runs once; without a pure

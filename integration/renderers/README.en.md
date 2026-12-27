@@ -4,6 +4,12 @@
 
 Adapters consume RenderFrame and borrow host devices and command objects. The host owns windows, swapchains, targets, submission, GPU waits and Present. Runtime and products do not depend on these optional modules. Serialize each adapter and finish related GPU work before reset or destruction.
 
+## CPU frame conversion and capacity reuse
+
+DX9 / DX11 / DX12 / Vulkan share the private NativeFrame conversion. Each submitter retains draw lists and the peak capacity of vertex, index and command buffers. Equal or smaller workloads rewrite contents and submit only the current active lists. Textures still upload by immutable revision; index ranges, vertex offsets and count limits remain validated. Failed frames are not returned as valid results, and a later submission can recover.
+
+Explicit ResetResources releases cached lists and textures; the host must still complete related GPU work first. Native CPU buffer reuse under stable load does not imply allocation-free RenderFrame creation, product drawing or GPU submission. Renderer.NativeFrame covers conversion, capacity reuse and failure recovery without a GPU.
+
 ## DX11 and DX12 bytecode
 
 Empty options select embedded precompiled programs. Hosts supply both stages through Dx11Options::shaders or Dx12Options::shaders. BuiltinShaders() exposes immutable programs; constructors copy external bytes so hosts may release input storage. Contract 1 fixes these baselines:

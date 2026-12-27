@@ -74,12 +74,12 @@ bool Collapse(Context &ui, const char *id, std::span<const CollapseItem> items, 
             {
                 const auto feedback = widgets::LastFeedback(ui);
                 const auto a = meldra::ui::flow::ItemMin(), b = meldra::ui::flow::ItemMax();
-                auto draw = meldra::ui::paint::Current();
+                auto draw = ui.Runtime().Painter();
                 auto color = style::Mix(theme.colors.element, theme.colors.hovered, feedback.hover);
                 if (feedback.held)
                     color = theme.colors.pressed;
                 draw->AddRectFilled(a, b, style::Color(color), s.Px(theme.metrics.collapseRadius));
-                widgets::Caption(item.label, {a.x + s.Px(theme.metrics.collapseLabelInset), a.y},
+                widgets::Caption(ui, item.label, {a.x + s.Px(theme.metrics.collapseLabelInset), a.y},
                                  {b.x - s.Px(theme.metrics.collapseEndPadding), b.y}, theme.colors.text,
                                  false);
                 const float t = detail::UiAccess::Animate(ui, meldra::ui::flow::Id("open"), open ? 1.f : 0.f);
@@ -105,7 +105,7 @@ bool Collapse(Context &ui, const char *id, std::span<const CollapseItem> items, 
             }
         }
         if (meldra::ui::interaction::Visible() && theme.metrics.borderWidth > 0)
-            meldra::ui::paint::Current()->AddRect(
+            ui.Runtime().Painter()->AddRect(
                 meldra::ui::flow::ItemMin(), meldra::ui::flow::ItemMax(), style::Color(theme.colors.border),
                 s.Px(theme.metrics.collapseRadius), s.Px(theme.metrics.borderWidth));
     }

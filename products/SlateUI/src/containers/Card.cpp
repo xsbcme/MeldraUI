@@ -18,7 +18,7 @@ void Card(Context &ui, const char *id, std::string_view title, meldra::Vec2 size
     const auto &t = ui.GetTheme();
     const meldra::layout::BoxModel model{.padding = meldra::layout::Insets::Uniform(t.padding)};
     meldra::ui::appearance::Push(meldra::ui::Metric::WindowPadding,
-                                   s.Px(model.padding.left, model.padding.top));
+                                 s.Px(model.padding.left, model.padding.top));
     struct PaddingScope
     {
         ~PaddingScope()
@@ -28,11 +28,11 @@ void Card(Context &ui, const char *id, std::string_view title, meldra::Vec2 size
     } padding;
     meldra::ui::flow::NextScroll({0, 0});
     meldra::containers::ChildContainer card(detail::UiAccess::Containers(ui), "card", {sizeLU.x, sizeLU.y},
-                                              {true, false, false, false});
+                                            {true, false, false, false});
     if (!card)
         return;
     const auto p = meldra::ui::flow::SurfaceOrigin();
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     draw->AddRectFilled(p, {p.x + s.Px(sizeLU.x), p.y + s.Px(sizeLU.y)}, detail::Color(t.palette.surface),
                         s.Px(t.radius));
     const auto extent = card.Snapshot().geometry.size;
@@ -42,13 +42,12 @@ void Card(Context &ui, const char *id, std::string_view title, meldra::Vec2 size
         meldra::ui::flow::Text(title.data(), title.data() + title.size());
         meldra::ui::flow::Separator();
     }
-    const float available =
-        boxes.content.y + boxes.content.height - s.Lu(meldra::ui::flow::Cursor().y - p.y);
+    const float available = boxes.content.y + boxes.content.height - s.Lu(meldra::ui::flow::Cursor().y - p.y);
     if (s.Px(available) < 4 || s.Px(boxes.content.width) < 4)
         return;
     meldra::containers::ScrollbarOptions scroll;
     scroll.thumbColor = t.palette.accent;
-    meldra::containers::Scrollbar(detail::UiAccess::Containers(ui), "body",
-                                    {boxes.content.width, available}, s, body, scroll);
+    meldra::containers::Scrollbar(detail::UiAccess::Containers(ui), "body", {boxes.content.width, available},
+                                  s, body, scroll);
 }
 } // namespace slate_ui

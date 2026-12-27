@@ -36,6 +36,33 @@ void TableSelection::Clear()
 
 namespace detail
 {
+void SetTableSelection(TableSelection &selection, std::span<const std::string> keys,
+                       const std::vector<bool> &selectable, bool selected)
+{
+    std::unordered_set<std::string_view> lookup;
+    if (selected)
+    {
+        lookup.reserve(selection.keys.size() + keys.size());
+        for (const auto &key : selection.keys)
+            lookup.insert(key);
+        std::vector<std::string> additions;
+        for (std::size_t i = 0; i < keys.size(); ++i)
+            if (selectable[i] && lookup.insert(keys[i]).second)
+                additions.push_back(keys[i]);
+        // All views into selection have been consumed before its storage can move.
+        selection.keys.reserve(selection.keys.size() + additions.size());
+        for (auto &key : additions)
+            selection.keys.push_back(std::move(key));
+    }
+    else
+    {
+        lookup.reserve(keys.size());
+        for (std::size_t i = 0; i < keys.size(); ++i)
+            if (selectable[i])
+                lookup.insert(keys[i]);
+        std::erase_if(selection.keys, [&](const auto &key) { return lookup.contains(key); });
+    }
+}
 void ValidateTableDimension(float value)
 {
     if (!std::isfinite(value) || value < 0 || value > 100000)

@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <meldra/hosting/Win32Overlay.h>
 #include <stdexcept>
+#include <type_traits>
 namespace
 {
 constexpr DWORD CaptureExclusionAffinity =
@@ -89,12 +90,118 @@ void HiddenLifecycleTests()
     overlay.RequestClose();
     Require(!overlay.Draw(draw), "Hidden overlay did not process RequestClose");
 }
+void TargetSnapshotTests(bool detectTargetState)
+{
+    using namespace meldra::hosting;
+    const HWND target =
+        CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"MeldraUI snapshot target", WS_POPUP,
+                        80, 90, 300, 180, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    Require(target != nullptr, "Cannot create snapshot target");
+    // Keep ownership outside the overlay and release only after its owned window is destroyed.
+    const auto destroy = [](HWND window) { DestroyWindow(window); };
+    const std::unique_ptr<std::remove_pointer_t<HWND>, decltype(destroy)> targetOwner(target, destroy);
+    meldra::Runtime runtime;
+    Win32OverlayOptions options;
+    options.width = 100;
+    options.height = 80;
+    options.topMost = false;
+    options.targetWindow = reinterpret_cast<std::uintptr_t>(target);
+    options.activateOnClick = false;
+    options.detectTargetState = detectTargetState;
+    Win32Overlay overlay(runtime, options);
+    const HWND window = reinterpret_cast<HWND>(overlay.NativeWindowHandle());
+    Require(overlay.TargetState() && !overlay.TargetState()->visible && !IsWindowVisible(window),
+            "Initially hidden target flashed a visible overlay");
+    Require(RedrawWindow(window, nullptr, nullptr, RDW_INTERNALPAINT) != FALSE,
+            "Cannot request internal paint on the initially hidden overlay");
+    Require(overlay.Draw({}) && !IsWindowVisible(window),
+            "Initially hidden Draw did not consume internal paint and preserve visibility");
+    ShowWindow(target, SW_SHOWNOACTIVATE);
+    unsigned providerCalls = 0;
+    unsigned callbacks = 0;
+    std::optional<Win32OverlayTargetState> observed;
+    overlay.SetStateProvider([&]() -> std::optional<Win32OverlaySurfaceState> {
+        ++providerCalls;
+        observed = overlay.TargetState();
+        Require(observed && observed->bounds, "Provider did not receive target geometry");
+        if (!detectTargetState)
+            Require(!observed->foreground && !observed->monitorBounds &&
+                        observed->geometry == Win32OverlayTargetGeometry::Unknown,
+                    "Disabled detection retained optional details");
+        if (providerCalls == 1)
+        {
+            Require(SetWindowPos(target, nullptr, 150, 160, 320, 190, SWP_NOZORDER | SWP_NOACTIVATE) != FALSE,
+                    "Cannot move snapshot target");
+            Require(overlay.TargetState()->bounds == observed->bounds, "Getter performed another query");
+        }
+        return std::nullopt;
+    });
+    auto draw = [&](const Win32OverlayFrame &) {
+        ++callbacks;
+        Require(overlay.TargetState()->bounds == observed->bounds,
+                "Draw and provider used different snapshots");
+    };
+    Require(overlay.Draw(draw), "Snapshot overlay closed");
+    Require(providerCalls == 1 && callbacks == 1 && observed->bounds == Win32OverlayRect{80, 90, 300, 180},
+            "Provider was repeated or sampled after the target move");
+    RECT applied{};
+    GetWindowRect(window, &applied);
+    Require(applied.left == 80 && applied.top == 90 && applied.right == 380 && applied.bottom == 270,
+            "Default fallback did not reuse the provider snapshot");
+    Require(overlay.Pump() && overlay.TargetState()->bounds == observed->bounds, "Pump resampled the target");
+    Require(overlay.Draw(draw) && observed->bounds == Win32OverlayRect{150, 160, 320, 190},
+            "Next Draw did not refresh the target");
+    ShowWindow(target, SW_HIDE);
+    Require(overlay.Draw(draw) && providerCalls == 3 && callbacks == 2 &&
+                overlay.TargetState()->visible == false && !IsWindowVisible(window),
+            "Hidden Draw did not update the target state exactly once");
+    overlay.SetStateProvider([]() -> std::optional<Win32OverlaySurfaceState> {
+        return Win32OverlaySurfaceState{40, 50, 180, 120, true};
+    });
+    Require(overlay.Draw({}) && IsWindowVisible(window) && !overlay.TargetState()->visible,
+            "Provider override lost precedence over target visibility");
+    overlay.SetStateProvider({});
+    Require(overlay.Draw({}) && !IsWindowVisible(window), "Clearing provider did not restore target policy");
+    ShowWindow(target, SW_SHOWNOACTIVATE);
+    MONITORINFO monitor{sizeof(monitor)};
+    Require(GetMonitorInfoW(MonitorFromWindow(target, MONITOR_DEFAULTTONEAREST), &monitor) != FALSE,
+            "Cannot read target monitor");
+    const RECT full = monitor.rcMonitor;
+    SetWindowPos(target, nullptr, full.left, full.top, full.right - full.left, full.bottom - full.top,
+                 SWP_NOZORDER | SWP_NOACTIVATE);
+    Require(overlay.Draw({}) &&
+                overlay.TargetState()->geometry == (detectTargetState
+                                                        ? Win32OverlayTargetGeometry::CoversMonitor
+                                                        : Win32OverlayTargetGeometry::Unknown) &&
+                IsWindowVisible(window),
+            "Full-monitor geometry was treated as unsupported exclusive fullscreen");
+    const auto style = GetWindowLongPtrW(target, GWL_STYLE);
+    const auto extra = GetWindowLongPtrW(target, GWL_EXSTYLE);
+    const auto owner = GetWindow(target, GW_OWNER);
+    Win32OverlayOptions foregroundOptions = options;
+    foregroundOptions.foregroundOnly = true;
+    Win32Overlay foregroundOverlay(runtime, foregroundOptions);
+    const HWND foregroundWindow = reinterpret_cast<HWND>(foregroundOverlay.NativeWindowHandle());
+    Require(foregroundOverlay.Draw({}) && (IsWindowVisible(foregroundWindow) != FALSE) ==
+                                              (foregroundOverlay.TargetState()->foreground == true),
+            "Foreground-only policy did not use the target snapshot");
+    foregroundOverlay.SetStateProvider([]() -> std::optional<Win32OverlaySurfaceState> {
+        return Win32OverlaySurfaceState{40, 50, 180, 120, true};
+    });
+    Require(foregroundOverlay.Draw({}) && IsWindowVisible(foregroundWindow),
+            "Explicit state did not override foreground policy");
+    Require(GetWindowLongPtrW(target, GWL_STYLE) == style &&
+                GetWindowLongPtrW(target, GWL_EXSTYLE) == extra && GetWindow(target, GW_OWNER) == owner,
+            "Host changed target styles or ownership");
+}
 } // namespace
 int main(int argc, char **argv)
 {
     try
     {
         HiddenLifecycleTests();
+        TargetSnapshotTests(true);
+        TargetSnapshotTests(false);
         const unsigned holdMs = argc > 1 ? static_cast<unsigned>(std::strtoul(argv[1], nullptr, 10)) : 0;
         meldra::Runtime runtime;
         bool rejected = false;
@@ -121,6 +228,7 @@ int main(int argc, char **argv)
         {
             meldra::hosting::Win32Overlay overlay(runtime, options);
             const HWND window = reinterpret_cast<HWND>(overlay.NativeWindowHandle());
+            Require(!overlay.TargetState(), "Floating overlay sampled an unbound target");
             Require(window != nullptr && IsWindow(window), "Overlay did not create an HWND");
             const LONG_PTR exStyle = GetWindowLongPtrW(window, GWL_EXSTYLE);
             constexpr LONG_PTR required =

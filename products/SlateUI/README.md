@@ -1,8 +1,10 @@
-# SlateUI 0.4.0
+# SlateUI 0.5.0
 
 **中文** | [English](README.en.md)
 
 SlateUI 是独立浅色、偏方形风格的架构验证产品，提供 Button、Input、Select、Card、Menu 五类组件。它不是完整第二组件库，不依赖另一套产品，也不会因为使用同一 Runtime 就自动获得其他产品的控件。
+
+0.5.0 统一使用所属 Runtime 的绘制入口，并复用公共布局、输入与提交缓冲；保持当前五类组件的架构验证范围。
 
 ## 快速入口
 

@@ -36,7 +36,7 @@ void DrawMenuFooter(Context &ui, std::string_view text, float widthLU, float hei
     const float inset = std::min(theme.metrics.horizontalPadding, widthLU / 2);
     const auto p = meldra::ui::flow::SurfaceOrigin();
     if (theme.metrics.borderWidth > 0)
-        meldra::ui::paint::Current()->AddLine(
+        ui.Runtime().Painter()->AddLine(
             {p.x + ui.Scale().Px(inset), p.y}, {p.x + ui.Scale().Px(widthLU - inset), p.y},
             style::Color(theme.colors.border), ui.Scale().Px(theme.metrics.borderWidth));
     meldra::ui::flow::LocalCursor(ui.Scale().Px(inset, theme.metrics.horizontalPadding));

@@ -31,15 +31,14 @@ void DrawMenu(Context &ui, const char *id, std::span<const Page> pages, MenuStat
     const auto surface =
         meldra::containers::Surface::FromDisplay(display, meldra::ui::flow::RootViewport().Pos);
     meldra::containers::WindowContainer menu(detail::UiAccess::Containers(ui), id, state.placement,
-                                               {{t.menuWidth, t.menuHeight}, true, true, {360, 260}},
-                                               surface);
+                                             {{t.menuWidth, t.menuHeight}, true, true, {360, 260}}, surface);
     if (!menu)
         return;
     const auto origin = menu.Snapshot().geometry.localToScreen.origin;
     const auto size = menu.Snapshot().geometry.size;
-    meldra::ui::paint::Current()->AddRectFilled({origin.x, origin.y},
-                                                  {origin.x + s.Px(size.width), origin.y + s.Px(size.height)},
-                                                  detail::Color(t.palette.background), s.Px(t.radius));
+    ui.Runtime().Painter()->AddRectFilled({origin.x, origin.y},
+                                          {origin.x + s.Px(size.width), origin.y + s.Px(size.height)},
+                                          detail::Color(t.palette.background), s.Px(t.radius));
     state.selectedPage = std::clamp(state.selectedPage, 0, static_cast<int>(pages.size() - 1));
     namespace l = meldra::layout;
     l::Node root;
@@ -53,8 +52,8 @@ void DrawMenu(Context &ui, const char *id, std::span<const Page> pages, MenuStat
     l::Arrange(root, {0, 0, size.width, size.height});
     l::DrawLayout(s, root, [&](size_t i, const l::Rect &, meldra::Vec2 allocated) {
         meldra::containers::ChildContainer child(detail::UiAccess::Containers(ui),
-                                                   i == 0 ? "navigation" : "page",
-                                                   {s.Lu(allocated.x), s.Lu(allocated.y)});
+                                                 i == 0 ? "navigation" : "page",
+                                                 {s.Lu(allocated.x), s.Lu(allocated.y)});
         if (!child)
             return;
         if (i == 0)

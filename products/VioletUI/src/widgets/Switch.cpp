@@ -11,8 +11,8 @@ ControlSize MeasureSwitch(Context &ui)
 {
     const auto &theme = style::Get(ui);
     const meldra::geometry::Size size{theme.metrics.toggleWidth,
-                                        std::max({theme.metrics.control, theme.metrics.toggleTrackHeight,
-                                                  ui.Scale().Lu(meldra::ui::flow::FieldHeight())})};
+                                      std::max({theme.metrics.control, theme.metrics.toggleTrackHeight,
+                                                ui.Scale().Lu(meldra::ui::flow::FieldHeight())})};
     return {size, size};
 }
 bool Switch(Context &ui, const char *id, bool &value)
@@ -26,8 +26,7 @@ bool Switch(Context &ui, const char *id, bool &value)
     if (!meldra::ui::interaction::Visible())
         return pressed;
     const auto feedback = widgets::LastFeedback(ui);
-    const float selected =
-        detail::UiAccess::Animate(ui, meldra::ui::flow::Id("selected"), value ? 1.f : 0.f);
+    const float selected = detail::UiAccess::Animate(ui, meldra::ui::flow::Id("selected"), value ? 1.f : 0.f);
     auto color =
         style::Mix(style::Mix(theme.colors.element, theme.colors.accent, selected),
                    style::Mix(theme.colors.hovered, theme.colors.toggleHovered, selected), feedback.hover);
@@ -37,7 +36,7 @@ bool Switch(Context &ui, const char *id, bool &value)
     const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
     const float height = s.Px(theme.metrics.toggleTrackHeight), radius = height / 2;
     const float top = (min.y + max.y - height) / 2;
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     draw->AddRectFilled({min.x, top}, {max.x, top + height}, style::Color(color), radius);
     draw->AddCircleFilled({min.x + radius + (max.x - min.x - height) * selected, top + radius},
                           s.Px(theme.metrics.toggleKnobRadius), style::Color(theme.colors.knob));

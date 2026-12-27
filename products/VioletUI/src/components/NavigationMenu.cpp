@@ -61,10 +61,8 @@ meldra::layout::Node Layout(Context &ui, std::span<const NavigationItem> items, 
         for (auto &size : sizes)
             size.preferred.width = width;
     auto root = detail::ChoiceLayout(sizes, width, !o.horizontal, o.horizontal,
-                                     o.gap == -1 ? m.navigationGap : o.gap);
-    root.spec.align = meldra::layout::Align::Center;
+                                     o.gap == -1 ? m.navigationGap : o.gap, meldra::layout::Align::Center);
     root.spec.width.min = minimumWidth;
-    meldra::layout::Arrange(root, {0, 0, width, root.box.border.height});
     return root;
 }
 } // namespace
@@ -101,7 +99,7 @@ bool NavigationMenu(Context &ui, const char *id, std::span<const NavigationItem>
             const auto a = meldra::ui::flow::ItemMin(), b = meldra::ui::flow::ItemMax();
             const bool active = selected == item.value;
             const float radius = s.Px(t.metrics.navigationRadius);
-            meldra::ui::paint::Current()->AddRectFilled(
+            ui.Runtime().Painter()->AddRectFilled(
                 a, b,
                 style::Color(feedback.held
                                  ? t.colors.navigationPressed
@@ -117,7 +115,7 @@ bool NavigationMenu(Context &ui, const char *id, std::span<const NavigationItem>
                 const float glyphTop = (a.y + b.y - glyph) / 2;
                 if (item.iconSlot)
                 {
-                    auto canvas = meldra::ui::paint::Current();
+                    auto canvas = ui.Runtime().Painter();
                     canvas.PushClipRect({glyphLeft, glyphTop}, {glyphLeft + glyph, glyphTop + glyph});
                     struct RestoreClip
                     {
@@ -137,14 +135,14 @@ bool NavigationMenu(Context &ui, const char *id, std::span<const NavigationItem>
             {
                 truncated = MeasureText(ui, item.label, {.layout = TextLayout::SingleLine}).preferred.width >
                             s.Lu(std::max(0.f, b.x - s.Px(t.metrics.horizontalPadding) - left));
-                widgets::Caption(item.label, {left, a.y}, {b.x - s.Px(t.metrics.horizontalPadding), b.y},
+                widgets::Caption(ui, item.label, {left, a.y}, {b.x - s.Px(t.metrics.horizontalPadding), b.y},
                                  color, false);
             }
             if (active && !options.horizontal && t.metrics.navigationMarkerWidth > 0)
             {
                 const float x = a.x + s.Px(t.metrics.navigationMarkerInset);
                 const float marker = s.Px(t.metrics.navigationMarkerHeight);
-                meldra::ui::paint::Current()->AddRectFilled(
+                ui.Runtime().Painter()->AddRectFilled(
                     {x, (a.y + b.y - marker) / 2},
                     {x + s.Px(t.metrics.navigationMarkerWidth), (a.y + b.y + marker) / 2},
                     style::Color(t.colors.accent), s.Px(t.metrics.navigationMarkerWidth / 2));

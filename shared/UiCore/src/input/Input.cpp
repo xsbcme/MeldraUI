@@ -34,4 +34,9 @@ std::vector<Event> InputQueue::Take()
 {
     return std::exchange(events_, {});
 }
+void InputQueue::Take(std::vector<Event> &destination)
+{
+    destination.clear();
+    events_.swap(destination);
+}
 } // namespace meldra::input

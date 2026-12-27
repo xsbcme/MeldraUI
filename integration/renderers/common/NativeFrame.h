@@ -2,9 +2,9 @@
 #include <algorithm>
 #include <cstring>
 #include <imgui.h>
-#include <meldra/graphics/RenderFrame.h>
 #include <limits>
 #include <map>
+#include <meldra/graphics/RenderFrame.h>
 #include <memory>
 #include <stdexcept>
 #include <tuple>
@@ -53,6 +53,7 @@ class NativeFrame
     }
     ImDrawData *Prepare(const graphics::RenderFrame &frame, Upload upload)
     {
+        data_.Clear();
         const auto key = [](ImageHandle h) { return std::tuple(h.owner, h.slot, h.generation); };
         for (const auto &source : frame.textures)
         {
@@ -88,17 +89,32 @@ class NativeFrame
                 entry.revision = source.revision;
             }
         }
-        lists_.clear();
-        data_.Clear();
-        data_.Valid = true;
         data_.DisplayPos = frame.displayOriginPx;
         data_.DisplaySize = frame.displaySizePx;
         data_.FramebufferScale = frame.framebufferScale;
         data_.OwnerViewport = ImGui::GetMainViewport();
+        if (frame.meshes.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+            throw std::invalid_argument("RenderFrame exceeds the renderer's mesh count limit");
+        data_.CmdLists.reserve(static_cast<int>(frame.meshes.size()));
+        std::size_t activeLists = 0;
         for (const auto &mesh : frame.meshes)
         {
-            auto list = std::make_unique<ImDrawList>(nullptr);
+            if (mesh.vertices.size() >
+                    static_cast<std::size_t>(std::numeric_limits<int>::max() - data_.TotalVtxCount) ||
+                mesh.indices.size() >
+                    static_cast<std::size_t>(std::numeric_limits<int>::max() - data_.TotalIdxCount) ||
+                mesh.batches.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+                throw std::invalid_argument("RenderFrame exceeds the renderer's buffer count limit");
+            if (activeLists == lists_.size())
+                lists_.push_back(std::make_unique<ImDrawList>(nullptr));
+            auto &list = lists_[activeLists++];
+            // These are submission-only lists: retain CPU capacity, not active drawing state.
+            list->VtxBuffer.resize(0);
+            list->IdxBuffer.resize(0);
+            list->CmdBuffer.resize(0);
             list->VtxBuffer.reserve(static_cast<int>(mesh.vertices.size()));
+            list->IdxBuffer.reserve(static_cast<int>(mesh.indices.size()));
+            list->CmdBuffer.reserve(static_cast<int>(mesh.batches.size()));
             for (const auto &v : mesh.vertices)
                 list->VtxBuffer.push_back({v.position, v.uv, v.color});
             for (auto index : mesh.indices)
@@ -131,9 +147,9 @@ class NativeFrame
             data_.TotalIdxCount += list->IdxBuffer.Size;
             data_.TotalVtxCount += list->VtxBuffer.Size;
             data_.CmdLists.push_back(list.get());
-            lists_.push_back(std::move(list));
         }
         data_.CmdListsCount = data_.CmdLists.Size;
+        data_.Valid = true;
         return &data_;
     }
     // Host must have completed GPU submissions before reset/shutdown.
@@ -151,6 +167,8 @@ class NativeFrame
             }
         }
         textures_.clear();
+        data_.Clear();
+        lists_.clear();
     }
 
   private:

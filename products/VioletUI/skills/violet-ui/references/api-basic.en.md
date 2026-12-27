@@ -1,4 +1,4 @@
-# VioletUI 0.15.0 · Basic display and actions
+# VioletUI 0.16.0 · Basic display and actions
 
 [中文](api-basic.md) | **English**
 

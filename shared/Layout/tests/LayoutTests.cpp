@@ -1,7 +1,8 @@
+#include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <meldra/display/Display.h>
 #include <meldra/layout/Layout.h>
-#include <iostream>
 #include <stdexcept>
 using namespace meldra::layout;
 void Require(bool b, const char *reason)
@@ -19,10 +20,74 @@ Node Leaf(float w, float h)
     n.preferred = {w, h};
     return n;
 }
+void MeasurementReuseTests()
+{
+    int calls = 0;
+    float height = 20;
+    Node nested;
+    nested.spec.width = Dimension::Fixed(320);
+    nested.measure = [&](float width) {
+        ++calls;
+        return Size{width, height};
+    };
+    for (int depth = 0; depth < 16; ++depth)
+        nested = Box(std::move(nested), {.width = Dimension::Fixed(320)});
+    Require(Near(Measure(nested, 320).height, 20) && calls == 1,
+            "Identical nested constraints must not multiply leaf measurements");
+    calls = 0;
+    Arrange(nested, {0, 0, 320, 20});
+    Require(calls == 1, "Arrangement must share measurements across recursive allocation");
+    height = 40;
+    calls = 0;
+    Require(Near(Measure(nested, 320).height, 40) && calls == 1,
+            "Separate operations must observe changed content without stale cached measurements");
+
+    std::vector<float> widths;
+    Node text;
+    text.spec.width = Dimension::Fill();
+    text.measure = [&](float width) {
+        widths.push_back(width);
+        return Size{width, width < 100 ? 60.f : 20.f};
+    };
+    auto row = Row({Box(text, {.width = Dimension::Fill()}), Box(text, {.width = Dimension::Fill()})});
+    Require(Near(Measure(row, 160).height, 60), "Allocated narrow content must still rewrap");
+    Require(std::find(widths.begin(), widths.end(), 160.f) != widths.end() &&
+                std::find(widths.begin(), widths.end(), 80.f) != widths.end(),
+            "Different effective content widths must remain distinct constraints");
+    Arrange(row, {0, 0, 160, 60});
+    Require(Near(row.children[1].box.border.x, 80) && Near(row.children[0].children[0].box.border.height, 60),
+            "Remeasured height must reach final nested geometry");
+
+    text.spec.width = Dimension::Fill();
+    auto zero = Column({text});
+    Require(Near(Measure(zero, 0).height, 60), "Zero content width must remain a real constraint");
+    zero.children[0].visible = false;
+    widths.clear();
+    Require(Near(Measure(zero, 0).height, 0) && widths.empty(), "Hidden content must not invoke measurement");
+
+    auto independent = Column({Leaf(10, 7)});
+    text.measure = [&](float width) { return Size{width, Measure(independent, width).height}; };
+    auto reentrant = Box(text);
+    Require(Near(Measure(reentrant, 50).height, 7), "Nested independent operations must be isolated");
+    reentrant.children[0].measure = [](float) -> Size { throw std::invalid_argument("measure failed"); };
+    bool rejected = false;
+    try
+    {
+        (void)Measure(reentrant, 50);
+    }
+    catch (const std::invalid_argument &)
+    {
+        rejected = true;
+    }
+    Require(rejected, "Measurement errors must propagate");
+    reentrant.children[0].measure = [](float width) { return Size{width, 12}; };
+    Require(Near(Measure(reentrant, 50).height, 12), "Failed operations must not retain partial results");
+}
 int main()
 {
     try
     {
+        MeasurementReuseTests();
         Node root;
         root.kind = Kind::Row;
         root.spec.gap = 10;

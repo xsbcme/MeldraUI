@@ -10,6 +10,29 @@ void Require(bool condition, const char *message)
     if (!condition)
         throw std::runtime_error(message);
 }
+void QueueStorage()
+{
+    meldra::input::InputQueue queue;
+    std::vector<meldra::input::Event> destination;
+    for (int frame = 0; frame < 8; ++frame)
+    {
+        queue.Pointer({float(frame), 2});
+        queue.Text("owned payload");
+        queue.Focus(frame % 2 == 0);
+        queue.Take(destination);
+        Require(destination.size() == 3 && destination[0].vector.x == frame &&
+                    destination[1].text == "owned payload" && destination[2].down == (frame % 2 == 0),
+                "Reused input buffers preserve event order and owned text");
+    }
+    queue.Take(destination);
+    Require(destination.empty(), "A drain never replays the old destination");
+    queue.Text("independent");
+    auto taken = queue.Take();
+    queue.Text("next");
+    queue.Take(destination);
+    Require(taken[0].text == "independent" && destination[0].text == "next",
+            "Owning Take retains its independent lifetime with the reusable overload");
+}
 void Tests()
 {
     meldra::Runtime runtime;
@@ -71,6 +94,7 @@ int main()
 {
     try
     {
+        QueueStorage();
         Tests();
         std::puts("Input lifecycle tests passed");
         return 0;

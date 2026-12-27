@@ -49,7 +49,7 @@ void Progress(Context &ui, const char *id, float fraction, float width, const Pr
             : 0;
     const float right = std::max(min.x, max.x - valueWidth), centerY = (min.y + max.y) / 2;
     const float track = s.Px(theme.metrics.progressTrack);
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     draw->AddRectFilled({min.x, centerY - track / 2}, {right, centerY + track / 2},
                         style::Color(theme.colors.element), track / 2);
     if (fraction > 0)
@@ -57,7 +57,7 @@ void Progress(Context &ui, const char *id, float fraction, float width, const Pr
                             {min.x + (right - min.x) * fraction, centerY + track / 2}, style::Color(color),
                             track / 2);
     if (valueWidth > 0)
-        widgets::Caption(number, {right + s.Px(theme.metrics.progressValueGap), min.y}, max,
+        widgets::Caption(ui, number, {right + s.Px(theme.metrics.progressValueGap), min.y}, max,
                          theme.colors.text);
 }
 } // namespace violet_ui

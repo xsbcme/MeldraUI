@@ -57,62 +57,61 @@ bool Select(Context &ui, const char *id, std::span<const SelectOption> items, st
     const float clearSide = MeasureIconButton(ui).preferred.width, gap = t.metrics.itemGap;
     const bool clear = o.clearable && size.width >= measured.minimum.width + clearSide + gap;
     const float triggerWidth = clear ? size.width - clearSide - gap : size.width;
-    Popover(ui, "options",
-            {.reference =
-                 [&] {
-                     detail::DisabledScope readOnly(o.readOnly);
-                     const bool activated = widgets::Activate(s.Px(triggerWidth, size.height), "##trigger");
-                     if (meldra::ui::interaction::Visible())
+    Popover(
+        ui, "options",
+        {.reference =
+             [&] {
+                 detail::DisabledScope readOnly(o.readOnly);
+                 const bool activated = widgets::Activate(s.Px(triggerWidth, size.height), "##trigger");
+                 if (meldra::ui::interaction::Visible())
+                 {
+                     const auto feedback = widgets::LastFeedback(ui);
+                     const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
+                     auto draw = ui.Runtime().Painter();
+                     const float radius = s.Px(t.metrics.elementRadius),
+                                 padding = s.Px(t.metrics.horizontalPadding),
+                                 glyph = s.Px(t.metrics.iconSize);
+                     const auto bg = meldra::ui::appearance::GetColor(
+                         feedback.held        ? meldra::ui::ColorRole::FrameBgActive
+                         : feedback.hover > 0 ? meldra::ui::ColorRole::FrameBgHovered
+                                              : meldra::ui::ColorRole::FrameBg);
+                     draw->AddRectFilled(min, max, meldra::ui::appearance::ColorWithAlpha(bg), radius);
+                     if (t.metrics.borderWidth > 0)
+                         draw->AddRect(min, max,
+                                       meldra::ui::appearance::ColorWithAlpha(meldra::ui::ColorRole::Border),
+                                       radius, s.Px(t.metrics.borderWidth));
+                     widgets::Caption(ui, label, {min.x + padding, min.y},
+                                      {std::max(min.x + padding, max.x - padding - glyph - padding), max.y},
+                                      found == items.end() ? t.colors.muted : t.colors.text, false);
+                     widgets::DrawIcon(ui, IconName::ChevronDown,
+                                       {max.x - padding - glyph / 2, (min.y + max.y) / 2}, glyph,
+                                       t.colors.muted);
+                     if (feedback.focusVisible)
+                         widgets::FocusOutline(ui, min, max, radius);
+                 }
+                 return activated;
+             },
+         .content =
+             [&](PopoverContext &popover) {
+                 if (items.empty())
+                     Text(ui, "暂无选项", {.tone = TextTone::Muted});
+                 bool focused = false;
+                 for (const auto &item : items)
+                 {
+                     const bool current = selected && *selected == item.value;
+                     if (detail::OptionRow(ui, item.id, item.label, current, item.disabled))
                      {
-                         const auto feedback = widgets::LastFeedback(ui);
-                         const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
-                         auto draw = meldra::ui::paint::Current();
-                         const float radius = s.Px(t.metrics.elementRadius),
-                                     padding = s.Px(t.metrics.horizontalPadding),
-                                     glyph = s.Px(t.metrics.iconSize);
-                         const auto bg = meldra::ui::appearance::GetColor(
-                             feedback.held        ? meldra::ui::ColorRole::FrameBgActive
-                             : feedback.hover > 0 ? meldra::ui::ColorRole::FrameBgHovered
-                                                  : meldra::ui::ColorRole::FrameBg);
-                         draw->AddRectFilled(min, max, meldra::ui::appearance::ColorWithAlpha(bg), radius);
-                         if (t.metrics.borderWidth > 0)
-                             draw->AddRect(
-                                 min, max,
-                                 meldra::ui::appearance::ColorWithAlpha(meldra::ui::ColorRole::Border),
-                                 radius, s.Px(t.metrics.borderWidth));
-                         widgets::Caption(
-                             label, {min.x + padding, min.y},
-                             {std::max(min.x + padding, max.x - padding - glyph - padding), max.y},
-                             found == items.end() ? t.colors.muted : t.colors.text, false);
-                         widgets::DrawIcon(ui, IconName::ChevronDown,
-                                           {max.x - padding - glyph / 2, (min.y + max.y) / 2}, glyph,
-                                           t.colors.muted);
-                         if (feedback.focusVisible)
-                             widgets::FocusOutline(ui, min, max, radius);
+                         selected = item.value;
+                         popover.Close();
                      }
-                     return activated;
-                 },
-             .content =
-                 [&](PopoverContext &popover) {
-                     if (items.empty())
-                         Text(ui, "暂无选项", {.tone = TextTone::Muted});
-                     bool focused = false;
-                     for (const auto &item : items)
+                     if (!item.disabled && (current || (!selected && !focused)))
                      {
-                         const bool current = selected && *selected == item.value;
-                         if (detail::OptionRow(ui, item.id, item.label, current, item.disabled))
-                         {
-                             selected = item.value;
-                             popover.Close();
-                         }
-                         if (!item.disabled && (current || (!selected && !focused)))
-                         {
-                             meldra::ui::interaction::DefaultFocus();
-                             focused = true;
-                         }
+                         meldra::ui::interaction::DefaultFocus();
+                         focused = true;
                      }
-                 }},
-            {.width = triggerWidth, .maxHeight = o.maxHeight});
+                 }
+             }},
+        {.width = triggerWidth, .maxHeight = o.maxHeight});
     if (clear)
     {
         meldra::ui::flow::Inline(0, s.Px(gap));

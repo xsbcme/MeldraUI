@@ -13,7 +13,7 @@
 #include <meldra/layout/Layout.h>
 #include <numeric>
 #include <stdexcept>
-#include <unordered_set>
+#include <unordered_map>
 #include <violet_ui/Layout.h>
 #include <violet_ui/components/Empty.h>
 #include <violet_ui/components/Loading.h>
@@ -108,7 +108,7 @@ void DrawSlot(Context &ui, const char *id, const TableSlot &slot, const l::Rect 
     }
     measured = std::max(0.f, ui.Scale().Lu(flow::ItemSize().y));
 }
-void Cell(Context &ui, float width, float height, const std::function<void(float, float)> &content)
+template <class Content> void Cell(Context &ui, float width, float height, Content &&content)
 {
     const auto &m = style::Get(ui).metrics;
     const auto origin = flow::Cursor();
@@ -156,7 +156,8 @@ void AlignedContent(Context &ui, float width, float height, TableVerticalAlign a
     UiAccess::RememberTableCellHeight(ui, key, actualHeight, width, s.Factor(),
                                       meldra::ui::session::FrameIndex());
 }
-void BodyCell(Context &ui, const TableColumnView &column, const TableCellContext &cell)
+void BodyCell(Context &ui, const TableColumnView &column, const TableCellContext &cell,
+              std::optional<float> measured = {})
 {
     if (!column.customCell)
     {
@@ -164,8 +165,9 @@ void BodyCell(Context &ui, const TableColumnView &column, const TableCellContext
         return;
     }
     AlignedContent(ui, cell.width, cell.height, column.verticalAlign,
-                   column.cellMeasure ? std::function<float()>([&] { return column.cellMeasure(cell); })
-                                      : std::function<float()>{},
+                   measured             ? std::function<float()>([&] { return *measured; })
+                   : column.cellMeasure ? std::function<float()>([&] { return column.cellMeasure(cell); })
+                                        : std::function<float()>{},
                    [&] { column.cell(cell); });
 }
 void HeadingCell(Context &ui, const TableColumnView &column, float width, float height)
@@ -237,23 +239,163 @@ void ChangeSelection(TableSelection &selection, std::string_view key, const Tabl
         selection.SetSelected(key, !selection.Contains(key));
 }
 
+// The index borrows only from the reserved owning keys, whose addresses survive a move.
+// Keep row validation separate from the rendering scope and its larger callback captures.
+struct RowData
+{
+    std::vector<std::string> keys;
+    std::vector<bool> eligibility;
+    std::unordered_map<std::string_view, std::size_t> index;
+    RowData() = default;
+    RowData(const RowData &) = delete;
+    RowData(RowData &&) = default;
+};
+RowData ReadRows(std::size_t count, const std::function<std::string_view(std::size_t)> &rowKey,
+                 const std::function<bool(std::size_t)> &selectable)
+{
+    RowData rows;
+    rows.index.reserve(count);
+    rows.keys.reserve(count);
+    rows.eligibility.reserve(count);
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        rows.keys.emplace_back(rowKey(i));
+        if (rows.keys.back().empty() || !rows.index.emplace(rows.keys.back(), i).second)
+            throw std::invalid_argument("Table row keys must be nonempty and unique");
+        rows.eligibility.push_back(selectable(i));
+    }
+    return rows;
+}
+// One invocation owns its presentation snapshot. Callback writes remain caller state and
+// become visible on the next invocation; table-owned interactions explicitly refresh it.
+class SelectionQuery
+{
+  public:
+    SelectionQuery(TableSelection &selection, std::size_t count,
+                   const std::unordered_map<std::string_view, std::size_t> &rows)
+        : selection_(selection), rows_(rows), selected_(count)
+    {
+        Refresh();
+    }
+    void Refresh()
+    {
+        std::fill(selected_.begin(), selected_.end(), false);
+        if (selected_.empty())
+            return;
+        for (const auto &key : selection_.keys)
+            if (const auto found = rows_.find(key); found != rows_.end())
+                selected_[found->second] = true;
+    }
+    bool Contains(std::size_t row) const
+    {
+        return selected_[row];
+    }
+    std::size_t CountEligible(const std::vector<bool> &selectable) const
+    {
+        std::size_t chosen = 0;
+        for (std::size_t row = 0; row < selected_.size(); ++row)
+            chosen += selected_[row] && selectable[row];
+        return chosen;
+    }
+
+  private:
+    TableSelection &selection_;
+    const std::unordered_map<std::string_view, std::size_t> &rows_;
+    std::vector<bool> selected_;
+};
+struct RowGeometry
+{
+    bool exact = true;
+    std::vector<float> heights, offsets;
+    std::vector<std::vector<float>> cells;
+    float Height(std::size_t row, float minimum) const
+    {
+        return heights.empty() ? minimum : heights[row];
+    }
+    std::optional<float> CellHeight(std::size_t row, std::size_t column) const
+    {
+        return cells.empty() || cells[column].empty() ? std::nullopt : std::optional{cells[column][row]};
+    }
+    void Visit(std::size_t count, float minimumPx, const std::function<void(std::size_t)> &draw) const
+    {
+        if (offsets.empty())
+            grid::VisitRows(count, exact ? minimumPx : 0, draw);
+        else
+            grid::VisitRows(offsets, draw);
+    }
+};
+RowGeometry MeasureRows(Context &ui, std::span<const TableColumnView> columns, const Columns &allocated,
+                        std::span<const std::string> keys, float minimum, TableSelectionMode selectionMode,
+                        const SelectionQuery &selection)
+{
+    RowGeometry result;
+    bool custom = false;
+    for (auto i : allocated.visible)
+        if (columns[i].customCell)
+        {
+            custom = true;
+            if (!columns[i].cellMeasure)
+            {
+                result.exact = false;
+                return result;
+            }
+        }
+    if (!custom || keys.empty())
+        return result;
+    const auto &m = style::Get(ui).metrics;
+    result.heights.assign(keys.size(), minimum);
+    result.cells.resize(columns.size());
+    for (auto i : allocated.visible)
+    {
+        const auto &column = columns[i];
+        if (!column.customCell)
+            continue;
+        auto &measures = result.cells[i];
+        measures.reserve(keys.size());
+        const float width =
+            std::max(0.f, allocated.widths[i] - 2 * std::min(m.tablePaddingX, allocated.widths[i] / 2));
+        for (std::size_t row = 0; row < keys.size(); ++row)
+        {
+            const float height =
+                column.cellMeasure({row, keys[row], width, std::max(0.f, minimum - 2 * m.tablePaddingY),
+                                    selectionMode != TableSelectionMode::None && selection.Contains(row)});
+            ValidateTableDimension(height);
+            measures.push_back(height);
+            result.heights[row] = std::max(result.heights[row], height + 2 * m.tablePaddingY);
+        }
+    }
+    result.offsets.reserve(keys.size() + 1);
+    result.offsets.push_back(0);
+    double total = 0;
+    for (float height : result.heights)
+    {
+        total += ui.Scale().Px(height);
+        const float offset = static_cast<float>(total);
+        if (!std::isfinite(offset) || offset <= result.offsets.back())
+            throw std::invalid_argument("Table measured rows exceed finite pixel geometry");
+        result.offsets.push_back(offset);
+    }
+    return result;
+}
+
 void Rows(Context &ui, std::span<const TableColumnView> columns, const Columns &allocated,
           std::span<const std::string> keys, const std::vector<bool> &selectable, TableSelection &selection,
-          const TableOptions &options, TableResult &result, float height)
+          const TableOptions &options, TableResult &result, float minimum, SelectionQuery &query,
+          const RowGeometry &geometry)
 {
     const auto &s = ui.Scale();
     const auto &theme = style::Get(ui);
     GridScope table("rows", s.Px(allocated.total), allocated.native);
     if (!table)
         return;
-    for (std::size_t row = 0; row < keys.size(); ++row)
-    {
+    geometry.Visit(keys.size(), s.Px(minimum), [&](std::size_t row) {
+        const float height = geometry.Height(row, minimum);
         grid::NextRow(s.Px(height));
         grid::Column(0);
         const auto rowOrigin = flow::Cursor();
         IdScope rowId(ui, keys[row].c_str());
         const bool selectionEnabled = options.selectionMode != TableSelectionMode::None;
-        const bool selected = selectionEnabled && selection.Contains(keys[row]);
+        const bool selected = selectionEnabled && query.Contains(row);
         bool hovered = false, focus = false;
         if (options.selectOnRowClick)
         {
@@ -265,10 +407,11 @@ void Rows(Context &ui, std::span<const TableColumnView> columns, const Columns &
             {
                 result.rowActivated = keys[row];
                 ChangeSelection(selection, keys[row], options);
+                query.Refresh();
             }
             flow::Cursor(rowOrigin);
         }
-        const bool nowSelected = selectionEnabled && selection.Contains(keys[row]);
+        const bool nowSelected = selectionEnabled && query.Contains(row);
         auto background = nowSelected ? theme.colors.selected : theme.colors.card;
         if (!nowSelected && options.striped && row % 2)
             background = style::Mix(theme.colors.card, theme.colors.element, .5f);
@@ -280,18 +423,24 @@ void Rows(Context &ui, std::span<const TableColumnView> columns, const Columns &
         {
             grid::Column(index++);
             Cell(ui, allocated.selection, height, [&](float width, float) {
-                const bool selected = selection.Contains(keys[row]);
+                const bool selected = query.Contains(row);
                 if (options.selectionMode == TableSelectionMode::Single)
                 {
                     if (Radio(ui, "selection", "", selected, {.disabled = !selectable[row], .width = width}))
+                    {
                         selection.SelectOnly(keys[row]);
+                        query.Refresh();
+                    }
                 }
                 else
                 {
                     bool checked = selected;
                     if (Checkbox(ui, "selection", "", checked,
                                  {.disabled = !selectable[row], .width = width}))
+                    {
                         selection.SetSelected(keys[row], checked);
+                        query.Refresh();
+                    }
                 }
             });
         }
@@ -305,14 +454,14 @@ void Rows(Context &ui, std::span<const TableColumnView> columns, const Columns &
             IdScope columnId(ui, column.id);
             Cell(ui, allocated.widths[i], height, [&](float width, float contentHeight) {
                 BodyCell(ui, column,
-                         {row, keys[row], width, contentHeight,
-                          selectionEnabled && selection.Contains(keys[row])});
+                         {row, keys[row], width, contentHeight, selectionEnabled && query.Contains(row)},
+                         geometry.CellHeight(row, i));
             });
         }
         if (focus || theme.metrics.borderWidth > 0)
         {
             const auto rect = grid::RowBounds();
-            grid::PaintRow([&](meldra::graphics::Canvas &draw) {
+            grid::PaintRow(ui.Runtime(), [&](meldra::graphics::Canvas &draw) {
                 if (theme.metrics.borderWidth > 0)
                     draw.AddLine({rect.x, rect.y + rect.height}, {rect.x + rect.width, rect.y + rect.height},
                                  style::Color(theme.colors.border), s.Px(theme.metrics.borderWidth));
@@ -321,11 +470,11 @@ void Rows(Context &ui, std::span<const TableColumnView> columns, const Columns &
                                           0);
             });
         }
-    }
+    });
 }
 void Header(Context &ui, std::span<const TableColumnView> columns, const Columns &allocated,
             std::span<const std::string> keys, const std::vector<bool> &selectable, TableSelection &selection,
-            TableSelectionMode selectionMode, float height, float horizontalOffset)
+            TableSelectionMode selectionMode, float height, float horizontalOffset, SelectionQuery &query)
 {
     const auto &s = ui.Scale();
     const auto &t = style::Get(ui);
@@ -342,21 +491,18 @@ void Header(Context &ui, std::span<const TableColumnView> columns, const Columns
         grid::Column(index++);
         if (selectionMode == TableSelectionMode::Multiple)
         {
-            std::size_t eligible = 0, chosen = 0;
-            for (std::size_t i = 0; i < keys.size(); ++i)
-                if (selectable[i])
-                {
-                    ++eligible;
-                    chosen += selection.Contains(keys[i]);
-                }
+            const auto eligible =
+                static_cast<std::size_t>(std::count(selectable.begin(), selectable.end(), true));
+            const auto chosen = query.CountEligible(selectable);
             Cell(ui, allocated.selection, height, [&](float width, float) {
                 bool all = eligible > 0 && chosen == eligible;
                 if (Checkbox(
                         ui, "select-all", "", all,
                         {.disabled = eligible == 0, .indeterminate = chosen > 0 && !all, .width = width}))
-                    for (std::size_t i = 0; i < keys.size(); ++i)
-                        if (selectable[i])
-                            selection.SetSelected(keys[i], all);
+                {
+                    SetTableSelection(selection, keys, selectable, all);
+                    query.Refresh();
+                }
             });
         }
     }
@@ -411,8 +557,8 @@ void PinnedHeader(Context &ui, std::span<const TableColumnView> columns, const C
 
 void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Columns &allocated,
                 std::span<const std::size_t> pinned, std::span<const std::string> keys,
-                TableSelection &selection, const TableOptions &options, float x, float y, float width,
-                float height, float rowHeight, float contentY, const char *id)
+                const TableOptions &options, float x, float y, float width, float height, float rowHeight,
+                float contentY, const char *id, SelectionQuery &query, const RowGeometry &geometry)
 {
     if (pinned.empty() || keys.empty())
         return;
@@ -433,11 +579,10 @@ void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Col
     GridScope table(id, s.Px(width), native);
     if (!table)
         return;
-    for (std::size_t row = 0; row < keys.size(); ++row)
-    {
-        grid::NextRow(s.Px(rowHeight));
-        const bool selected =
-            options.selectionMode != TableSelectionMode::None && selection.Contains(keys[row]);
+    geometry.Visit(keys.size(), s.Px(rowHeight), [&](std::size_t row) {
+        const float height = geometry.Height(row, rowHeight);
+        grid::NextRow(s.Px(height));
+        const bool selected = options.selectionMode != TableSelectionMode::None && query.Contains(row);
         auto background = selected ? theme.colors.selected : theme.colors.card;
         if (!selected && options.striped && row % 2)
             background = style::Mix(theme.colors.card, theme.colors.element, .5f);
@@ -450,20 +595,21 @@ void PinnedRows(Context &ui, std::span<const TableColumnView> columns, const Col
             const auto &column = columns[i];
             IdScope rowId(ui, keys[row].c_str());
             IdScope columnId(ui, column.id);
-            Cell(ui, allocated.widths[i], rowHeight, [&](float cellWidth, float cellHeight) {
-                BodyCell(ui, column, {row, keys[row], cellWidth, cellHeight, selected});
+            Cell(ui, allocated.widths[i], height, [&](float cellWidth, float cellHeight) {
+                BodyCell(ui, column, {row, keys[row], cellWidth, cellHeight, selected},
+                         geometry.CellHeight(row, i));
             });
         }
         if (theme.metrics.borderWidth > 0)
         {
             const auto bounds = grid::RowBounds();
-            grid::PaintRow([&](meldra::graphics::Canvas &draw) {
+            grid::PaintRow(ui.Runtime(), [&](meldra::graphics::Canvas &draw) {
                 draw.AddLine({bounds.x, bounds.y + bounds.height},
                              {bounds.x + bounds.width, bounds.y + bounds.height},
                              style::Color(theme.colors.border), s.Px(theme.metrics.borderWidth));
             });
         }
-    }
+    });
 }
 
 } // namespace
@@ -477,10 +623,10 @@ void DrawTableText(Context &ui, std::string_view text, float width, float height
                               .widthMode = TextWidthMode::Fixed,
                               .size = size,
                               .align = align};
-    const auto measured = MeasureText(ui, text, options);
+    // Ellipsis is always one line. Alignment only needs its font height, not a second truncation.
+    const auto lineHeight = MeasureText(ui, {}, {.size = size}).minimum.height;
     const auto origin = flow::Cursor();
-    flow::Cursor({origin.x, origin.y + ui.Scale().Px(VerticalOffset(height, measured.preferred.height,
-                                                                    verticalAlign))});
+    flow::Cursor({origin.x, origin.y + ui.Scale().Px(VerticalOffset(height, lineHeight, verticalAlign))});
     Text(ui, text, options);
 }
 
@@ -497,23 +643,16 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
     const auto available = flow::Available();
     const float width = Extent(options.width, s.Lu(available.x), options.minWidth, options.maxWidth);
     const float height = Extent(options.height, s.Lu(available.y), options.minHeight, options.maxHeight);
-    std::vector<std::string> keys;
-    std::vector<bool> eligibility;
-    std::unordered_set<std::string_view> unique;
-    keys.reserve(rowCount);
-    eligibility.reserve(rowCount);
-    for (std::size_t i = 0; i < rowCount; ++i)
-    {
-        keys.emplace_back(rowKey(i));
-        if (keys.back().empty() || !unique.insert(keys.back()).second)
-            throw std::invalid_argument("Table row keys must be nonempty and unique");
-        eligibility.push_back(selectable(i));
-    }
+    const auto rows = ReadRows(rowCount, rowKey, selectable);
+    const auto &keys = rows.keys;
+    const auto &eligibility = rows.eligibility;
+    const auto &unique = rows.index;
     const float padding = t.metrics.cardPadding;
     const float contentWidth = std::max(0.f, width - 2 * padding);
     auto allocated = Allocate(ui, columns, contentWidth, options.selectionMode);
-    const float minimumContent = std::max(
-        {t.metrics.buttonHeight, MeasureCheckbox(ui, "").preferred.height, s.Lu(flow::TextHeight())});
+    const float minimumContent =
+        std::max({t.metrics.buttonHeight, MeasureCheckbox(ui, "").preferred.height, s.Lu(flow::TextHeight()),
+                  MeasureText(ui, "M", {.size = TextSize::Body}).preferred.height});
     const float rowHeight = std::max(options.rowHeight.value_or(t.metrics.tableRowHeight),
                                      minimumContent + 2 * t.metrics.tablePaddingY);
     const float headerHeight = std::max(options.headerHeight.value_or(t.metrics.tableHeaderHeight),
@@ -556,13 +695,15 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
         return result;
     }
     const auto previousSelection = selection.keys;
+    SelectionQuery query(selection, options.selectionMode == TableSelectionMode::None ? 0 : keys.size(),
+                         unique);
     DisabledScope disabled(options.disabled);
     // Layout owns the outer insets. Keep the caller's item spacing for every nested slot.
     WindowPaddingScope windowPadding;
     flow::NextScroll({0, 0});
     meldra::containers::ChildContainer shell(UiAccess::Containers(ui), "table", {width, height}, s,
                                              {false, false, false, false});
-    style::DrawSurface(shell.Snapshot(), t.colors.card, s.Px(t.metrics.cardRadius));
+    style::DrawSurface(ui, shell.Snapshot(), t.colors.card, s.Px(t.metrics.cardRadius));
     if (!shell)
         return result;
     const auto point = shell.Snapshot().geometry.localToScreen.origin;
@@ -641,8 +782,10 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
                     {
                         const auto content = flow::Cursor();
                         const auto viewport = flow::SurfaceOrigin();
-                        Rows(ui, columns, allocated, keys, eligibility, selection, options, result,
-                             rowHeight);
+                        const auto geometry = MeasureRows(ui, columns, allocated, keys, rowHeight,
+                                                          options.selectionMode, query);
+                        Rows(ui, columns, allocated, keys, eligibility, selection, options, result, rowHeight,
+                             query, geometry);
                         if (allocated.leftPinned.empty() && allocated.rightPinned.empty())
                             return;
                         // Pins share the body's wheel routing and clip, but not its measured extent.
@@ -650,13 +793,13 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
                         const float leftX = std::max(viewport.x, content.x + s.Px(allocated.selection));
                         const float rightX = viewport.x + s.Px(viewportWidth - allocated.rightPinnedWidth);
                         if (!allocated.leftPinned.empty())
-                            PinnedRows(ui, columns, allocated, allocated.leftPinned, keys, selection, options,
-                                       leftX, viewport.y, allocated.leftPinnedWidth, viewportHeight,
-                                       rowHeight, content.y, "left-pinned-rows");
+                            PinnedRows(ui, columns, allocated, allocated.leftPinned, keys, options, leftX,
+                                       viewport.y, allocated.leftPinnedWidth, viewportHeight, rowHeight,
+                                       content.y, "left-pinned-rows", query, geometry);
                         if (!allocated.rightPinned.empty())
-                            PinnedRows(ui, columns, allocated, allocated.rightPinned, keys, selection,
-                                       options, rightX, viewport.y, allocated.rightPinnedWidth,
-                                       viewportHeight, rowHeight, content.y, "right-pinned-rows");
+                            PinnedRows(ui, columns, allocated, allocated.rightPinned, keys, options, rightX,
+                                       viewport.y, allocated.rightPinnedWidth, viewportHeight, rowHeight,
+                                       content.y, "right-pinned-rows", query, geometry);
                     }
                 },
                 {.horizontal = true})
@@ -674,10 +817,10 @@ TableResult DrawTable(Context &ui, const char *id, std::span<const TableColumnVi
                                                 {false, false, false, false});
         if (area)
         {
-            style::DrawSurface(area.Snapshot(), t.colors.element, 0);
+            style::DrawSurface(ui, area.Snapshot(), t.colors.element, 0);
             DisabledScope loading(options.loading);
             Header(ui, columns, allocated, keys, eligibility, selection, options.selectionMode, headerHeight,
-                   result.scroll.offset.x);
+                   result.scroll.offset.x, query);
         }
         const float headerX = origin.x + s.Px(header.x);
         const float headerY = origin.y + s.Px(header.y);

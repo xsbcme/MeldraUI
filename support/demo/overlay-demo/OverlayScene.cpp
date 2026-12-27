@@ -21,7 +21,8 @@ constexpr const char *BackendName = "D3D12";
 #else
 constexpr const char *BackendName = "D3D11";
 #endif
-void DrawBone(meldra::graphics::Canvas &canvas, meldra::Vec2 from, meldra::Vec2 to, meldra::Color color, float width)
+void DrawBone(meldra::graphics::Canvas &canvas, meldra::Vec2 from, meldra::Vec2 to, meldra::Color color,
+              float width)
 {
     canvas.AddLine(from, to, color, width);
     canvas.AddCircleFilled(from, width * 1.15f, color);
@@ -41,8 +42,10 @@ void DrawHud(meldra::Runtime &runtime, const meldra::display::DisplayMetrics &di
     // Canvas API showcase: circles, cross lines, rotating sweep line and text.
     canvas.AddCircle(radar, 60.f, meldra::Rgba8(83, 225, 255, 165), 0, 2.f);
     canvas.AddCircle(radar, 42.f, meldra::Rgba8(83, 225, 255, 105), 0, 1.f);
-    canvas.AddLine({radar.x - 60.f, radar.y}, {radar.x + 60.f, radar.y}, meldra::Rgba8(83, 225, 255, 80), 1.f);
-    canvas.AddLine({radar.x, radar.y - 60.f}, {radar.x, radar.y + 60.f}, meldra::Rgba8(83, 225, 255, 80), 1.f);
+    canvas.AddLine({radar.x - 60.f, radar.y}, {radar.x + 60.f, radar.y}, meldra::Rgba8(83, 225, 255, 80),
+                   1.f);
+    canvas.AddLine({radar.x, radar.y - 60.f}, {radar.x, radar.y + 60.f}, meldra::Rgba8(83, 225, 255, 80),
+                   1.f);
     const float angle = t * 1.9f;
     const meldra::Vec2 sweep{radar.x + std::cos(angle) * 60.f, radar.y + std::sin(angle) * 60.f};
     canvas.AddLine(radar, sweep, meldra::Rgba8(125, 240, 255, 230), 2.5f);
@@ -98,10 +101,11 @@ void DrawHud(meldra::Runtime &runtime, const meldra::display::DisplayMetrics &di
 
     // Non-interactive HUD hints sit under the centered menu in the bottom margin.
     canvas.AddText({24.f, size.y - 62.f}, meldra::Rgba8(255, 231, 150, 245),
-                   "INSERT: show / hide function menu   |   HUD graphics are click-through; only the menu captures input");
+                   "INSERT: show / hide function menu   |   HUD graphics are click-through; only the menu "
+                   "captures input");
     char state[256];
-    std::snprintf(state, sizeof(state), "%s   |   Capture exclusion: %s   |   %s", menuVisible ? "Menu: visible" : "Menu: hidden",
-                  captureExcluded ? "ON" : "OFF",
+    std::snprintf(state, sizeof(state), "%s   |   Capture exclusion: %s   |   %s",
+                  menuVisible ? "Menu: visible" : "Menu: hidden", captureExcluded ? "ON" : "OFF",
                   menuVisible ? "drag the menu to move it inside the target" : "INSERT shows the menu again");
     canvas.AddText({24.f, size.y - 38.f}, meldra::Rgba8(180, 220, 240, 235), state);
 }
@@ -181,34 +185,47 @@ int RunOverlayScene(const SceneOptions &options)
             menuAlive = overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
                 if (menuVisible)
                 {
-                    violet_ui::DrawMenu(ui, "overlay-demo", pages, menu, frame.display,
-                                        [&](violet_ui::Context &context, int) {
-                                            const std::string backend =
-                                                std::string("Painted by ") + BackendName +
-                                                "; composed by DirectComposition in an independent HWND.";
-                                            violet_ui::Text(context, backend);
-                                            violet_ui::Text(context,
-                                                            excludeFromCapture
-                                                                ? "Display affinity: capture exclusion enabled."
-                                                                : "Display affinity: visible in screen capture.");
-                                            if (violet_ui::Switch(context, "exclude-capture", excludeFromCapture))
-                                            {
-                                                if (!captureGroup.Apply(excludeFromCapture))
-                                                    excludeFromCapture = !excludeFromCapture;
-                                            }
-                                            if (!target)
-                                                violet_ui::Text(context,
-                                                                "Alt + left-drag moves this overlay window.");
-                                            violet_ui::Text(context, "INSERT: show / hide this function menu.");
-                                            violet_ui::Switch(context, "enabled", enabled);
-                                            if (violet_ui::Button(context, "apply", enabled ? "Apply" : "Disabled"))
-                                                ++applied;
-                                            const std::string count =
-                                                "Apply requests: " + std::to_string(applied);
-                                            violet_ui::Text(context, count);
-                                            if (violet_ui::Button(context, "close", "Close overlay"))
-                                                overlay.RequestClose();
-                                        });
+                    violet_ui::DrawMenu(
+                        ui, "overlay-demo", pages, menu, frame.display,
+                        [&](violet_ui::Context &context, int) {
+                            const std::string backend =
+                                std::string("Painted by ") + BackendName +
+                                "; composed by DirectComposition in an independent HWND.";
+                            violet_ui::Text(context, backend);
+                            if (const auto state = overlay.TargetState())
+                            {
+                                const char *geometry = "monitor geometry unknown";
+                                if (state->geometry ==
+                                    meldra::hosting::Win32OverlayTargetGeometry::CoversMonitor)
+                                    geometry = "client covers monitor (display mode unknown)";
+                                else if (state->geometry ==
+                                         meldra::hosting::Win32OverlayTargetGeometry::PartialMonitor)
+                                    geometry = "client partially covers monitor";
+                                const char *foreground =
+                                    !state->foreground ? "unknown" : (*state->foreground ? "yes" : "no");
+                                const std::string status =
+                                    std::string("Target: ") + geometry + "; foreground: " + foreground;
+                                violet_ui::Text(context, status);
+                            }
+                            violet_ui::Text(context, excludeFromCapture
+                                                         ? "Display affinity: capture exclusion enabled."
+                                                         : "Display affinity: visible in screen capture.");
+                            if (violet_ui::Switch(context, "exclude-capture", excludeFromCapture))
+                            {
+                                if (!captureGroup.Apply(excludeFromCapture))
+                                    excludeFromCapture = !excludeFromCapture;
+                            }
+                            if (!target)
+                                violet_ui::Text(context, "Alt + left-drag moves this overlay window.");
+                            violet_ui::Text(context, "INSERT: show / hide this function menu.");
+                            violet_ui::Switch(context, "enabled", enabled);
+                            if (violet_ui::Button(context, "apply", enabled ? "Apply" : "Disabled"))
+                                ++applied;
+                            const std::string count = "Apply requests: " + std::to_string(applied);
+                            violet_ui::Text(context, count);
+                            if (violet_ui::Button(context, "close", "Close overlay"))
+                                overlay.RequestClose();
+                        });
                 }
                 if (menuVisible && !options.clickThrough)
                 {

@@ -175,7 +175,7 @@ KeybindResult Keybind(Context &ui, const char *id, std::optional<meldra::input::
         else
             caption = chinese ? "请按下按键或鼠标键…" : "Press a key or mouse button…";
     }
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     const float radius = scale.Px(theme.metrics.elementRadius);
     const auto background = recording             ? theme.colors.frameActive
                             : interaction.hovered ? theme.colors.frameHovered
@@ -188,7 +188,7 @@ KeybindResult Keybind(Context &ui, const char *id, std::optional<meldra::input::
     if (theme.metrics.borderWidth > 0)
         draw->AddRect(min, max, style::Color(border), radius, scale.Px(theme.metrics.borderWidth));
     const float padding = scale.Px(theme.metrics.horizontalPadding);
-    widgets::Caption(caption, {min.x + padding, min.y}, {max.x - action, max.y},
+    widgets::Caption(ui, caption, {min.x + padding, min.y}, {max.x - action, max.y},
                      !recording && !value ? theme.colors.muted : theme.colors.text, false);
     if (recording || (options.clearable && value))
     {

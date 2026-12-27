@@ -1,8 +1,8 @@
 {
   "skill": "violet-ui",
   "scope": {
-    "zh": "VioletUI 0.15.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
-    "en": "VioletUI 0.15.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
+    "zh": "VioletUI 0.16.0 是完整深色产品；本资料只覆盖它及其公开共享机制，不代表其他风格拥有相同组件。",
+    "en": "VioletUI 0.16.0 is the complete dark product. These references cover only it and its public shared mechanisms, without implying another style has the same components."
   },
   "groups": [
     {
@@ -160,9 +160,10 @@
           "调用方持有 TableSelection 稳定键；None/Single/Multiple 分别表示无选择、单选、多选；表头全选仅修改当前行跨度内可选行，保留其他页及被筛选隐藏的键。",
           "cell 覆盖 text，可组合 Tag、Button；使用分配的内容宽高。行激活与单元格操作分开，业务请求在绘制外消费。",
           "filters/toolbar/footerStart/footerEnd 的 height 优先，否则用纯 measure 返回高度；两者均省略时自然高度允许一帧收敛。插槽每帧最多一次，不为测量回放，不执行业务。",
-          "应用负责筛选和分页切片，Pagination 仅修改页码和条数；Table 不负责排序、虚拟化或自动取数。",
+          "应用负责筛选和分页切片，Table 不排序或远程取数。全部为内置文字，或每个自定义列均提供纯 cellMeasure 时，正文与固定列共享确定行几何，只提交视口及原生导航所需行。自定义测量每行每列按实际宽度执行一次，行高取各列自然高度加 padding 的最大值与 rowHeight 下限，低估明确拒绝。任一自定义列无测量时完整提交并允许撑高。所有行仍检查稳定键和可选状态；text/cell 不执行屏幕外业务。",
           "默认表头使用 TextSize::Small、正文使用 TextSize::Body，所有列默认垂直居中；verticalAlign 可选 Top/Center/Bottom，含自定义 header/cell。自定义内容不重放：首帧/宽度变化后用实际高度缓存对齐；cellMeasure/headerMeasure 可纯测量自然高度以确保首帧定位。复杂内容内部组合仍由项目排布。",
-          "footerStart 放左侧附加信息，footerEnd 放右侧 Pagination；footerStartWidth 可覆盖左侧分配。原 footer 是全宽互斥替代方案，不能混用；左右插槽按各自分配宽度独立测量。"
+          "footerStart 放左侧附加信息，footerEnd 放右侧 Pagination；footerStartWidth 可覆盖左侧分配。原 footer 是全宽互斥替代方案，不能混用；左右插槽按各自分配宽度独立测量。",
+          "选择展示使用本次 Table 入口快照，成员查询为常数时间，构建预期 O(N+S)。表格行选择/复选框/全选即时刷新；用户内容回调直接改 keys 或调用选择方法保留其结果，下次 Table 调用显示。selectionChanged 比较入口和最终数组。"
         ],
         "en": [
           "Table<Entry> borrows typed rows and columns. rowKey returns a nonempty, unique stable view of a stored record key, never a page index or temporary string.",
@@ -172,9 +173,10 @@
           "Callers own stable keys in TableSelection. None/Single/Multiple control interaction; header select-all modifies selectable rows in the supplied span only, preserving keys on other pages and hidden by filtering.",
           "cell overrides text and can compose Tag/Button using allocated content width/height. Row activation and cell actions are separate; consume business requests outside drawing.",
           "filters/toolbar/footerStart/footerEnd prefer explicit height, otherwise pure measure. With neither, natural height may converge one frame later. Slots run at most once per frame without replay for measurement or business work.",
-          "Applications filter and slice records. Pagination changes page/size only; Table does not own sorting, virtualization or automatic fetching.",
+          "Applications filter and slice records; Table does not sort or fetch. Built-in text, or pure cellMeasure on every custom column, provides known row geometry shared by the body and pins; only viewport and native navigation rows are submitted. Each custom row/column is measured once at its allocated width. Row height is the maximum natural content height plus padding and the rowHeight minimum; underestimates are rejected. Any unmeasured custom column retains complete layout and may grow rows. All keys and eligibility are checked; text/cell must not perform offscreen business work.",
           "Default header labels use TextSize::Small and default body text uses TextSize::Body; every column defaults to vertical center, including custom header/cell content. Set verticalAlign to Top/Center/Bottom. Content is never replayed: alignment uses cached actual height after the first frame or a width change. Pure cellMeasure/headerMeasure callbacks provide natural height for exact first-frame placement. Applications still arrange the internals of complex content.",
-          "footerStart presents left-side information and footerEnd right-side Pagination; footerStartWidth optionally controls the left allocation. The original full-width footer is an exclusive alternative. Measure split slots independently at their allocated widths."
+          "footerStart presents left-side information and footerEnd right-side Pagination; footerStartWidth optionally controls the left allocation. The original full-width footer is an exclusive alternative. Measure split slots independently at their allocated widths.",
+          "Selection presentation uses the Table entry snapshot with constant-time membership after expected O(N+S) construction. Table row/checkbox/select-all interactions refresh it immediately. Direct keys edits or selection methods in user content callbacks are preserved and presented next invocation. selectionChanged compares entry and final vectors."
         ]
       }
     },

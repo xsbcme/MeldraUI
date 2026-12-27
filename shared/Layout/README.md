@@ -56,7 +56,7 @@ l::Node MakeLayout(float availableWidthLU)
 
 布局不规定节点如何映射到内容。产品的 DrawLayout 适配器负责将矩形交给绘制回调；用实际矩形宽度绘制控件，不能再次扣相同 padding。根通常按 Margin 锚定，递归提交已定位子树使用 Border 锚定，详见[盒模型](../../docs/Box-Model.md)。需要滚动/裁剪时组合 UiRuntime，不让 Layout 处理输入。
 
-节点可按帧构建或由调用方复用；不要跨帧保存临时 children 地址。`measure(width)` 是叶子纯测量，可多次调用；不能绘制控件、改业务值或发请求。真实交互插槽只提交一次。
+节点可按帧构建或由调用方复用；不要跨帧保存临时 children 地址。单次 Measure 或 Arrange 内，相同节点与实际内容宽度的纯测量结果会复用；不同宽度仍独立测量。缓存随本次操作销毁，不写入 Node、不跨帧保存，下一次操作会重新读取内容与约束。`measure(width)` 是叶子纯测量，可多次调用；不能绘制控件、改业务值或发请求。真实交互插槽只提交一次。
 
 ## 响应式网格
 
@@ -64,6 +64,7 @@ l::Node MakeLayout(float availableWidthLU)
 Rows 模式让同一行的自动高度项等高、末行靠左，显式高度与 min/max 仍保留；Masonry 按原项顺序放入最短列、并列选左。隐藏项不测量、不占位。
 `root.children` 为行或列，`indices[group][cell]` 对应原始项下标；沿树递归 DrawLayout 时使用 Border 锚点。
 Grid 控制单元宽度，保留盒模型与 min/max；宽度/内容改变后重建，测量回调保持纯粹，不持有 UI 或业务状态。
+最短列选择、自然高度测量与最终排布共用一次内部测量上下文；移动子树时转移根节点的测量身份，子孙地址保持稳定。同一节点、相同实际内容宽度只测量一次，不跨帧缓存。不同宽度仍分别测量。
 
 ## 溢出与验证
 

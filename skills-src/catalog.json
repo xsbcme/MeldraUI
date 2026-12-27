@@ -34,8 +34,8 @@
         "en": "Zero-touch DirectComposition overlay"
       },
       "notes": {
-        "zh": ["显式链接的独立叠加层宿主：自有 HWND 与 composition 交换链；默认目标 D3D11，可选 .D3D12 目标，当前只随接入源码包提供。"],
-        "en": ["Explicitly linked standalone overlay host owning its HWND and composition swap chain; the default target uses D3D11 and the optional .D3D12 target uses D3D12. Delivered with integration source packages only."]
+        "zh": ["显式链接的独立叠加层宿主：自有 HWND 与 composition 交换链；默认目标 D3D11，可选 .D3D12 目标，当前只随接入源码包提供。", "TargetState 返回构造/Draw 单次采集的非侵入快照，provider 与跟随共用；detectTargetState 默认 true，关闭后只保留基础跟随/显隐和 foregroundOnly 必需的前台查询。CoversMonitor 只表示客户区覆盖显示器，不证明独占全屏；未知状态不伪造为确定结果。"],
+        "en": ["Explicitly linked standalone overlay host owning its HWND and composition swap chain; the default target uses D3D11 and the optional .D3D12 target uses D3D12. Delivered with integration source packages only.", "TargetState is a non-invasive construction/Draw snapshot shared by providers and tracking; detectTargetState defaults true, while false keeps baseline tracking/visibility and any foreground query required by foregroundOnly. CoversMonitor describes client coverage, not exclusive fullscreen; unknown observations remain unknown."]
       }
     },
     {

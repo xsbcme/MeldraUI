@@ -1,4 +1,4 @@
-# SlateUI 0.4.0 · Hosting schemes
+# SlateUI 0.5.0 · Hosting schemes
 
 [中文](schemes.md) | **English**
 

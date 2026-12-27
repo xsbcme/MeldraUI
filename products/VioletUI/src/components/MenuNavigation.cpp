@@ -87,7 +87,7 @@ void DrawMenuToggle(Context &ui, float widthLU, float heightLU, bool collapsed, 
     const auto feedback = widgets::LastFeedback(ui);
     const auto a = meldra::ui::flow::ItemMin(), b = meldra::ui::flow::ItemMax();
     const float radius = s.Px(m.buttonRadius);
-    auto canvas = meldra::ui::paint::Current();
+    auto canvas = ui.Runtime().Painter();
     canvas.AddRectFilled(
         a, b,
         style::Color(feedback.held ? theme.colors.pressed
@@ -104,7 +104,7 @@ void DrawMenuToggle(Context &ui, float widthLU, float heightLU, bool collapsed, 
                       {glyphX, (a.y + b.y) / 2}, glyph, theme.colors.muted);
     const auto label = collapsed ? options.sidebarExpandLabel : options.sidebarCollapseLabel;
     if (!collapsed)
-        widgets::Caption(label, {glyphX + glyph / 2 + s.Px(m.horizontalPadding), a.y},
+        widgets::Caption(ui, label, {glyphX + glyph / 2 + s.Px(m.horizontalPadding), a.y},
                          {b.x - s.Px(m.horizontalPadding), b.y}, theme.colors.muted, false);
     if (feedback.focusVisible)
         widgets::FocusOutline(ui, a, b, radius);

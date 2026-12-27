@@ -1,4 +1,4 @@
-# SlateUI 0.4.0 · DX12 renderer
+# SlateUI 0.5.0 · DX12 renderer
 
 [中文](api-adapter-renderer-dx12.md) | **English**
 

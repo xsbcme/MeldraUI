@@ -135,7 +135,7 @@ void DrawCard(Context &ui, const char *id, meldra::Vec2 sizeLU, const CardSlots 
     meldra::ui::flow::NextScroll({0, 0});
     meldra::containers::ChildContainer card(detail::UiAccess::Containers(ui), "card", {sizeLU.x, sizeLU.y}, s,
                                             {true, false, false, false});
-    style::DrawSurface(card.Snapshot(), theme.colors.card, s.Px(theme.metrics.cardRadius));
+    style::DrawSurface(ui, card.Snapshot(), theme.colors.card, s.Px(theme.metrics.cardRadius));
     if (!card)
         return;
     const auto contentOrigin = meldra::ui::flow::Cursor();

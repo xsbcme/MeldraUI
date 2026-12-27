@@ -181,7 +181,8 @@ AllocationScope::AllocationScope(Vec2 sizePx)
     groupOffset_ = dc.GroupOffset.x;
     // Native flow reads WorkRect in a grid and ContentRegionRect elsewhere. Both must
     // describe the same assigned space, including when a child starts another grid.
-    window.WorkRect.Max = window.ContentRegionRect.Max = {dc.CursorPos.x + sizePx.x, dc.CursorPos.y + sizePx.y};
+    window.WorkRect.Max =
+        window.ContentRegionRect.Max = {dc.CursorPos.x + sizePx.x, dc.CursorPos.y + sizePx.y};
     dc.Indent.x = dc.CursorPos.x - window.Pos.x - dc.ColumnsOffset.x;
     dc.GroupOffset.x = dc.Indent.x + window.Scroll.x;
 }
@@ -504,7 +505,8 @@ bool FocusVisible(Runtime &runtime)
     const auto &g = *GImGui;
     return session::AppFocused(runtime) && ImGui::IsItemFocused() && g.NavCursorVisible &&
            !g.CurrentWindow->DC.NavHideHighlightOneFrame &&
-           !(g.LastItemData.ItemFlags & (static_cast<int>(ImGuiItemFlags_NoNav) | static_cast<int>(ImGuiItemFlags_Disabled)));
+           !(g.LastItemData.ItemFlags &
+             (static_cast<int>(ImGuiItemFlags_NoNav) | static_cast<int>(ImGuiItemFlags_Disabled)));
 }
 bool Hovered(unsigned o)
 {
@@ -587,11 +589,4 @@ void EndHint()
     ImGui::EndTooltip();
 }
 } // namespace overlay
-namespace paint
-{
-graphics::Canvas Current()
-{
-    return engine::NativeCanvas(*ImGui::GetWindowDrawList());
-}
-} // namespace paint
 } // namespace meldra::ui

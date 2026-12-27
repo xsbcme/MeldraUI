@@ -1,4 +1,4 @@
-# VioletUI 0.15.0 · 数据展示与表格
+# VioletUI 0.16.0 · 数据展示与表格
 
 **中文** | [English](api-data.en.md)
 
@@ -13,9 +13,10 @@
 - 调用方持有 TableSelection 稳定键；None/Single/Multiple 分别表示无选择、单选、多选；表头全选仅修改当前行跨度内可选行，保留其他页及被筛选隐藏的键。
 - cell 覆盖 text，可组合 Tag、Button；使用分配的内容宽高。行激活与单元格操作分开，业务请求在绘制外消费。
 - filters/toolbar/footerStart/footerEnd 的 height 优先，否则用纯 measure 返回高度；两者均省略时自然高度允许一帧收敛。插槽每帧最多一次，不为测量回放，不执行业务。
-- 应用负责筛选和分页切片，Pagination 仅修改页码和条数；Table 不负责排序、虚拟化或自动取数。
+- 应用负责筛选和分页切片，Table 不排序或远程取数。全部为内置文字，或每个自定义列均提供纯 cellMeasure 时，正文与固定列共享确定行几何，只提交视口及原生导航所需行。自定义测量每行每列按实际宽度执行一次，行高取各列自然高度加 padding 的最大值与 rowHeight 下限，低估明确拒绝。任一自定义列无测量时完整提交并允许撑高。所有行仍检查稳定键和可选状态；text/cell 不执行屏幕外业务。
 - 默认表头使用 TextSize::Small、正文使用 TextSize::Body，所有列默认垂直居中；verticalAlign 可选 Top/Center/Bottom，含自定义 header/cell。自定义内容不重放：首帧/宽度变化后用实际高度缓存对齐；cellMeasure/headerMeasure 可纯测量自然高度以确保首帧定位。复杂内容内部组合仍由项目排布。
 - footerStart 放左侧附加信息，footerEnd 放右侧 Pagination；footerStartWidth 可覆盖左侧分配。原 footer 是全宽互斥替代方案，不能混用；左右插槽按各自分配宽度独立测量。
+- 选择展示使用本次 Table 入口快照，成员查询为常数时间，构建预期 O(N+S)。表格行选择/复选框/全选即时刷新；用户内容回调直接改 keys 或调用选择方法保留其结果，下次 Table 调用显示。selectionChanged 比较入口和最终数组。
 
 ## violet_ui/components/Table.h
 
@@ -54,6 +55,8 @@ enum class TableVerticalAlign
 };
 
 // Caller-owned, owning stable keys. Off-page keys are preserved by current-page select-all.
+// Presentation reads one snapshot per Table call; table interactions refresh it immediately.
+// Writes from user callbacks are preserved and displayed by the next Table invocation.
 struct TableSelection
 {
     std::vector<std::string> keys;
@@ -102,9 +105,13 @@ template <class Entry> struct TableColumn
     TableColumnPin pin = TableColumnPin::None; // Pinned columns require an explicit width.
     std::optional<TextAlign> align; // Defaults to Center for fixed widths and Left for automatic widths.
     TextTone tone = TextTone::Normal;
+    // Display only. With exclusively built-in text cells, offscreen rows may be skipped.
+    // Stable keys and eligibility are still checked across all rows; no data is fetched here.
     std::function<std::string(const Entry &)> text;
     // cell/header replace the default label, not the surrounding cell. Both receive content LU
     // after padding and inherit caller item spacing. Arrange controls within that allocation.
+    // With pure cellMeasure on every custom column, offscreen cells may be skipped.
+    // A supplied measure must cover the drawn natural height at the allocated width.
     std::function<void(const Entry &, const TableCellContext &)> cell;
     std::function<void(float width, float height)> header;
     // Applies to text, custom cells and headings. Custom content runs once; without a pure

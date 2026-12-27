@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -96,6 +97,51 @@ void BoxesAndWrapping()
     }
     Require(rejected, "Zero minimum column width is rejected");
 }
+void NestedMeasurementReuse()
+{
+    for (auto mode : {GridMode::Rows, GridMode::Masonry})
+        for (float available : {0.f, 279.f, 640.f})
+        {
+            std::vector<std::vector<float>> widths(48);
+            std::vector<Node> items;
+            for (std::size_t index = 0; index < widths.size(); ++index)
+            {
+                Node leaf;
+                leaf.measure = [&, index](float width) {
+                    auto &seen = widths[index];
+                    Require(std::find(seen.begin(), seen.end(), width) == seen.end(),
+                            "Moving a measured grid subtree preserves each width-dependent result");
+                    seen.push_back(width);
+                    return Size{width, width < 80 ? 56.f : 28.f};
+                };
+                leaf.spec.box.margin = Insets::Uniform(2);
+                auto subtree = Box(Column({Box(std::move(leaf), {.box = {.padding = Insets::Uniform(3)}})}),
+                                   {.box = {.padding = Insets::Uniform(7)}});
+                items.push_back(std::move(subtree));
+            }
+            const auto grid =
+                Grid(std::move(items), available, {.minimumColumnWidth = 120, .gap = 8, .mode = mode});
+            Require(grid.columns >= 1, "Nested grid remains finite across zero width and breakpoints");
+            for (const auto &seen : widths)
+                Require(!seen.empty(), "Every visible nested leaf is measured");
+        }
+}
+void MeasurementReuse()
+{
+    for (auto mode : {GridMode::Rows, GridMode::Masonry})
+    {
+        std::size_t calls = 0;
+        std::vector<Node> items(64);
+        for (auto &item : items)
+            item.measure = [&](float width) {
+                ++calls;
+                return Size{width, 20};
+            };
+        const auto grid = Grid(std::move(items), 1280, {.minimumColumnWidth = 280, .mode = mode});
+        Require(grid.columns == 4 && calls == 64,
+                "Natural grid arrangement reuses measurements at the same effective width");
+    }
+}
 } // namespace
 int main()
 {
@@ -103,6 +149,8 @@ int main()
     {
         Geometry();
         BoxesAndWrapping();
+        MeasurementReuse();
+        NestedMeasurementReuse();
     }
     catch (const std::exception &error)
     {

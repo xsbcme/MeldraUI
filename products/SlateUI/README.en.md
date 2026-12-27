@@ -1,8 +1,10 @@
-# SlateUI 0.4.0
+# SlateUI 0.5.0
 
 [中文](README.md) | **English**
 
 SlateUI is an independent light, relatively square architecture sample with five component families: Button, Input, Select, Card and Menu. It is not a complete second library, does not depend on another product and does not automatically inherit its controls by sharing a Runtime.
+
+0.5.0 uses the owning Runtime drawing path and shared layout, input and submission buffer reuse. Its architecture-sample scope remains the same five component families.
 
 ## Start here
 

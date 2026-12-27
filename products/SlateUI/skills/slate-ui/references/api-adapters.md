@@ -1,4 +1,4 @@
-# SlateUI 0.4.0 · 可选适配器 API 索引
+# SlateUI 0.5.0 · 可选适配器 API 索引
 
 **中文** | [English](api-adapters.en.md)
 

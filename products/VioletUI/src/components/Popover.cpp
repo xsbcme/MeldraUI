@@ -20,7 +20,7 @@ class PopoverStyleScope
         const auto &theme = style::Get(ui);
         meldra::ui::appearance::Push(meldra::ui::Metric::WindowPadding, ui.Scale().Px(padding, padding));
         meldra::ui::appearance::Push(meldra::ui::Metric::PopupRounding,
-                                       ui.Scale().Px(theme.metrics.popoverRadius));
+                                     ui.Scale().Px(theme.metrics.popoverRadius));
     }
     ~PopoverStyleScope()
     {
@@ -34,7 +34,7 @@ void Surface(Context &ui)
     const auto &theme = style::Get(ui);
     const auto origin = meldra::ui::flow::SurfaceOrigin(), size = meldra::ui::flow::SurfaceSize();
     const meldra::Vec2 end{origin.x + size.x, origin.y + size.y};
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     draw->PushClipRect(origin, end, false);
     const auto &s = ui.Scale();
     draw->AddRectFilled(origin, end, style::Color(theme.colors.popoverSurface),
@@ -80,13 +80,13 @@ PopoverResult Popover(Context &ui, const char *id, const PopoverSlots &slots, co
     }
     PopoverStyleScope style(ui, options.padding);
     meldra::overlays::FloatingContainer container(detail::UiAccess::Floating(ui), "popover", anchor,
-                                                    activated, ui.Scale(),
-                                                    {.side = options.side,
-                                                     .alignment = options.alignment,
-                                                     .width = options.width,
-                                                     .maxHeight = options.maxHeight,
-                                                     .gap = options.gap,
-                                                     .boundaryPadding = theme.metrics.popoverBoundary});
+                                                  activated, ui.Scale(),
+                                                  {.side = options.side,
+                                                   .alignment = options.alignment,
+                                                   .width = options.width,
+                                                   .maxHeight = options.maxHeight,
+                                                   .gap = options.gap,
+                                                   .boundaryPadding = theme.metrics.popoverBoundary});
     if (container)
     {
         if (options.surface)

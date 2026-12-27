@@ -27,7 +27,7 @@ class SliderInteractionStyle
                        meldra::ui::ColorRole::Border, meldra::ui::ColorRole::NavCursor})
             meldra::ui::appearance::PushColor(c, meldra::ui::Vec4(0, 0, 0, 0));
         meldra::ui::appearance::Push(meldra::ui::Metric::GrabMinSize,
-                                       ui.Scale().Px(theme.metrics.sliderGrab));
+                                     ui.Scale().Px(theme.metrics.sliderGrab));
         auto padding = meldra::ui::appearance::Current().FramePadding;
         padding.y = (ui.Scale().Px(MeasureSlider(ui).preferred.height) - meldra::ui::flow::FontSize()) / 2;
         meldra::ui::appearance::Push(meldra::ui::Metric::FramePadding, padding);
@@ -86,7 +86,7 @@ template <class T> bool DrawSlider(Context &ui, const char *id, T &value, T minV
         const float fraction =
             static_cast<float>(std::clamp((static_cast<double>(value) - minValue) / range, 0., 1.));
         const float x = left + (right - left) * fraction, y = (min.y + max.y) / 2;
-        auto draw = meldra::ui::paint::Current();
+        auto draw = ui.Runtime().Painter();
         const float track = s.Px(theme.metrics.sliderTrack);
         draw->AddRectFilled({left, y - track / 2}, {right, y + track / 2}, style::Color(theme.colors.border),
                             track / 2);
@@ -114,9 +114,9 @@ template <class T> bool DrawSlider(Context &ui, const char *id, T &value, T minV
         {
             Number(number, value);
             const auto a = meldra::ui::flow::ItemMin(), b = meldra::ui::flow::ItemMax();
-            meldra::ui::paint::Current()->AddRectFilled(a, b, style::Color(theme.colors.element),
-                                                          s.Px(theme.metrics.sliderRadius));
-            widgets::Caption(number, {a.x + s.Px(theme.metrics.sliderValuePadding), a.y},
+            ui.Runtime().Painter()->AddRectFilled(a, b, style::Color(theme.colors.element),
+                                                  s.Px(theme.metrics.sliderRadius));
+            widgets::Caption(ui, number, {a.x + s.Px(theme.metrics.sliderValuePadding), a.y},
                              {b.x - s.Px(theme.metrics.sliderValuePadding), b.y}, theme.colors.text);
         }
     }

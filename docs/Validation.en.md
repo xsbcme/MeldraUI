@@ -4,6 +4,93 @@
 
 This page records workspace validation baselines and reproduction steps. Results depend on source version, build options and environment. Consult the matching commit's Actions run for automated build results.
 
+## 0.9.0 release baseline (December 27, 2026)
+
+The final performance record below describes this implementation: workspace 0.9.0, VioletUI 0.16.0 and SlateUI 0.5.0. Later sections retain historical versions, test counts and publication status at the time of each stage; they do not describe current publication status. Final source validation includes 59/59 CTests in each Debug / Release configuration, independent offline source consumers and exact geometry comparisons; required checks are repeated after version changes. See [publishing](Publishing.en.md) for scope and migration. The tag workflow separately validates versioned SDK, source and demo assets; consult its Actions result for execution status.
+
+## Remaining performance paths completed (2026-12-27)
+
+This section records the final state. The following same-day entry preserves the previous measured baseline; its outstanding items and selection-query contract are superseded here.
+
+- Table uses an entry selection snapshot: expected O(N+S) construction and constant-time row membership. Table-owned interactions refresh it immediately; direct selection writes in user content callbacks are preserved and presented next invocation. selectionChanged compares final vectors. Row validation is separate from rendering.
+- Pure cellMeasure on every custom column measures each row/column once and produces one variable-height plan from maximum content height plus padding and the minimum rowHeight. Body/pins share visible/native navigation clipping. Unmeasured custom content retains full submission and may grow; underestimates are rejected without guessed heights or replayed drawing.
+- Grid placement, natural measurement and arrangement share one operation-local context and transferred root identities. Masonry measures 64/512 items 64/512 times. Runtime automatically exchanges reusable InputQueue buffers and synchronously borrows events; owning Take() stays independent. Atlas updates fill and transfer a new owning RGBA version without overwriting earlier frames.
+- Final full Debug/Release builds and 59/59 CTest each pass. Coverage includes variable heights at 96/120/144/192 DPI, pins, bottom scrolling, width/filter changes, real Down/PageDown navigation, invalid measures, nested native table-pool reallocation, RGBA/Alpha updates and pixel lifetimes beyond frames/Runtime. 2,000 grid inputs in each Rows/Masonry mode and 2,000 general layouts exactly match the prior geometry.
+- Both integration-enabled standalone ZIPs verify all hashes/original MIT bytes outside the workspace, then build/run extracted Skill assets offline through public targets. Generated usage/skills: 147 checked, zero stale. Documentation links pass. No new manual visual, multi-monitor or cross-GPU acceptance.
+- Comparison is against the previous round's six frozen optimized libraries, MSVC x64 Release, same client, three alternating pairs, no concurrent build/test. Tables warm 12 frames and measure 31, then take the median of process medians; 640×360 LU, 96 DPI, three 150-LU columns, Table-only timing. Atlas probes force an update each frame and time the whole frame; allocation counting is separate.
+
+| Case | Before | After |
+|---|---:|---:|
+| 10,000 rows, half selected | 404.233 ms | 19.073 ms |
+| 10,000 measured variable rows with both pins | 26.376 ms | 2.192 ms |
+| Consume 128 input events | 3.448 µs | 1.013 µs |
+| Frame with a 512×128 RGBA atlas update | 102.430 µs | 24.350 µs |
+| Frame with a 512×128 Alpha atlas update | 124.850 µs | 95.980 µs |
+| 512 masonry items, constant-height measures | 784.070 µs | 818.800 µs |
+| 10,000 built-in text rows | 1.367 ms | 1.439 ms |
+
+Measured custom cell drawing drops 30,000→15; warm 128-event consumption allocations 13→0. Whole-frame requested bytes for a 512×128 atlas update drop 526,170→263,987, removing one full-image temporary copy. Constant-height masonry primarily reduces repeated measurement/allocation, without a stable CPU timing claim for small changes. Full distributions, unchanged/slower cases and program/library/source hashes are retained as ignored local evidence. Full key validation and pure measurement still run; these results do not establish FPS gains.
+
+## Table, text and ordinary drawing performance fixes (December 27, 2026)
+
+Windows x64 / Intel Core i5-10600KF / Visual Studio 2022. The baseline is the frozen audit executable, already including the optimizations in the next section.
+
+- Both products, table row decoration and local scrollbar layers use the owning Runtime's per-frame Painter. Advanced NativeCanvas interop remains separate; unused private paint::Current was removed. Polyline reuses its conversion buffer; ItemRef uses an issued-ID range. Expiration, cross-instance identity, unissued IDs and overflow are still rejected, and old Canvas targets are never rebound.
+- The eight selection controls use a sorted local index for large lists and retain an allocation-free small-list path. Table row-key indexing also serves checked selection hints and header counts. Every hint verifies the actual current string; bulk selection merges/filters once, and synchronous Cell helpers invoke callbacks directly to avoid per-row type-erasure allocations. Off-page keys, disabled rows, original order and final selectionChanged comparison remain intact.
+- With exclusively built-in single-line text cells, body and pinned columns use native row clipping through private Grid. Custom cells can still grow rows and retain complete layout. Keys/eligibility are checked for every row. Text/Caption share UTF-8 ellipsis preparation, borrow unmodified text and reuse candidate storage. Table alignment no longer truncates body text twice. Grid shares natural-height measurement with final arrangement; Masonry placement measurement remains separate. NavigationMenu no longer arranges twice, and nonwrapping layouts reserve temporary capacity.
+- Final Debug/Release full builds and 58/58 CTests in each configuration passed, including public clients/Recipes, engine boundaries, real input and existing four-backend startup regressions. New coverage includes 16/17/10,000 options, direct selection edits/clear/reallocation in callbacks, pinned text columns scrolling to the last row at 96/120/144/192 DPI with fractional row heights, Grid measurement reuse and Canvas/ItemRef lifetime. A subsequent real Down-arrow navigation test crossing the clipped text viewport was added and its target rerun separately. Measured sizes, all four box rectangles and overflow across 2,000 layout trees exactly match the old corpus.
+- Both product source ZIPs including formal integrations were exported outside the workspace: all 508 VioletUI / 297 SlateUI file hashes and original MIT LICENSE bytes matched. Each extracted package's Skill assets built and ran Usage Recipes offline using only its public product target. The new private helper headers were included, with no workspace-source fallback. This adds no manual visual acceptance.
+- Identical public CPU workloads statically link the before/after implementations; the frozen executable hash matches the audit. Three process pairs alternate before/after, after/before, before/after, without concurrent builds/tests during timing. Warm process medians are aggregated by their median; allocation counting uses a separate invocation. Tables use 640×360 LU at 96 DPI, with three 150 LU columns and 1×1 custom placeholders. Timings cover Table only, excluding the outer frame, StyleScope, GPU and Present.
+
+| CPU workload | Before | After |
+|---|---:|---:|
+| 10,000 custom rows, all selected | 852.291 ms | 16.826 ms |
+| 10,000 custom rows, no selection | 15.247 ms | 13.655 ms |
+| 10,000 custom rows, left/right pins | 26.983 ms | 23.730 ms |
+| 10,000 built-in text rows | 20.470 ms | 1.289 ms |
+| Validate 10,000 selection items | 405.658 ms | 2.365 ms |
+| Measure 4,096-character ellipsis | 17.186 µs | 14.137 µs |
+
+- Stable counts: ordinary Canvas access drops from 2 allocations to 0 after same-frame warm-up; 32-point Polyline drops from 1 to 0. No-selection/pinned 10,000-row tables drop from 30,059/70,067 allocations to 10,053/10,067. Natural text measurement drops from 1 allocation to 0; 512/4096-character ellipsis drops from 11/14 to 1/1. Column Arrange with 512 constant leaves drops from 18 allocations / 51,468 requested bytes to 2 / 12,351; roughly 1% timing variation is not presented as a stable CPU speedup. Ten thousand LastItem calls allocate zero times. Grid Rows/Masonry with 64 leaves reduce measurement calls from 128/192 to 64/128.
+- Built-in text callbacks drop from 30,000 to 24; custom cells still execute 30,000 callbacks with 24 visible placeholders. Public selection.keys permits arbitrary direct mutation, so misses or invalidated hints still search the actual vector to observe callback edits immediately. There is no claim that every partial-selection/custom-content case eliminates worst-case O(N×S). InputQueue capacity transfer and font-atlas update copies are unchanged. Local evidence includes frozen executables, measured libraries, source hashes, three raw runs, exact geometry output and bilingual reports. These CPU stress measurements do not establish FPS gains, cross-GPU/multi-monitor behavior or manual visual acceptance.
+
+## Internal layout and frame conversion performance optimization (December 27, 2026)
+
+Windows x64 / Intel Core i5-10600KF / Visual Studio 2022:
+
+- Layout reuses pure measurements by node and effective content width within one Measure/Arrange operation, shared through recursive arrangement. Storage is initialized on demand, never enters public Node state and does not persist across frames. Distinct widths, wrapping, flex, min/max and box semantics retain their existing path.
+- Session::End collects, sorts and deduplicates texture slots from actual batches, preserving slot order and immutable revisions without scanning all registration history against all batches. The four submitters share per-instance NativeFrame CPU lists and vertex/index/command capacity, submit only active lists and release lists on explicit reset. GPU waits and texture lifetime requirements remain unchanged.
+- Full Debug and Release builds pass; both final configurations pass all 58/58 CTests. These include the new Renderer.NativeFrame test, Layout/Canvas reuse and failure recovery, both products, public clients/Recipes, engine/integration boundaries, DX9/DX11/DX12/Vulkan startup, DX11/DX12 WARP, Canvas and overlay regressions. Before/after comparison of 2,000 deterministic trees produces exactly matching measured sizes, all four box rectangles for every node and overflow flags.
+- Both standalone source ZIPs with official integrations are exported again: all 506 VioletUI and 296 SlateUI file digests and the MIT license match. Extracted files outside the workspace are checked individually, then public-target clients for both products and D3D11/D3D12 are built and run with bundled fixed dependencies; all four pass without workspace source fallback. Clients assert one measurement through 16 nested layouts and submit 1,000 alternating image batches per visible overlay frame, covering hidden/restore behavior, both bindings and detection settings.
+- Release microbenchmarks use the same harness and settings with statically linked implementations. Three process pairs run in alternating order (before/after, after/before, before/after), without concurrent builds/tests. Values below are medians of the three process medians. Each layout process uses five warmups then nine batches, ten operations per batch at depth 16; conversion uses 25 warmups then 9×1000 operations; End discards 20 frames then takes the median of 90 frames per case.
+
+| CPU case | Before | After |
+|---|---:|---:|
+| Single leaf Measure | 0.136 µs | 0.134 µs |
+| Measure of 16 nested fixed-width Boxes | 26,745.080 µs | 8.460 µs |
+| Arrange of the same tree | 52,199.140 µs | 20.540 µs |
+| Measure of 512 constant-size leaves | 152.377 µs | 147.280 µs |
+| End with 10,000 registered images and 1,000 batches using only two | 5,870.300 µs | 32.600 µs |
+| NativeFrame conversion of 64 triangle meshes | 20.823 µs | 1.843 µs |
+
+- At depth 16, Measure/Arrange leaf calls fall from 65,536/131,070 to one each. With stable 1/8/64 meshes, native buffer allocations per conversion fall from 3/24/192 to zero. This counter does not include all C++, RenderFrame or GPU allocations. Flat cases vary by roughly -0.7% to +3.3%; these small differences do not establish a general speedup.
+- Harness source, compiler information, executable digests, raw results from three rounds and bilingual reports remain in the Git-ignored local evidence directory. These compare CPU paths and stress redundant work, not typical menus, Present or game FPS. No new cross-GPU, multi-monitor or manual visual acceptance was performed.
+
+## Win32 overlay target snapshots and optional detection (December 27, 2026)
+
+Windows x64 / Visual Studio 2022, separate build directory:
+
+- Both backends share host-private TargetState queries. Construction and each Draw sample once before the provider; getters/Pump do not requery. An initially hidden target no longer flashes the overlay. Explicit provider state wins; nullopt falls back using the same sample.
+- An external consumer exposed repeated internal WM_PAINT messages spinning Pump for an initially hidden window. BeginPaint/EndPaint now consume internal paint requests. A regression requests RDW_INTERNALPAINT before the first hidden Draw and verifies that Draw returns while preserving hidden state.
+- `detectTargetState` defaults true. False skips additional foreground/monitor queries; WindowFrame binding also skips extra client measurement. Baseline following, visible style, minimization and cloak checks remain. Explicit foregroundOnly still requests foreground membership as needed. Observation itself performs no heap allocations and adds no background thread, ETW, injection, target mutation or global cross-instance cache.
+- All six `^Hosting[.]Win32Overlay` CTests pass in both Debug and Release: TargetState, ResourcesAndRegions, D3D11/D3D12 core and VioletUI E2E. Coverage includes both detection configurations, sample consistency, hide/restore, foreground membership/unknown, provider precedence, an actual monitor-sized client, mathematical spanning containment, RTL coordinates, invalid handles and unchanged target styles/owner. Both direct demos rebuild in Release.
+- Local Release microbenchmark: a visible 640×360 no-activate target, 500 warmup queries per path, three query paths in rotating order, 9×2000 samples each, median of batch means. Previous client query: 0.468 microseconds; additional detection enabled: 1.700; disabled: 0.480. Batch ranges: 0.448–0.534, 1.678–1.942 and 0.463–0.669 microseconds respectively. This measures only CPU target queries, not whole Draw/Present, game FPS or other devices. Benchmark artifacts remain in an ignored local directory.
+- CI selection is checked against the actual CTest list: only four overlay tests requiring graphics hardware are excluded by default; TargetState and ResourcesAndRegions remain included. This is a local selection check, not a new cloud workflow run.
+- UsageSkillsTests 10/10, ExportProductTests 30/30 and ArchitectureTests 3/3 pass. All 147 generated files are current; 1238 local links in 220 Markdown files have no failures. Both integration source ZIPs match all 506 / 296 file digests and the MIT LICENSE.
+- Both final source ZIPs are extracted outside the workspace. Using their bundled pinned dependencies and only public product/Overlay targets, D3D11 and D3D12 consumers build and run for each product: four passes. They verify both detection configurations, ClientArea/WindowFrame bindings, initially hidden Draw, provider reads, restore, actual full-monitor coverage, last-sample retention after close and no target mutation, without workspace source fallback.
+
+Client coverage describes geometry rather than proving exclusive fullscreen or independent flip. Actual exclusive-fullscreen games, mixed-DPI monitor crossing and cross-GPU manual visual acceptance remain untested. These changes have not shipped with 0.8.0.
+
 ## Canvas usage guidance and 0.8.0 release preparation (December 27, 2026)
 
 - The workspace version is prepared as 0.8.0; product versions remain VioletUI 0.15.0 / SlateUI 0.4.0. Bilingual release scope, migration guidance, Canvas usage and generated API/Skill references are synchronized. Canvas is an existing public capability; no drawing API is added.

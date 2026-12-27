@@ -66,6 +66,8 @@ Input and rendering layers are separate. `clickThrough=true` is the zero-touch m
 
 Module-private CompositionSurface owns the common swap-chain parameters, DirectComposition target/visual binding, Resize and Present; devices, queues, targets and GPU synchronization remain backend-specific. Hidden/minimized surfaces advance empty frames through the same Runtime to cancel input, skip product callbacks/submission, and wait for messages for up to the remainder of 10 ms based on this instance's call interval; presentation indices are unchanged. Window-region caches commit only after successful Win32 application; regions and Fence events have explicit RAII ownership.
 
+Target observation lives in the host-private TargetState implementation. A bound target is sampled during construction and once before the provider in each Draw; placement, visibility and the public TargetState() getter share the value snapshot. Floating mode performs no target observation. detectTargetState defaults to enabled; disabling it skips additional foreground/monitor queries while retaining baseline tracking and visibility. WindowFrame binding also skips extra client measurement. Optional foregroundOnly uses root-owner membership and requests its foreground query as needed; an explicit external state still wins. PartialMonitor/CoversMonitor describe client/monitor geometry without claiming exclusive fullscreen or independent flip; unavailable queries remain unknown. Observation itself performs no heap allocations. There is no in-process integration, ETW, background thread, screen capture or global target cache. Both graphics backends reuse the same observation/policy implementation.
+
 ## Design choices
 
 - **Composition** keeps basic widgets independent of Card, Form, Menu, and examples. Styles may implement different geometry without sharing a complete widget base class.
@@ -101,9 +103,13 @@ Fonts are copied into Runtime outside active frames. An entirely empty FontHandl
 
 Canvas/Drawing are valid only in the owning frame; ItemRef expires with that frame. RenderFrame owns vertices, uint32 indices, batches, clipping, image identities, and texture-version snapshots. It can outlive subsequent frames or the originating Runtime. Native GPU image import, asynchronous font updates, and a separate text-shaping extension are not implemented.
 
+Product drawing, table row decoration and local scrollbar layers reuse the owning Runtime's Painter target for each frame and DrawList. Explicit native interop retains its separate entry point; there is no current-Runtime registry. Old Canvas instances are never rebound in a later frame. ItemRef validation uses the frame's contiguous issued-ID range, retains owner/frame checks and rejects ID overflow.
+
 Optional renderers borrow devices/command objects and own their texture caches, not application windows or swap chains. DX12 descriptor allocation/freeing is supplied by the host. Before resource reset or renderer destruction, the host waits for relevant GPU work. Adapters do not guess fences or automatically retire resources still in use. Applications with many dynamic images can reset caches at an explicitly synchronized point.
 
-The supplied adapters privately reuse upstream ImGui submission code with a separate submission-only session. They consume neutral RenderFrame data, not the product UI session. Removing ImGui from the final link also requires replacing these private submission implementations.
+The supplied adapters privately reuse upstream ImGui submission code with a separate submission-only session. They consume neutral RenderFrame data, not the product UI session. Removing ImGui from the final link also requires replacing these private submission implementations. The shared NativeFrame retains CPU draw lists and buffer capacity per submitter, submits only active lists, and releases lists on ResetResources. GPU synchronization and resource release requirements remain unchanged. At frame end, Runtime collects, sorts and deduplicates image slots from actual draw batches, retaining only referenced immutable texture versions without scanning registration history.
+
+Layout measurement reuse belongs to one Measure/Arrange operation, keyed by node and effective content width. Recursive arrangement shares these results; they are destroyed when the operation ends, without public state or cross-frame caching.
 
 ## Build and delivery
 
@@ -116,3 +122,9 @@ ExportProduct.py follows product.json to select one product, shared modules, eng
 `include/meldra` is the shared libraries' stable include prefix. Layout, UiCore, and UiRuntime supply their portions through target include roots. Product prefixes remain separate. Directory naming does not enforce privacy; private CMake dependencies do.
 
 Container and scrolling tests belong to `shared/UiRuntime/tests`, with their README in that module. UiCore documentation covers neutral foundation types and drawing data. Public Context headers do not carry container/overlay dependencies needed only by their PImpl; Menu, Dialog, and Popover include the public contracts they actually use.
+
+## Operation-local performance boundaries
+
+Grid shares one measurement context across shortest-column placement, natural measurement and arrangement. Results are keyed by node and effective content width; moving subtrees transfers only root measurement identity without adding a cache to Node. Table indexes its entry selection snapshot. Its own selection interactions refresh the index; user content callback writes to caller selection appear on the next invocation.
+Built-in text rows, or pure height measures for every custom column, provide a single product-owned row-height/offset plan. The private Grid adapts visible/native navigation ranges, cursors and scroll extent, shared by the body and pins. Unmeasured custom content retains complete submission without guessed heights or replayed drawing.
+Runtime exchanges reusable owning event buffers with InputQueue; Engine borrows events synchronously during Begin only. Font atlas updates fill new owned RGBA snapshot storage directly and transfer it into texture records. RenderFrame still retains immutable pixel versions; reuse never overwrites an earlier frame.

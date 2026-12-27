@@ -1,4 +1,4 @@
-# SlateUI 0.4.0 · Vulkan renderer
+# SlateUI 0.5.0 · Vulkan renderer
 
 [中文](api-adapter-renderer-vulkan.md) | **English**
 

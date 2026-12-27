@@ -23,12 +23,10 @@ bool OptionRow(Context &ui, const char *id, std::string_view label, bool selecte
     const float height =
         std::max({m.control, s.Lu(meldra::ui::flow::TextHeight()) + m.verticalPadding * 2, m.iconSize});
     const auto &colors = style::Get(ui).colors;
-    meldra::ui::appearance::PushColor(
-        meldra::ui::ColorRole::HeaderHovered,
-        meldra::ui::Unpack(selected ? colors.selectedHovered : colors.hovered));
-    meldra::ui::appearance::PushColor(
-        meldra::ui::ColorRole::HeaderActive,
-        meldra::ui::Unpack(selected ? colors.selectedPressed : colors.pressed));
+    meldra::ui::appearance::PushColor(meldra::ui::ColorRole::HeaderHovered,
+                                      meldra::ui::Unpack(selected ? colors.selectedHovered : colors.hovered));
+    meldra::ui::appearance::PushColor(meldra::ui::ColorRole::HeaderActive,
+                                      meldra::ui::Unpack(selected ? colors.selectedPressed : colors.pressed));
     meldra::ui::appearance::PushColor(meldra::ui::ColorRole::NavCursor, meldra::ui::Vec4(0, 0, 0, 0));
     struct RestoreColors
     {
@@ -37,8 +35,8 @@ bool OptionRow(Context &ui, const char *id, std::string_view label, bool selecte
             meldra::ui::appearance::PopColor(3);
         }
     } restore;
-    const bool activated = meldra::ui::interaction::Select(
-        "##option", selected, {meldra::ui::flow::Available().x, s.Px(height)});
+    const bool activated = meldra::ui::interaction::Select("##option", selected,
+                                                           {meldra::ui::flow::Available().x, s.Px(height)});
     if (!meldra::ui::interaction::Visible())
         return activated;
     const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
@@ -55,7 +53,7 @@ bool OptionRow(Context &ui, const char *id, std::string_view label, bool selecte
                           style::Get(ui).colors.accent);
         right -= glyph + padding;
     }
-    widgets::Caption(label, {left, min.y}, {std::max(left, right), max.y}, color, false);
+    widgets::Caption(ui, label, {left, min.y}, {std::max(left, right), max.y}, color, false);
     if (meldra::ui::interaction::FocusVisible(ui.Runtime()))
         widgets::FocusOutline(ui, min, max, s.Px(m.elementRadius));
     return activated;

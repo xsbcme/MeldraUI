@@ -54,7 +54,7 @@ bool ColorField(Context &ui, const char *id, ColorRgba &value, float width, cons
                          return activated;
                      const auto feedback = widgets::LastFeedback(ui);
                      const auto a = meldra::ui::flow::ItemMin(), b = meldra::ui::flow::ItemMax();
-                     auto draw = meldra::ui::paint::Current();
+                     auto draw = ui.Runtime().Painter();
                      const float radius = s.Px(t.metrics.elementRadius);
                      const auto bg = meldra::ui::appearance::GetColor(
                          feedback.held        ? meldra::ui::ColorRole::FrameBgActive
@@ -72,14 +72,14 @@ bool ColorField(Context &ui, const char *id, ColorRgba &value, float width, cons
                      const auto opacity = widgets::ColorOpacity(value);
                      const float opacityWidth = meldra::ui::flow::MeasureText("100%").x;
                      const float right = b.x - pad - glyph - pad;
-                     widgets::Caption(opacity, {right - opacityWidth, a.y}, {right, b.y}, t.colors.text,
+                     widgets::Caption(ui, opacity, {right - opacityWidth, a.y}, {right, b.y}, t.colors.text,
                                       false);
                      const float left = a.x + pad + swatch + pad;
                      const auto hex = widgets::ColorHex(value);
                      if (o.showHex &&
                          right - opacityWidth - pad - left >= meldra::ui::flow::MeasureText(hex.c_str()).x)
-                         widgets::Caption(hex, {left, a.y}, {right - opacityWidth - pad, b.y}, t.colors.text,
-                                          false);
+                         widgets::Caption(ui, hex, {left, a.y}, {right - opacityWidth - pad, b.y},
+                                          t.colors.text, false);
                      widgets::DrawIcon(ui, IconName::ChevronDown, {b.x - pad - glyph / 2, (a.y + b.y) / 2},
                                        glyph, t.colors.muted);
                      if (feedback.focusVisible)

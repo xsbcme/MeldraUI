@@ -1,16 +1,16 @@
 #include "detail/DisabledScope.h"
 #include "detail/FieldStyle.h"
 #include "detail/GroupScope.h"
-#include "detail/IdScope.h"
 #include "detail/IconDrawing.h"
+#include "detail/IdScope.h"
 #include "state/ContextState.h"
 #include "style/FieldState.h"
 #include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <cstdio>
-#include <meldra/detail/Ui.h>
 #include <limits>
+#include <meldra/detail/Ui.h>
 #include <stdexcept>
 #include <string_view>
 #include <type_traits>
@@ -109,7 +109,7 @@ bool Number(Context &ui, const char *id, T &value, float width, const InputNumbe
     const auto surface = meldra::ui::Pack(meldra::ui::appearance::GetColor(meldra::ui::FrameBg));
     bool focused = false;
     const auto section = [&](meldra::Vec2 start, meldra::Vec2 end, meldra::Color color) {
-        auto draw = meldra::ui::paint::Current();
+        auto draw = ui.Runtime().Painter();
         // Clip one rounded surface into adjoining parts: only the outside corners remain rounded.
         draw->PushClipRect(start, end);
         draw->AddRectFilled(min, max, style::Color(color), radius);
@@ -128,8 +128,9 @@ bool Number(Context &ui, const char *id, T &value, float width, const InputNumbe
         {
             const auto start = meldra::ui::flow::ItemMin(), end = meldra::ui::flow::ItemMax();
             // A bound/read-only button dims its glyph, while the common surface stays continuous.
-            section(start, end, feedback.held ? theme.colors.pressed
-                                             : style::Mix(surface, theme.colors.hovered, feedback.hover));
+            section(start, end,
+                    feedback.held ? theme.colors.pressed
+                                  : style::Mix(surface, theme.colors.hovered, feedback.hover));
             detail::DisabledScope disabled(locked);
             widgets::DrawIcon(ui, icon, {(start.x + end.x) / 2, (start.y + end.y) / 2},
                               ui.Scale().Px(theme.metrics.iconSize), theme.colors.text);
@@ -169,10 +170,9 @@ bool Number(Context &ui, const char *id, T &value, float width, const InputNumbe
                 store(static_cast<double>(parsed));
         }
         if (stepping)
-            focused |= meldra::ui::interaction::Visible() &&
-                       meldra::ui::session::AppFocused(ui.Runtime()) &&
-                       (meldra::ui::interaction::Active() ||
-                        meldra::ui::interaction::FocusVisible(ui.Runtime()));
+            focused |=
+                meldra::ui::interaction::Visible() && meldra::ui::session::AppFocused(ui.Runtime()) &&
+                (meldra::ui::interaction::Active() || meldra::ui::interaction::FocusVisible(ui.Runtime()));
         else
             fieldStyle.DrawFocus();
     }
@@ -183,7 +183,7 @@ bool Number(Context &ui, const char *id, T &value, float width, const InputNumbe
         meldra::ui::flow::Inline(0, 0);
         if (step("increase", IconName::Plus, o.readOnly || value >= high))
             store(static_cast<double>(value) + o.step);
-        auto draw = meldra::ui::paint::Current();
+        auto draw = ui.Runtime().Painter();
         const float thickness = ui.Scale().Px(theme.metrics.borderWidth), inset = thickness / 2;
         if (thickness > 0)
         {

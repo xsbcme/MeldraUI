@@ -44,7 +44,7 @@ void DrawMenuBrand(Context &ui, float widthLU, float heightLU, bool collapsed, c
     const auto origin = meldra::ui::flow::Cursor();
     const meldra::geometry::Rect bounds{origin.x + s.Px(centerX - inset - size / 2),
                                         origin.y + s.Px((heightLU - size) / 2), s.Px(size), s.Px(size)};
-    auto canvas = meldra::ui::paint::Current();
+    auto canvas = ui.Runtime().Painter();
     {
         canvas.PushClipRect({bounds.x, bounds.y}, {bounds.x + bounds.width, bounds.y + bounds.height});
         struct RestoreClip
@@ -81,9 +81,9 @@ void DrawMenuBrand(Context &ui, float widthLU, float heightLU, bool collapsed, c
                 meldra::ui::appearance::PopFont();
             }
         } restore;
-        widgets::Caption(options.brandText, {bounds.x + bounds.width + s.Px(m.horizontalPadding), origin.y},
-                         {origin.x + s.Px(widthLU - 2 * inset), origin.y + s.Px(heightLU)}, theme.colors.text,
-                         false);
+        widgets::Caption(
+            ui, options.brandText, {bounds.x + bounds.width + s.Px(m.horizontalPadding), origin.y},
+            {origin.x + s.Px(widthLU - 2 * inset), origin.y + s.Px(heightLU)}, theme.colors.text, false);
     }
 }
 } // namespace violet_ui::detail

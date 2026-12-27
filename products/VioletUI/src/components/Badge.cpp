@@ -42,10 +42,10 @@ void Badge(Context &ui, const char *id, int count, const std::function<void()> &
     {
         const meldra::Vec2 badgeMin{b.x - width / 2, a.y - height / 2};
         const meldra::Vec2 badgeMax{badgeMin.x + width, badgeMin.y + height};
-        meldra::ui::paint::Current()->AddRectFilled(badgeMin, badgeMax, style::Color(theme.colors.accent),
-                                                      height / 2);
+        ui.Runtime().Painter()->AddRectFilled(badgeMin, badgeMax, style::Color(theme.colors.accent),
+                                              height / 2);
         if (!options.dot)
-            widgets::Caption(text, badgeMin, badgeMax, theme.colors.onPrimary);
+            widgets::Caption(ui, text, badgeMin, badgeMax, theme.colors.onPrimary);
     }
     meldra::ui::flow::Cursor(origin);
     meldra::ui::flow::Reserve({b.x - origin.x + width / 2, b.y - origin.y});

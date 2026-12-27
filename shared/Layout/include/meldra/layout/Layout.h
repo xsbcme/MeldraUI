@@ -1,7 +1,7 @@
 #pragma once
 #include <functional>
-#include <meldra/layout/BoxModel.h>
 #include <limits>
+#include <meldra/layout/BoxModel.h>
 #include <optional>
 #include <vector>
 
@@ -69,6 +69,7 @@ struct Node
     bool visible = true;
     // Leaf-only pure measurement of CONTENT at the supplied content width, all in LU.
     // May run multiple times for flex/wrap; never submit controls or modify business state here.
+    // Identical content-width queries may be reused within one Measure/Arrange operation.
     std::function<Size(float)> measure;
     std::vector<Node> children;
     BoxRects box;

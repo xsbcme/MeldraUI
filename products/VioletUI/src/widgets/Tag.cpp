@@ -15,9 +15,9 @@ void Tag(Context &ui, const char *id, std::string_view label, const TagOptions &
     const auto &s = ui.Scale();
     const float textWidth =
         label.empty() ? 0 : meldra::ui::flow::MeasureText(label.data(), label.data() + label.size()).x;
-    const float width = std::max(
-        s.Px(theme.metrics.tagMinimumWidth),
-        std::min(textWidth + s.Px(2 * theme.metrics.tagPaddingX), meldra::ui::flow::Available().x));
+    const float width =
+        std::max(s.Px(theme.metrics.tagMinimumWidth),
+                 std::min(textWidth + s.Px(2 * theme.metrics.tagPaddingX), meldra::ui::flow::Available().x));
     meldra::ui::flow::Reserve(
         {width, std::max(s.Px(theme.metrics.tagHeight),
                          meldra::ui::flow::FontSize() + s.Px(2 * theme.metrics.tagPaddingY))});
@@ -48,12 +48,12 @@ void Tag(Context &ui, const char *id, std::string_view label, const TagOptions &
     }
     const auto &colors = style::Status(ui, status);
     const auto a = meldra::ui::flow::ItemMin(), b = meldra::ui::flow::ItemMax();
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     draw->AddRectFilled(a, b, style::Color(colors.surface), s.Px(theme.metrics.tagRadius));
     if (theme.metrics.borderWidth > 0)
         draw->AddRect(a, b, style::Color(colors.border), s.Px(theme.metrics.tagRadius),
                       s.Px(theme.metrics.borderWidth));
-    widgets::Caption(label, {a.x + s.Px(theme.metrics.tagPaddingX), a.y},
+    widgets::Caption(ui, label, {a.x + s.Px(theme.metrics.tagPaddingX), a.y},
                      {b.x - s.Px(theme.metrics.tagPaddingX), b.y}, tone);
 }
 } // namespace violet_ui

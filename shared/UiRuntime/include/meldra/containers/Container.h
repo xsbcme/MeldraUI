@@ -135,6 +135,8 @@ class ContainerRuntime
     void EndChild(ContainerId id);
     friend class WindowContainer;
     friend class ChildContainer;
+    friend class ScrollArea;
+    Runtime &Owner() const;
 };
 
 // The whole native container is movable, subject to child-item ownership. No drag handle is required.

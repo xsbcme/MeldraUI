@@ -19,7 +19,7 @@ bool PaginationButton(Context &ui, const char *id, std::string_view label, Pagin
     const auto feedback = widgets::LastFeedback(ui);
     const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
     const float radius = s.Px(t.metrics.paginationRadius);
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     if (background || selected || feedback.hover > 0 || feedback.held)
     {
         const auto base = selected ? t.colors.selected : background ? t.colors.element : meldra::Color{};
@@ -33,7 +33,7 @@ bool PaginationButton(Context &ui, const char *id, std::string_view label, Pagin
     const float padding = s.Px(t.metrics.paginationPaddingX);
     const float iconSize = s.Px(t.metrics.font * .5f);
     const bool down = glyph == PaginationGlyph::Down;
-    widgets::Caption(label, {min.x + padding, min.y},
+    widgets::Caption(ui, label, {min.x + padding, min.y},
                      {max.x - padding - (down ? iconSize + padding : 0), max.y}, textColor);
     const auto chevron = [&](meldra::Vec2 center, bool next) {
         if (t.metrics.iconWidth == 0)

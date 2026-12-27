@@ -1,14 +1,20 @@
+#include "LayoutOperation.h"
 #include <algorithm>
 #include <cmath>
-#include <meldra/layout/Layout.h>
+#include <cstddef>
 #include <limits>
+#include <meldra/layout/Layout.h>
+#include <memory_resource>
+#include <optional>
 #include <stdexcept>
+#include <unordered_map>
 #include <utility>
 
 namespace meldra::layout
 {
 namespace
 {
+using detail::MeasurementContext;
 void ValidateNode(const Node &node)
 {
     const auto dimension = [](const Dimension &d) {
@@ -101,19 +107,22 @@ template <typename NodeType> void Distribute(std::vector<Item<NodeType>> &line, 
             break;
     }
 }
-Size MeasureNode(const Node &node, float availableWidth, bool allocatedWidth);
+Size MeasureNode(const Node &node, float availableWidth, bool allocatedWidth, MeasurementContext &context);
 float CrossSize(const Node &node, float natural, float space, bool row, Align align);
 
-template <typename NodeType> std::vector<std::vector<Item<NodeType>>> MakeLines(NodeType &node, float width)
+template <typename NodeType>
+std::vector<std::vector<Item<NodeType>>> MakeLines(NodeType &node, float width, MeasurementContext &context)
 {
     const bool row = node.kind == Kind::Row;
     std::vector<std::vector<Item<NodeType>>> lines(1);
+    if (!node.spec.wrap)
+        lines.back().reserve(node.children.size());
     double used = 0;
     for (auto &child : node.children)
     {
         if (!child.visible)
             continue;
-        const auto measured = MeasureNode(child, width, false);
+        const auto measured = MeasureNode(child, width, false, context);
         const float mainMargin = MainMargin(child, row), crossMargin = CrossMargin(child, row);
         const float outerMain = row ? measured.width : measured.height;
         const double next = used + (lines.back().empty() ? 0 : node.spec.gap) + outerMain;
@@ -131,18 +140,18 @@ template <typename NodeType> std::vector<std::vector<Item<NodeType>>> MakeLines(
     }
     return lines;
 }
-template <typename NodeType> void RemeasureRow(std::vector<Item<NodeType>> &line)
+template <typename NodeType> void RemeasureRow(std::vector<Item<NodeType>> &line, MeasurementContext &context)
 {
     for (auto &item : line)
-        item.cross = std::max(0.f, MeasureNode(*item.node, item.OuterMain(true), true).height -
+        item.cross = std::max(0.f, MeasureNode(*item.node, item.OuterMain(true), true, context).height -
                                        item.node->spec.box.margin.Vertical());
 }
-Size MeasureContent(const Node &node, float width)
+Size MeasureContentUncached(const Node &node, float width, MeasurementContext &context)
 {
     if (node.kind == Kind::Leaf)
         return Checked(node.measure ? node.measure(width) : node.preferred);
     Size natural;
-    auto lines = MakeLines(node, width);
+    auto lines = MakeLines(node, width, context);
     size_t count = 0;
     for (auto &line : lines)
     {
@@ -152,7 +161,7 @@ Size MeasureContent(const Node &node, float width)
         {
             const float gaps = node.spec.gap * static_cast<float>(line.size() - 1);
             Distribute(line, std::max(0.f, width - gaps), true);
-            RemeasureRow(line);
+            RemeasureRow(line, context);
             float lineWidth = gaps, lineHeight = 0;
             for (const auto &item : line)
             {
@@ -170,14 +179,29 @@ Size MeasureContent(const Node &node, float width)
                 const auto align = item.node->spec.alignSelf.value_or(node.spec.align);
                 const float cross = CrossSize(*item.node, item.cross, width, false, align);
                 const float height =
-                    MeasureNode(*item.node, cross + CrossMargin(*item.node, false), true).height;
+                    MeasureNode(*item.node, cross + CrossMargin(*item.node, false), true, context).height;
                 natural.height += (count++ ? node.spec.gap : 0) + height;
             }
         }
     }
     return Checked(natural);
 }
-Size MeasureNode(const Node &node, float availableWidth, bool allocatedWidth)
+Size MeasureContent(const Node &node, float width, MeasurementContext &context)
+{
+    // Constant leaves have nothing expensive to memoize and need no cache storage.
+    if (&node == context.root || (node.kind == Kind::Leaf && !node.measure))
+        return MeasureContentUncached(node, width, context);
+    if (!context.cache)
+        context.cache.emplace();
+    auto &contents = context.cache->contents;
+    const MeasurementContext::Key key{&node, width};
+    if (const auto found = contents.find(key); found != contents.end())
+        return found->second;
+    const auto size = MeasureContentUncached(node, width, context);
+    contents.emplace(key, size);
+    return size;
+}
+Size MeasureNode(const Node &node, float availableWidth, bool allocatedWidth, MeasurementContext &context)
 {
     ValidateNode(node);
     if (!node.visible)
@@ -190,12 +214,13 @@ Size MeasureNode(const Node &node, float availableWidth, bool allocatedWidth)
     const float availableBorder = std::max(0.f, availableWidth - box.margin.Horizontal());
     // Allocated flex widths take precedence during remeasurement, including a shrunk fixed basis.
     const float borderWidth = allocatedWidth ? availableBorder : Resolve(node.spec.width, availableBorder);
-    auto natural = MeasureContent(node, std::max(0.f, borderWidth - horizontal));
+    auto natural = MeasureContent(node, std::max(0.f, borderWidth - horizontal), context);
     auto decorated = Checked({natural.width + horizontal, natural.height + vertical});
     if (!allocatedWidth && Resolve(node.spec.width, decorated.width) < borderWidth)
     {
         // Natural narrow boxes must report wrapping at their own content width, not their parent's.
-        natural = MeasureContent(node, std::max(0.f, Resolve(node.spec.width, decorated.width) - horizontal));
+        natural = MeasureContent(node, std::max(0.f, Resolve(node.spec.width, decorated.width) - horizontal),
+                                 context);
         decorated = Checked({natural.width + horizontal, natural.height + vertical});
     }
     return Checked(
@@ -227,12 +252,7 @@ bool Outside(Rect child, Rect parent)
            child.x + child.width > parent.x + parent.width + tolerance ||
            child.y + child.height > parent.y + parent.height + tolerance;
 }
-} // namespace
-Size Measure(const Node &node, float availableWidth)
-{
-    return MeasureNode(node, availableWidth, false);
-}
-void Arrange(Node &node, Rect bounds)
+void ArrangeNode(Node &node, Rect bounds, MeasurementContext &context)
 {
     ValidateNode(node);
     node.box = ResolveBox(bounds, node.spec.box);
@@ -254,7 +274,7 @@ void Arrange(Node &node, Rect bounds)
     const bool row = node.kind == Kind::Row;
     const float availableMain = row ? inner.width : inner.height;
     const float availableCross = row ? inner.height : inner.width;
-    auto lines = MakeLines(node, inner.width);
+    auto lines = MakeLines(node, inner.width, context);
     float crossCursor = row ? inner.y : inner.x;
     for (auto &line : lines)
     {
@@ -268,14 +288,14 @@ void Arrange(Node &node, Rect bounds)
                 const auto align = item.node->spec.alignSelf.value_or(node.spec.align);
                 item.cross = CrossSize(*item.node, item.cross, availableCross, false, align);
                 item.basis = item.main =
-                    std::max(0.f, MeasureNode(*item.node, item.OuterCross(false), true).height -
+                    std::max(0.f, MeasureNode(*item.node, item.OuterCross(false), true, context).height -
                                       MainMargin(*item.node, false));
             }
         }
         const float gaps = node.spec.gap * static_cast<float>(line.size() - 1);
         Distribute(line, std::max(0.f, availableMain - gaps), row);
         if (row)
-            RemeasureRow(line);
+            RemeasureRow(line, context);
         float lineCross = 0, total = gaps;
         for (const auto &item : line)
         {
@@ -302,12 +322,47 @@ void Arrange(Node &node, Rect bounds)
                                                              : 0;
             const Rect slot = row ? Rect{cursor, crossCursor + crossOffset, main, cross}
                                   : Rect{crossCursor + crossOffset, cursor, cross, main};
-            Arrange(*item.node, slot);
+            ArrangeNode(*item.node, slot, context);
             node.overflow |= item.node->overflow || Outside(slot, inner);
             cursor += main + node.spec.gap + extraGap;
         }
         crossCursor += lineCross + node.spec.gap;
     }
+}
+} // namespace
+Size detail::Measure(const Node &node, float width, MeasurementContext &context)
+{
+    return MeasureNode(node, width, false, context);
+}
+void detail::RelocateFixedRoot(const Node &from, const Node &to, MeasurementContext &context)
+{
+    if (!context.cache)
+        return;
+    const auto &box = to.spec.box;
+    const float width =
+        std::max(0.f, Resolve(to.spec.width, 0) - box.border.Horizontal() - box.padding.Horizontal());
+    auto &cache = context.cache->contents;
+    auto entry = cache.extract({&from, width});
+    if (!entry.empty())
+    {
+        entry.key().node = &to;
+        cache.insert(std::move(entry));
+    }
+}
+void detail::ArrangeNaturalHeight(Node &node, float width, MeasurementContext &context)
+{
+    const auto size = MeasureNode(node, width, false, context);
+    ArrangeNode(node, {0, 0, width, size.height}, context);
+}
+Size Measure(const Node &node, float availableWidth)
+{
+    MeasurementContext context{node};
+    return MeasureNode(node, availableWidth, false, context);
+}
+void Arrange(Node &node, Rect bounds)
+{
+    MeasurementContext context{node};
+    ArrangeNode(node, bounds, context);
 }
 Node Row(std::vector<Node> children, Spec spec)
 {

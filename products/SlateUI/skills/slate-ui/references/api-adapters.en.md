@@ -1,4 +1,4 @@
-# SlateUI 0.4.0 · Optional adapter API index
+# SlateUI 0.5.0 · Optional adapter API index
 
 [中文](api-adapters.md) | **English**
 

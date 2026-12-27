@@ -31,7 +31,7 @@ bool Select(Context &ui, const char *id, std::span<const SelectOption> items, st
         Button(ui, "trigger", current == items.end() ? "Select..." : current->label, {.width = width});
     const auto anchor = meldra::overlays::CaptureAnchor();
     meldra::ui::appearance::Push(meldra::ui::Metric::WindowPadding,
-                                   ui.Scale().Px(ui.GetTheme().gap, ui.GetTheme().gap));
+                                 ui.Scale().Px(ui.GetTheme().gap, ui.GetTheme().gap));
     struct Restore
     {
         ~Restore()
@@ -40,15 +40,15 @@ bool Select(Context &ui, const char *id, std::span<const SelectOption> items, st
         }
     } restore;
     meldra::overlays::FloatingContainer popup(detail::UiAccess::Floating(ui), "options", anchor, activated,
-                                                ui.Scale(), {.width = width, .maxHeight = 280});
+                                              ui.Scale(), {.width = width, .maxHeight = 280});
     if (popup)
     {
         const auto p = meldra::ui::flow::SurfaceOrigin(), size = meldra::ui::flow::SurfaceSize();
-        meldra::ui::paint::Current()->AddRectFilled(p, {p.x + size.x, p.y + size.y},
-                                                      detail::Color(ui.GetTheme().palette.surface),
-                                                      ui.Scale().Px(ui.GetTheme().radius));
+        ui.Runtime().Painter()->AddRectFilled(p, {p.x + size.x, p.y + size.y},
+                                              detail::Color(ui.GetTheme().palette.surface),
+                                              ui.Scale().Px(ui.GetTheme().radius));
         if (ui.GetTheme().borderWidth > 0)
-            meldra::ui::paint::Current()->AddRect(
+            ui.Runtime().Painter()->AddRect(
                 p, {p.x + size.x, p.y + size.y}, detail::Color(ui.GetTheme().palette.border),
                 ui.Scale().Px(ui.GetTheme().radius), ui.Scale().Px(ui.GetTheme().borderWidth));
         for (const auto &item : items)

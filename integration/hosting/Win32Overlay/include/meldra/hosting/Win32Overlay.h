@@ -31,6 +31,27 @@ enum class Win32OverlayTargetBinding
     ClientArea,
     WindowFrame,
 };
+// Client-area geometry relative to the selected monitor, never a DXGI presentation-mode claim.
+enum class Win32OverlayTargetGeometry
+{
+    Unknown,
+    PartialMonitor,
+    CoversMonitor,
+};
+struct Win32OverlayTargetState
+{
+    bool valid = false;
+    // WS_VISIBLE only: does not prove that other windows do not cover the target.
+    bool visible = false;
+    bool minimized = false;
+    // Unavailable queries remain unknown. Foreground includes target-owned windows and this overlay.
+    std::optional<bool> cloaked;
+    std::optional<bool> foreground;
+    // Physical screen pixels for the selected targetBinding; absent when geometry is unavailable.
+    std::optional<Win32OverlayRect> bounds;
+    std::optional<Win32OverlayRect> monitorBounds;
+    Win32OverlayTargetGeometry geometry = Win32OverlayTargetGeometry::Unknown;
+};
 // Owns one independent top-level DirectComposition overlay and its selected D3D11/D3D12 presentation surface.
 // The owning thread pumps and draws the overlay; RequestClose may be called from another thread.
 struct Win32OverlayOptions
@@ -59,6 +80,12 @@ struct Win32OverlayOptions
     // Interactive overlays may activate by default (needed for keyboard/text input). Set false for a
     // mouse-driven HUD/menu attached to a target so the target stays active and keeps normal captions.
     bool activateOnClick = true;
+    // Target binding only. Hide unless the target family or this overlay is foreground; unknown hides.
+    // Independent of hideWithTarget. An explicit state-provider result still takes precedence.
+    bool foregroundOnly = false;
+    // Collect optional foreground/monitor details. False keeps baseline following and visibility;
+    // foregroundOnly still requests the foreground observation required by that policy.
+    bool detectTargetState = true;
 };
 struct Win32OverlayFrame
 {
@@ -93,6 +120,12 @@ class Win32Overlay
     // Read the actual display affinity on the UI thread: true for WDA_EXCLUDEFROMCAPTURE, false for
     // WDA_NONE, nullopt when the window is gone, unsupported or carries another affinity.
     std::optional<bool> CaptureExclusion() const noexcept;
+    // UI-thread value snapshot, sampled during construction and once before each Draw policy callback,
+    // including hidden Draw calls. No OS queries here. No target binding returns nullopt. Pump alone does
+    // not refresh it; after close it is the last sample. With detectTargetState=false, monitorBounds is
+    // absent and geometry is Unknown; foreground is absent unless foregroundOnly requests it.
+    // Window queries are not an atomic OS transaction.
+    std::optional<Win32OverlayTargetState> TargetState() const noexcept;
     // External UI-thread provider. A returned state overrides the built-in target/floating policy for that
     // frame; nullopt falls back to the built-in policy. Pass {} to restore the default policy only.
     void SetStateProvider(Win32OverlayStateProvider provider);

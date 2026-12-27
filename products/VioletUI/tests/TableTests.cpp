@@ -989,6 +989,183 @@ void KeyboardSelectionAndCells()
     }
 }
 
+void SelectionMutationInCells()
+{
+    Fixture f;
+    f.options.selectionMode = TableSelectionMode::Multiple;
+    f.selection.keys = {"alpha", "beta", "gamma"};
+    for (std::size_t i = 0; i < f.columns.size(); ++i)
+    {
+        const auto original = f.columns[i].cell;
+        f.columns[i].cell = [&, i, original](const Row &row, const TableCellContext &cell) {
+            original(row, cell);
+            if (cell.rowIndex == 0 && i == 0)
+            {
+                f.selection.keys[0] = "mutated";
+                f.selection.keys[1] = "alpha";
+            }
+            else if (cell.rowIndex == 0 && i == 1)
+                f.selection.Clear();
+            else if (cell.rowIndex == 1 && i == 0)
+                f.selection.keys.push_back("beta");
+            else if (cell.rowIndex == 1 && i == 1)
+                f.selection.SelectOnly("gamma");
+        };
+    }
+    f.Frame();
+    Require(f.cells.size() == 6 && f.cells[0].selected && f.cells[1].selected && f.cells[2].selected &&
+                f.cells[3].selected && f.cells[4].selected && f.cells[5].selected &&
+                f.result.selectionChanged,
+            "Callback mutations preserve caller state without splitting the invocation selection snapshot");
+    Require(f.selection.keys == std::vector<std::string>{"gamma"}, "Callback writes are retained");
+    f.Columns(2);
+    f.Frame();
+    Require(!f.cells[0].selected && !f.cells[2].selected && f.cells[4].selected,
+            "The next invocation presents the caller's latest selection");
+}
+void TextRowClipping()
+{
+    for (float dpi : {96.f, 120.f, 144.f, 192.f})
+    {
+        Fixture f;
+        f.dpi = dpi;
+        f.options.rowHeight = 44.5f;
+        f.rows.clear();
+        for (int i = 0; i < 1000; ++i)
+            f.rows.push_back({"row-" + std::to_string(i)});
+        f.Columns(3);
+        f.columns[0].width = 150.f;
+        f.columns[1].width = 300.f;
+        f.columns[2].width = 150.f;
+        f.columns[0].pin = TableColumnPin::Left;
+        f.columns[2].pin = TableColumnPin::Right;
+        std::vector<std::size_t> visited;
+        ImGuiID firstRow = 0;
+        for (std::size_t i = 0; i < f.columns.size(); ++i)
+        {
+            auto &column = f.columns[i];
+            column.cell = {};
+            column.text = [&, i](const Row &row) {
+                visited.push_back(static_cast<std::size_t>(&row - f.rows.data()));
+                auto *window = ImGui::GetCurrentWindow();
+                if (window->ParentWindow && !f.body)
+                    f.body = window;
+                if (i == 1 && &row == f.rows.data())
+                    firstRow = f.CaptureNavigation();
+                return row.key;
+            };
+        }
+        f.Settle();
+        visited.clear();
+        f.Frame();
+        Require(!visited.empty() && visited.size() < 150 && visited.front() == 0,
+                "Built-in text submits only a viewport of rows, including pinned columns");
+        const auto extent = f.result.scroll.content.height;
+        Require(extent >= 44500 && f.body, "Clipped rows retain the complete scroll extent");
+        if (dpi == 96)
+        {
+            f.Focus(firstRow);
+            for (int i = 0; i < 12; ++i)
+                f.Key(ImGuiKey_DownArrow);
+            Require(f.result.scroll.offset.y > 0 && GImGui->NavWindow == f.body,
+                    "Native keyboard navigation reaches clipped text rows and scrolls the body");
+        }
+        ImGui::SetScrollY(f.body, 44500.f * f.Scale());
+        f.Frame();
+        visited.clear();
+        f.Frame();
+        Require(!visited.empty() && visited.size() < 150 &&
+                    std::find(visited.begin(), visited.end(), 999) != visited.end() &&
+                    Near(f.result.scroll.content.height, extent),
+                "Scrolling reaches the final text row with stable extent at every DPI");
+    }
+}
+void MeasuredRowClipping()
+{
+    for (float dpi : {96.f, 120.f, 144.f, 192.f})
+    {
+        Fixture f;
+        f.dpi = dpi;
+        f.options.selectionMode = TableSelectionMode::Single;
+        f.Columns(3);
+        f.rows.clear();
+        for (int i = 0; i < 1000; ++i)
+            f.rows.push_back({"row-" + std::to_string(i)});
+        f.columns[0].pin = TableColumnPin::Left;
+        f.columns[2].pin = TableColumnPin::Right;
+        std::array<int, 3> measures{};
+        const auto natural = [&](std::size_t row, std::size_t column, float width) {
+            return 36.f + float(row % 7) * 7.5f + float(column) * 4.f + (width < 100 ? 20.f : 0.f);
+        };
+        ImGuiID first = 0;
+        for (std::size_t i = 0; i < f.columns.size(); ++i)
+        {
+            auto &column = f.columns[i];
+            column.width = i == 1 ? 240.f : 120.f;
+            column.cellMeasure = [&, i](const Row &entry, float width) {
+                ++measures[i];
+                return natural(static_cast<std::size_t>(&entry - f.rows.data()), i, width);
+            };
+            column.cell = [&, i](const Row &entry, const TableCellContext &cell) {
+                auto *table = GImGui->CurrentTable;
+                const auto &native = table->Columns[table->CurrentColumn];
+                if (i == 1)
+                {
+                    f.body = ImGui::GetCurrentWindow();
+                    if (cell.rowIndex == 0)
+                        first = f.CaptureNavigation();
+                }
+                const ImRect bounds{{native.MinX, table->RowPosY1}, {native.MaxX, table->RowPosY2}};
+                f.cells.push_back({entry.key, cell.rowIndex, i, cell.width, cell.height,
+                                   native.WidthGiven / f.Scale(), ImGui::GetCursorScreenPos(), bounds, 0, 0,
+                                   cell.selected});
+                ImGui::Dummy(f.ui->Scale().Px(1, natural(cell.rowIndex, i, cell.width)));
+            };
+        }
+        f.Settle();
+        measures = {};
+        f.Frame();
+        Require(f.cells.size() > 0 && f.cells.size() < 150 &&
+                    measures == std::array<int, 3>{1000, 1000, 1000},
+                "Variable rows measure each cell once and submit only visible cells across all pins");
+        const float extent = f.result.scroll.content.height;
+        Require(extent > 70000, "Variable rows retain their measured full extent");
+        const auto aligned = [&] {
+            for (const auto &cell : f.cells)
+            {
+                const auto &center = f.Cell(cell.key, 1);
+                Require(Near(cell.bounds.Min.y, center.bounds.Min.y) &&
+                            Near(cell.bounds.Max.y, center.bounds.Max.y),
+                        "Variable row boundaries agree between body and both pinned viewports");
+            }
+        };
+        aligned();
+        if (dpi == 96)
+        {
+            f.Focus(first);
+            for (int i = 0; i < 12; ++i)
+                f.Key(ImGuiKey_DownArrow);
+            Require(f.result.scroll.offset.y > 0 && GImGui->NavWindow == f.body,
+                    "Keyboard navigation crosses the measured variable-row viewport");
+            f.Key(ImGuiKey_PageDown);
+            Require(GImGui->NavWindow == f.body, "Page navigation keeps the measured-row body");
+        }
+        ImGui::SetScrollY(f.body, f.body->ScrollMax.y);
+        f.Settle();
+        Require(f.cells.size() < 180 && Near(f.result.scroll.content.height, extent),
+                "Variable rows keep stable extent after scrolling to the end");
+        f.Cell("row-999", 1);
+        aligned();
+        f.columns[0].width = 90.f;
+        f.Frame();
+        Require(f.result.scroll.content.height > extent,
+                "Width changes remeasure variable content this frame");
+        f.rows.resize(1);
+        f.Settle();
+        Require(f.result.scroll.maximum.y == 0 && f.result.scroll.offset.y == 0,
+                "Filtering measured rows removes stale scroll range");
+    }
+}
 void MultipleSelectionAndStableKeys()
 {
     Fixture f;
@@ -1389,6 +1566,9 @@ int main()
         SingleSelectionAndInteractiveCells();
         KeyboardSelectionAndCells();
         MultipleSelectionAndStableKeys();
+        SelectionMutationInCells();
+        TextRowClipping();
+        MeasuredRowClipping();
         DisabledInheritance();
         SlotsAndStates();
         TinyBounds();

@@ -1,11 +1,11 @@
 {
   "product": "SlateUI",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "skill": "slate-ui",
   "inputs": {
     "docs/Host-Integration-Migration.en.md": "f5377d2f31dc24c8c7efe0afa51d684652945dab89a548dc2e813853e71cc961",
     "docs/Host-Integration-Migration.md": "d5f010c51c71d584c6de7f41d4bf207206176f0e9102f088703a95a4df3d2622",
-    "products/SlateUI/docs/usage.json": "cb6f620b5b03b6436125c0f114d43828eea944adef283c6f4fc7647fd8df754d",
+    "products/SlateUI/docs/usage.json": "0d90abdca4f30354916e07accaebb8d5405379cd997527d34169c889eefe532b",
     "products/SlateUI/include/slate_ui/components/Select.h": "e802d82bfaf88229be047d7348608a5752a37bcf3555379815029b90c9ba8c06",
     "products/SlateUI/include/slate_ui/containers/Card.h": "dba8596c92b2d1a705f33b472be74e5b8d4bef48547af7ab72be25aaffd2487c",
     "products/SlateUI/include/slate_ui/Context.h": "32475e478782ffcda4629515f807ae47efbfd100d52f740229d83f17b8f1e352",
@@ -14,14 +14,14 @@
     "products/SlateUI/include/slate_ui/Theme.h": "5a78d6eaed23faeac444859aab58b2c217ce4f8ca1b4b7c086b8ad4b8706679f",
     "products/SlateUI/include/slate_ui/widgets/Button.h": "f9b5377ec4618b29d896d9f31823d462a84fa6106c3c7852f3d72fcba547892c",
     "products/SlateUI/include/slate_ui/widgets/Input.h": "d545fa94ead78f73043a356ec7f81f1ffe0bb70a8135f618487c0ed1df24658a",
-    "products/SlateUI/product.json": "4b9b32aa2306c6dbda1faec5bcebb3f15debe25f06b1402965369d646b9ff72d",
+    "products/SlateUI/product.json": "539048962df8ad32f5b5bad8169eb84212e1ae456e7763a49dc24f39c445092c",
     "products/SlateUI/samples/Frame.cpp": "136dc0ee7e6ace414e54e3ff596a518ba570e404b72ce3c3716240d64696dbc1",
     "products/SlateUI/samples/recipes/Menu.h": "6e49c013e0d9d38c31ef169ee92a60f637821fecb4582f9d686c056bf506b6b5",
     "products/SlateUI/samples/recipes/Settings.h": "f2f8144f00d95715a7e723cb4a9d80f8c574ff05d4e961877fa6621bc7f3b12c",
     "products/SlateUI/samples/Recipes.cpp": "78c6b4bb03cfc597d43fdc13fec74eccc4a44030230da34781fd9b8b535ed97a",
     "shared/Layout/include/meldra/layout/BoxModel.h": "d4739c22dcf2c40cd654df66ec0eba4736b092e15887aa819c5411d862a9cb30",
     "shared/Layout/include/meldra/layout/Grid.h": "1259d72d7d7a4f84b19e97f48dd462a35675bec4436f5e3320418a870f2dc3f6",
-    "shared/Layout/include/meldra/layout/Layout.h": "973b1e14961c2d619591434e9c78ad3c49f16326241d8c5f8622e2334fa456e8",
+    "shared/Layout/include/meldra/layout/Layout.h": "103b2e0bf359ac8590a4c8bc92337200e05ffda3ffc68fe282a4b493ea9ed3be",
     "shared/UiCore/include/meldra/core/Types.h": "5f6e9598efa8a94eaca6c3e889ec9657c59c01c8499c0f362fd0e89ff0e03a7d",
     "shared/UiCore/include/meldra/display/Display.h": "d7f5fe9dcf55ca4bcba27068047d10ac6549911678ee6ee3d6889deb0ea13bc2",
     "shared/UiCore/include/meldra/geometry/Geometry.h": "868a7bb33eb3cf80e7596a4b3dfe79a163596cd5262ab94e0063c134dac7a3ce",
@@ -29,8 +29,8 @@
     "shared/UiCore/include/meldra/graphics/Drawing.h": "192ad31ac5abe6a1354a9a3300dd59c6158a76a25a76cad9daf4e11ef391b945",
     "shared/UiCore/include/meldra/graphics/RenderFrame.h": "847dafffac82dba12902692becdd912df15493d663132b7aa717b7778be29f48",
     "shared/UiCore/include/meldra/input/Binding.h": "8ff35aab8e4dec2a5f6f43954728bdaaa33ad89cff73641f559baf0376bd0f71",
-    "shared/UiCore/include/meldra/input/Input.h": "4dbf94abd4ef33ed081ffe4e2aeb7899fa93e10fab8301524ed5a061a2b1d3e8",
-    "shared/UiRuntime/include/meldra/containers/Container.h": "d4d817ca3300b52dca20f25a6da4de6e0f3b172b79a49ac497fa1beefa1aa541",
+    "shared/UiCore/include/meldra/input/Input.h": "586e94363805be17c4336a108415d6d23964b0ccc5b3a6aff72ecfa280baea0a",
+    "shared/UiRuntime/include/meldra/containers/Container.h": "5ac3bc821505ffa137a5ddef8eb996984eef847dd4da7d370528d86774938216",
     "shared/UiRuntime/include/meldra/containers/ScrollArea.h": "cbe0e74b3e94cccde46d6417906ce70893977124af1d1416744ea5b471c43d2d",
     "shared/UiRuntime/include/meldra/containers/Scrollbar.h": "779c0847babe13ac7e876ef1979df012b043d135ffe71d274a83d0d7769d3e22",
     "shared/UiRuntime/include/meldra/layout/AutoResizer.h": "d6d8d5d40543d3481a9dbebe0c7b37f47884fb87e6afda682ee7d4aff250ce77",
@@ -42,9 +42,9 @@
     "shared/UiRuntime/include/meldra/runtime/Runtime.h": "7a6bb883556adc1855cfad9bd4be8700d8d52f6dbe636b332b4f1e623fa2832f"
   },
   "optionalInputs": {
-    "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h": "fbd924b7cbc55dd240c6540a2703c275618d2a976990ea1797191c33904fd560",
-    "integration/hosting/Win32Overlay/README.en.md": "83eae292c4f2c34f881e7b2d8c854793d61ba816d295060998afd9014ae5d40d",
-    "integration/hosting/Win32Overlay/README.md": "a9b328e543a8bc479e0eb3a0d48e23ebca63502618293a42bdb5256126d4286b",
+    "integration/hosting/Win32Overlay/include/meldra/hosting/Win32Overlay.h": "276c16120d6a3951ca59cd1c86ea5f1ac2d6d632d81b7643dd7b098d59da8e76",
+    "integration/hosting/Win32Overlay/README.en.md": "f72bdfd0f856ca55f4711fc1b8cbe28adc4b442a00ba9dde2b132242fa963131",
+    "integration/hosting/Win32Overlay/README.md": "4e11a6aa2f2d81a0dd5812aaf1964c38ea6147aa85a6af535e6abfb8ca953c25",
     "integration/platforms/Win32/include/meldra/platforms/Win32.h": "c396a6cc26fa2b55b122265494287298916b290ddf3d6b4bb43420fccc005c50",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11.h": "e5136a8b1a98e6efd58816a0c8f143e0587d6bd640e7c9c972507bd11e71d1bd",
     "integration/renderers/Dx11/include/meldra/renderers/Dx11Options.h": "ead9707855eb0fd127bf6b1f806a85a5b8a5db9c824d9843b9ca24f2bc654542",
@@ -55,7 +55,7 @@
     "integration/renderers/Vulkan/include/meldra/renderers/Vulkan.h": "20543ed597a41a55b077897af449e9c93bd6866712021f3836d8946453f12068"
   },
   "skillSources": {
-    "skills-src/catalog.json": "61caf22d9bad9c34d5da15e4ac9e7dd702e23d66e99e90c34e87e861cc8819a2",
+    "skills-src/catalog.json": "f3ce93b120e558ff3877f521db9fd018ff6f86f5dd49bf86496f20d2ef339ff9",
     "skills-src/templates/SlateUI/source-overlay/CMakeLists.txt": "ef7b1163f739a346ff82ad299a71a76ca6e32a062a1ee9bc2783f89650105e13",
     "skills-src/templates/SlateUI/source-overlay/main.cpp": "5c07f3804574a00da4e98f5cad71158ac33a8ed495bcf4a6b9862fc46af01e6b"
   },

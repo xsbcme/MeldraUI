@@ -7,11 +7,12 @@ namespace meldra::containers
 struct ScrollArea::Impl
 {
     ImGuiContext *owner;
+    Runtime *runtime;
 };
 ScrollArea::ScrollArea(ContainerRuntime &runtime, const char *id, geometry::Size sizeLU,
                        const display::ScaleContext &scale, ScrollAreaOptions options)
     : child_(runtime, id, sizeLU, scale, ChildOptions{false, options.horizontal, false, true}),
-      impl_(std::make_unique<Impl>(ImGui::GetCurrentContext())), scale_(scale.Factor())
+      impl_(std::make_unique<Impl>(ImGui::GetCurrentContext(), &runtime.Owner())), scale_(scale.Factor())
 {
     detail::BeginScrollArea(options, scale_);
     const auto &child = child_.Snapshot();
@@ -52,8 +53,8 @@ void ScrollArea::PaintOverlay(const std::function<void(graphics::Canvas &)> &pai
 {
     detail::CheckScrollArea(impl_->owner, Snapshot().id);
     if (paint && Snapshot().contentVisible)
-        detail::PaintScrollAreaOverlay([&](ImDrawList &draw) {
-            auto canvas = engine::NativeCanvas(draw);
+        detail::PaintScrollAreaOverlay([&](ImDrawList &) {
+            auto canvas = impl_->runtime->Painter();
             paint(canvas);
         });
 }

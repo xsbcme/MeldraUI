@@ -34,7 +34,7 @@ bool IconButton(Context &ui, const char *id, IconName icon, const IconButtonOpti
     const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
     const float radius = ui.Scale().Px(t.metrics.buttonRadius);
     if (options.background || options.selected || feedback.hover > 0 || feedback.held)
-        meldra::ui::paint::Current()->AddRectFilled(
+        ui.Runtime().Painter()->AddRectFilled(
             min, max,
             style::Color(feedback.held
                              ? (options.selected ? t.colors.selectedPressed : t.colors.pressed)

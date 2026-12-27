@@ -1,9 +1,9 @@
 #include "InteractiveRegions.h"
 #include "OverlayGraphicsBackend.h"
+#include "TargetState.h"
 #include "Win32Support.h"
 #include <atomic>
 #include <chrono>
-#include <dwmapi.h>
 #include <limits>
 #include <meldra/hosting/Win32Overlay.h>
 #include <meldra/platforms/Win32.h>
@@ -77,8 +77,8 @@ struct Win32Overlay::Impl
         CreateOverlayWindow();
         graphics_ = detail::CreateOverlayGraphicsBackend(window_, width_, height_, options_.topMost);
         platform_ = std::make_unique<platforms::Win32>(runtime_, window_);
-        ApplySurfaceState(Win32OverlaySurfaceState{bounds_.left, bounds_.top, static_cast<int>(width_),
-                                                   static_cast<int>(height_), true});
+        UpdateTargetState();
+        ApplySurfaceState(ResolveSurfaceState());
         if (!options_.topMost && options_.targetWindow != 0 &&
             options_.targetBinding != Win32OverlayTargetBinding::None)
         {
@@ -143,49 +143,24 @@ struct Win32Overlay::Impl
         height_ = static_cast<unsigned>(bounds_.bottom - bounds_.top);
         closeHandle_.store(window_, std::memory_order_release);
     }
-    std::optional<Win32OverlaySurfaceState> ResolveSurfaceState()
+    void UpdateTargetState() noexcept
+    {
+        if (options_.targetWindow != 0 && options_.targetBinding != Win32OverlayTargetBinding::None)
+            targetState_ =
+                detail::QueryTargetState(reinterpret_cast<HWND>(options_.targetWindow), window_, options_);
+        else
+            targetState_.reset();
+    }
+    Win32OverlaySurfaceState ResolveSurfaceState()
     {
         if (stateProvider_)
         {
             if (auto state = stateProvider_())
-                return state;
+                return *state;
         }
-        if (options_.targetWindow != 0 && options_.targetBinding != Win32OverlayTargetBinding::None)
-        {
-            HWND target = reinterpret_cast<HWND>(options_.targetWindow);
-            if (!IsWindow(target))
-                return Win32OverlaySurfaceState{appliedX_, appliedY_, appliedWidth_, appliedHeight_, false};
-            bool visible = true;
-            if (options_.hideWithTarget)
-            {
-                if (!IsWindowVisible(target) || IsIconic(target))
-                    visible = false;
-                DWORD cloaked = 0;
-                if (SUCCEEDED(DwmGetWindowAttribute(target, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) &&
-                    cloaked)
-                    visible = false;
-            }
-            RECT bounds{};
-            if (options_.targetBinding == Win32OverlayTargetBinding::WindowFrame)
-            {
-                if (FAILED(DwmGetWindowAttribute(target, DWMWA_EXTENDED_FRAME_BOUNDS, &bounds,
-                                                 sizeof(bounds))) &&
-                    !GetWindowRect(target, &bounds))
-                    return Win32OverlaySurfaceState{appliedX_, appliedY_, appliedWidth_, appliedHeight_,
-                                                    false};
-            }
-            else
-            {
-                RECT client{};
-                POINT origin{0, 0};
-                if (!GetClientRect(target, &client) || !ClientToScreen(target, &origin))
-                    return Win32OverlaySurfaceState{appliedX_, appliedY_, appliedWidth_, appliedHeight_,
-                                                    false};
-                bounds = {origin.x, origin.y, origin.x + client.right, origin.y + client.bottom};
-            }
-            return Win32OverlaySurfaceState{bounds.left, bounds.top, bounds.right - bounds.left,
-                                            bounds.bottom - bounds.top, visible};
-        }
+        if (targetState_)
+            return detail::ResolveTargetSurfaceState(*targetState_, options_.hideWithTarget,
+                                                     options_.foregroundOnly);
         if (window_)
         {
             RECT current{};
@@ -284,9 +259,14 @@ struct Win32Overlay::Impl
             return 0;
         case WM_ERASEBKGND:
             return 1;
-        case WM_PAINT:
-            ValidateRect(window, nullptr);
+        case WM_PAINT: {
+            // BeginPaint clears internal paint requests as well as the update region. ValidateRect alone
+            // can leave an initially hidden composition window spinning on WM_PAINT in Pump.
+            PAINTSTRUCT paint{};
+            BeginPaint(window, &paint);
+            EndPaint(window, &paint);
             return 0;
+        }
         case WM_NCHITTEST:
             if (options_.clickThrough)
                 return HTTRANSPARENT;
@@ -349,7 +329,8 @@ struct Win32Overlay::Impl
         if (!Pump())
             return false;
         const auto previousDraw = previousDraw_;
-        const bool presentable = ApplySurfaceState(*ResolveSurfaceState()) && !IsIconic(window_);
+        UpdateTargetState();
+        const bool presentable = ApplySurfaceState(ResolveSurfaceState()) && !IsIconic(window_);
         if (!presentable)
         {
             if (!suspended_)
@@ -405,6 +386,7 @@ struct Win32Overlay::Impl
     Runtime &runtime_;
     Win32OverlayOptions options_;
     Win32OverlayStateProvider stateProvider_;
+    std::optional<Win32OverlayTargetState> targetState_;
     std::unique_ptr<detail::OverlayGraphicsBackend> graphics_;
     std::unique_ptr<platforms::Win32> platform_;
     std::wstring className_;
@@ -472,6 +454,10 @@ std::optional<bool> Win32Overlay::CaptureExclusion() const noexcept
 void Win32Overlay::SetStateProvider(Win32OverlayStateProvider provider)
 {
     impl_->stateProvider_ = std::move(provider);
+}
+std::optional<Win32OverlayTargetState> Win32Overlay::TargetState() const noexcept
+{
+    return impl_->targetState_;
 }
 bool Win32Overlay::BeginWindowDrag() noexcept
 {

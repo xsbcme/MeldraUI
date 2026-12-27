@@ -138,16 +138,16 @@ void DrawMessages(Context &ui, meldra::geometry::Rect bounds)
         meldra::ui::appearance::Pop();
         if (overlay)
         {
-            auto draw = meldra::ui::paint::Current();
+            auto draw = ui.Runtime().Painter();
             const auto p = meldra::ui::flow::SurfaceOrigin();
             const auto &colors = style::Status(ui, e.type == MessageType::Success   ? TextTone::Success
                                                    : e.type == MessageType::Warning ? TextTone::Warning
                                                    : e.type == MessageType::Error   ? TextTone::Danger
                                                                                     : TextTone::Primary);
             const meldra::Color tone = e.type == MessageType::Success   ? t.colors.success
-                                         : e.type == MessageType::Warning ? t.colors.warning
-                                         : e.type == MessageType::Error   ? t.colors.error
-                                                                          : t.colors.accent;
+                                       : e.type == MessageType::Warning ? t.colors.warning
+                                       : e.type == MessageType::Error   ? t.colors.error
+                                                                        : t.colors.accent;
             draw->AddRectFilled(p, {p.x + width, p.y + height}, style::Color(colors.messageSurface),
                                 s.Px(t.metrics.messageRadius));
             if (t.metrics.borderWidth > 0)

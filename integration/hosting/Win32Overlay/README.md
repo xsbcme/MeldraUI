@@ -71,6 +71,8 @@ while (overlay.Draw([&](const meldra::hosting::Win32OverlayFrame &frame) {
 | `hideWithTarget` | `true` | 目标不可见、最小化或 DWM cloaked 时隐藏叠加层；外部 provider 可以覆盖 |
 | `draggable` | `false` | 浮动模式（`targetBinding=None` 或未绑定目标）下启用 `Alt + 左键拖动` 移动原生窗口；`BeginWindowDrag()` 可供自绘拖拽区调用 |
 | `activateOnClick` | `true` | 交互层点击时是否激活自身。目标绑定的鼠标菜单/HUD 设为 `false`：添加 `WS_EX_NOACTIVATE` 并对 `WM_MOUSEACTIVATE` 返回 `MA_NOACTIVATE`，鼠标消息照常接收，但目标窗口保持活动，标题栏拖拽与最小化/关闭按钮保持正常外观；需要键盘/文本输入时保持 `true` |
+| `foregroundOnly` | `false` | 仅目标绑定生效：目标所属 owner 链或本叠加层位于前台时才显示；前台未知时隐藏。独立于 `hideWithTarget`，外部 provider 的显式结果仍优先 |
+| `detectTargetState` | `true` | 采集额外的前台归属、显示器矩形和覆盖几何。极低开销模式设为 `false`：保留基础跟随与显隐，跳过额外查询；若显式启用 `foregroundOnly`，仍采集该规则必需的前台归属 |
 
 所有窗口都有 `WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW`，不占任务栏。`clickThrough=true` 额外使用 `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`，并调用一次 `SetLayeredWindowAttributes(..., 255, LWA_ALPHA)`：这些样式只负责跨进程命中测试与不抢焦点，不参与像素合成。可见内容完全由交换链的预乘 Alpha 生成。
 
@@ -88,8 +90,49 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 - 回调返回有效状态时，本帧完全优先于内置目标/浮动策略；这是外部接管几何、可见性或遮挡判断的入口。
 - 返回 `std::nullopt` 时回退内置默认策略；`SetStateProvider({})` 恢复纯默认行为。
-- 每帧只有一个策略写入者；外部需要目标跟踪时，可自行实现 provider，或读取内置跟踪结果后调整。
-- `SetSurfaceState` 的直接形状就是 `Win32OverlaySurfaceState`：物理屏幕像素的 `x/y/width/height` 与 `visible`，不携带 HWND、产品类型或 GPU 类型。
+- 每帧只有一个策略写入者；provider 可读取 `TargetState()`，复用同一次采集的目标几何与状态。
+- `Win32OverlaySurfaceState` 只包含物理屏幕像素的 `x/y/width/height` 与 `visible`，不携带 HWND、产品类型或 GPU 类型。
+
+### 非侵入目标状态与全屏几何
+
+`TargetState()` 返回 `optional<Win32OverlayTargetState>` 值快照。绑定目标时，构造期间及每次 `Draw` 在 provider 执行前各采集一次；隐藏帧也更新，getter 与 `Pump()` 不重新查询。未配置目标或 `targetBinding=None` 时返回 `nullopt`；绑定无效 HWND 时仍有快照，但 `valid=false`。关闭后保留最后一次样本，不代表目标仍有效。查询之间目标仍可能变化，快照不是跨进程原子事务。
+
+| 信息 | 含义 |
+|---|---|
+| `valid` / `visible` / `minimized` | 采样时窗口是否存在、是否有可见样式及是否最小化；`visible` 不表示未被遮挡 |
+| `cloaked` | DWM cloak 状态；查询失败为 `nullopt`，不虚构为未隐藏 |
+| `foreground` | 前台窗口是目标、本叠加层，或与目标共享根 owner；同进程无关窗口不算。未请求采集、系统没有前台窗口或归属查询失败时为 `nullopt` |
+| `bounds` | 按 `targetBinding` 选择的物理屏幕矩形；读取失败或尺寸非正时为空 |
+| `monitorBounds` / `geometry` | 目标客户区所占面积最大的显示器完整矩形（包含任务栏范围）；`Unknown`、`PartialMonitor`、`CoversMonitor` 仅描述客户区几何 |
+
+`CoversMonitor` 表示客户区完整覆盖所选显示器，跨屏窗口也可能满足；它不是独占全屏、无边框样式或像素实际可见的证明。最小化、零尺寸或没有相交显示器时几何为 `Unknown`。`WindowFrame` 绑定的放置使用外框，覆盖判断仍使用客户区。不会把全屏几何当作不支持状态而自动隐藏。
+
+```cpp
+options.targetWindow = targetHandle; // Caller-supplied native HWND integer.
+options.topMost = false;
+options.foregroundOnly = true;
+meldra::hosting::Win32Overlay overlay(runtime, options);
+overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySurfaceState> {
+    const auto target = overlay.TargetState(); // Same sample used by built-in placement.
+    if (!menuVisible)
+        return meldra::hosting::Win32OverlaySurfaceState{0, 0, 0, 0, false};
+    // Read target for diagnostics or a caller-specific policy; nullopt keeps every built-in rule.
+    (void)target;
+    return std::nullopt;
+});
+```
+
+失效目标或缺少有效矩形时，内置策略隐藏。`hideWithTarget` 处理可见样式、最小化与已知的 cloak；未知 cloak 保持既有行为。`foregroundOnly=true` 则要求明确的前台归属，未知时隐藏。显式 provider 状态完全优先，包括可见性；返回 `nullopt` 才应用上述规则。探测不枚举进程、不读取目标内存、不注入 DLL、不安装 Hook，也不改写目标窗口或切换目标全屏模式；目标销毁后不猜测替代 HWND。
+
+性能边界：复用每帧原有目标查询，一次采集结果供放置、显隐、provider 和绘制共用；采集本身没有堆分配。`detectTargetState=true` 默认额外读取前台归属和显示器几何。性能敏感的调用方可在构造前设置：
+
+```cpp
+options.detectTargetState = false;
+```
+
+此时仍刷新 `valid/visible/minimized/cloaked/bounds`，保留跟随、隐藏和恢复；`monitorBounds` 为空、`geometry=Unknown`，`foreground` 仅在 `foregroundOnly=true` 时查询，否则为空。`WindowFrame` 绑定还会跳过不再需要的客户区测量。关闭的是额外探测，不是所有目标查询，也不能解决独占全屏的合成限制。
+
+不运行 ETW/PresentMon、不启动后台线程、不抓屏或回读 GPU，也不按帧重排窗口层级。每个叠加层实例各采集自己的快照，没有跨实例全局缓存；getter 只复制固定大小的值。窗口几何未变化时不调用 `SetWindowPos`，后端尺寸未变化时不重建交换链。低层绘制继续使用同一 RenderFrame/提交器链路。CPU 查询耗时与整帧 GPU/Present 耗时分别评估，不承诺所有环境下零性能影响。
 
 交互式叠加层（`clickThrough=false`）默认整个窗口接收输入。`SetInteractiveRegions(...)` 接收相对叠加层客户区的物理像素矩形列表：只有这些区域参与窗口命中并接收输入，其余透明区域直接透传到下层目标窗口。传入空列表恢复整窗交互；`clickThrough=true` 的零接触叠加层始终忽略该列表。产品和弹层的可见交互矩形需要由宿主按帧更新；该区域同时裁剪叠加层绘制，非交互装饰若需要显示也必须纳入区域。
 
@@ -133,7 +176,7 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 
 ## 已知边界
 
-- 真独占全屏（exclusive fullscreen）绕过 DWM，普通顶层窗口无法覆盖；桌面、普通窗口和无边框全屏应用可以覆盖。
+- 真独占全屏（exclusive fullscreen）不能保证被普通外部窗口稳定覆盖；全屏优化和独立翻转也不能只由窗口几何识别。快照不报告 DXGI 呈现模式，不用全局通知状态冒充指定目标的独占状态；可选外部诊断可由调用方接入，宿主不内置 ETW。桌面、普通窗口和无边框全屏沿现有窗口合成路径绘制。
 - 当前实现 D3D11 与 D3D12 两个硬件后端，不自动回退 WARP，不自动恢复设备丢失；`Draw` 在创建设备/交换链、提交或 Present 失败时抛出带 HRESULT 或 Win32 错误的异常，由业务运行边界捕获。
 - 未提供目标或外部 provider 时，位置与尺寸是构造时的物理像素快照；内置目标跟踪每帧读取目标物理矩形，外部 provider 可完全覆盖几何。显示器拓扑或 DPI 变化只有在目标模式、外部 provider 或调用方更新状态后才会反映；窗口 DPI、客户区与时间仍由每帧平台快照更新。
 - `clickThrough=false` 提供完整输入路径；`draggable=true` 的默认拖拽手势是浮动模式的 `Alt + 左键`，自绘标题区可调用 `BeginWindowDrag()`。目标绑定模式不移动 HWND，产品菜单拖拽留在叠加层内部。
@@ -143,6 +186,8 @@ overlay.SetStateProvider([&]() -> std::optional<meldra::hosting::Win32OverlaySur
 - 没有实现 waitable frame latency 对象或撕裂提交；当前节奏为同步 `Present(1, 0)`。
 
 ## 测试与查看效果
+
+- `MeldraUI.Hosting.Win32Overlay.TargetState.Tests`：无需 D3D 设备；覆盖真实窗口显隐、最小化、完整显示器与零宽客户区、镜像坐标、外框绑定、owner 链归属，以及负坐标、边缘/跨屏几何、未知状态和显隐策略。图形宿主回归在 D3D11/D3D12 各检查单次快照、provider 优先级、初始化隐藏、隐藏帧刷新及前台策略。
 
 - `MeldraUI.Hosting.Win32Overlay.ResourcesAndRegions.Tests`：无需 GPU，真实 Win32 区域并集/清空、越界拒绝、系统应用失败后保留原区域并重试、事件句柄异常展开清理；系统失败通过无效 HWND 触发，不增加生产用注入接口。
 - 两个后端的核心测试增加隐藏空帧、队列消费、按住状态与鼠标捕获取消、恢复、隐藏循环等待及隐藏期间关闭；`Engine.InputLifecycle` 补充原生输入队列中快速点击/按键/文本/滚轮的失焦丢弃和恢复后新输入。

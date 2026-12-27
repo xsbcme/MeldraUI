@@ -3,12 +3,13 @@
 #include <array>
 #include <cmath>
 #include <functional>
-#include <meldra/engine/NativeAccess.h>
 #include <iostream>
 #include <limits>
+#include <meldra/engine/NativeAccess.h>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 #include <violet_ui/Style.h>
 #include <violet_ui/components/Alert.h>
 #include <violet_ui/components/Dropdown.h>
@@ -295,6 +296,39 @@ void Choices()
         Require(selected == 1, "Invalid options are rejected before caller data changes");
     });
 }
+void LargeSelectionValidation()
+{
+    Fixture f;
+    for (const int count : {16, 17, 10000})
+    {
+        std::vector<std::string> ids;
+        ids.reserve(count);
+        for (int i = 0; i < count; ++i)
+            ids.push_back("option-" + std::to_string(count - i));
+        std::vector<SelectOption> items;
+        for (int i = 0; i < count; ++i)
+            items.push_back({count - i, ids[i].c_str(), "Choice"});
+        std::optional<int> selected = 7;
+        f.Frame([&] {
+            Select(*f.ui, "large", items, selected, 200);
+            const auto original = items.back();
+            items.back().value = items.front().value;
+            Reject([&] { Select(*f.ui, "bad-value", items, selected, 200); });
+            items.back() = original;
+            // Equal contents at different addresses must still be rejected.
+            auto duplicate = ids.front();
+            items.back().id = duplicate.c_str();
+            Reject([&] { Select(*f.ui, "bad-id", items, selected, 200); });
+            items.back().id = "";
+            Reject([&] { Select(*f.ui, "empty-id", items, selected, 200); });
+            items.back().id = nullptr;
+            Reject([&] { Select(*f.ui, "null-id", items, selected, 200); });
+            items.back() = original;
+            Select(*f.ui, "restored", items, selected, 200);
+            Require(selected == 7, "Large-list validation preserves caller values");
+        });
+    }
+}
 void SelectPopupWidth()
 {
     Fixture f;
@@ -440,8 +474,8 @@ void FeedbackAndComposition()
     });
     int selected = 1;
     const NavigationItem items[]{{1, "one", "Overview", IconName::Grid},
-                                     {2, "two", "Settings", IconName::Settings},
-                                     {3, "lock", "Locked", IconName::Folder, true}};
+                                 {2, "two", "Settings", IconName::Settings},
+                                 {3, "lock", "Locked", IconName::Folder, true}};
     const auto nav = [&] {
         origin = ImGui::GetCursorScreenPos();
         NavigationMenu(*f.ui, "navigation", items, selected, 300);
@@ -467,6 +501,7 @@ int main()
         Inputs();
         Numbers();
         Choices();
+        LargeSelectionValidation();
         SelectPopupWidth();
         Keyboard();
         FeedbackAndComposition();

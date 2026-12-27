@@ -1,4 +1,4 @@
-# SlateUI 0.4.0 · Win32 platform input and services
+# SlateUI 0.5.0 · Win32 platform input and services
 
 [中文](api-adapter-platform-win32.md) | **English**
 

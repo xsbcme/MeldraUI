@@ -21,7 +21,7 @@ float MinimumWidth(Context &ui, const AlertOptions &o)
            (o.showIcon ? m.iconSize : 0) + m.feedbackGap * (o.closable + o.showIcon);
 }
 meldra::layout::Node Layout(Context &ui, std::string_view title, std::string_view description, float width,
-                              const AlertOptions &o)
+                            const AlertOptions &o)
 {
     if (!std::isfinite(width) || width < 0 || width > 100000 || !std::isfinite(o.width) || o.width < 0 ||
         o.width > 100000)
@@ -85,9 +85,8 @@ bool Alert(Context &ui, const char *id, std::string_view title, std::string_view
     const auto p = meldra::ui::flow::Cursor();
     const auto &colors = style::Status(ui, options.tone);
     const auto bounds = ui.Scale().Px(root.box.border.width, root.box.border.height);
-    meldra::ui::paint::Current()->AddRectFilled(p, {p.x + bounds.x, p.y + bounds.y},
-                                                  style::Color(colors.surface),
-                                                  ui.Scale().Px(t.metrics.feedbackRadius));
+    ui.Runtime().Painter()->AddRectFilled(p, {p.x + bounds.x, p.y + bounds.y}, style::Color(colors.surface),
+                                          ui.Scale().Px(t.metrics.feedbackRadius));
     bool closed = false;
     DrawLayout(ui, root, [&](size_t index, const auto &, meldra::Vec2) {
         if (index == 0)

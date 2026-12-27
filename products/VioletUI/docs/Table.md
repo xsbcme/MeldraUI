@@ -54,9 +54,15 @@ violet_ui_examples::DrawTable(context, recordsState);
 垂直居中，让标题与数据视觉区分。`align` 只控制默认文字的水平对齐，`verticalAlign` 控制所有内容的整体垂直对齐，
 包括自定义 `header`、`cell`。多控件内部排列由调用方完成，不再额外为整个单元格补居中偏移。
 
-自定义内容每帧只执行一次。`cellMeasure`、`headerMeasure` 使用同样的字体、宽度和布局，返回不含单元格 padding 的自然高度；
+自定义内容每帧至多执行一次。`cellMeasure`、`headerMeasure` 使用同样的字体、宽度和布局，返回不含单元格 padding 的自然高度；
 不得绘制控件或写业务数据。未提供测量时，首帧或宽度/DPI 缓存失效帧从顶部绘制，后续用实际高度缓存对齐；
-内容高度变化也可能延后一帧收敛。需要首帧准确定位时提供纯测量。增加行高最小值以容纳较高控件。
+内容高度变化也可能延后一帧收敛。需要首帧准确定位时提供纯测量。
+
+全部显示列为内置单行文字时只提交视口及键盘导航所需的行。每个自定义列都提供 cellMeasure 时，
+表格按分配宽度每行每列纯测量一次，以所有列的最大自然高度和 rowHeight 最小值统一行几何；
+正文与左右固定列共享同一组可变行高、裁剪和滚动范围。可见内容不再重复测量，屏幕外 cell/text 可能不执行。
+测量必须涵盖实际绘制高度；低估会明确拒绝。任何自定义列未提供测量时，保留完整逐行提交并允许控件撑高。
+key/selectable 始终检查全部行；宽度、DPI 和内容变化在本次调用重新测量，不跨帧猜测行高。
 未设置自定义空状态时，表格复用 Empty 控件并在主体区域垂直居中。
 
 自动列在扣除显式列和选择区域后，**按权重分配剩余宽度**，同时遵守各自最小、最大宽度。
@@ -92,6 +98,10 @@ violet_ui::TableColumn<Record> action{
 `TableSelection` 在调用方状态中拥有 `vector<string> keys`，提供 `Contains`、`SelectOnly`、
 `SetSelected`、`Clear`。筛选、分页或重排后，同一键仍代表同一记录。
 
+一次 Table 调用使用入口选择快照，行成员查询为常数时间；索引构建为预期 O(N+S)，不会因部分选择退化为逐行扫描选择数组。
+表格的行选择、复选框和全选交互即时刷新本次快照。用户内容回调直接修改 keys 或调用选择方法时，
+修改保留在调用方状态中，下次 Table 调用显示；不要依赖后续单元格在本次调用观察这些直接修改。
+
 | `selectionMode` | 交互 |
 |---|---|
 | `None`（默认） | 无选择交互；是否保留已有键由应用决定。 |
@@ -103,7 +113,7 @@ violet_ui::TableColumn<Record> action{
 记录删除或切换模式后何时清理键，由应用决定。演示在多选切换为单选时显式保留一个键，另设清空全部选择操作。
 
 `selectOnRowClick`、`allowDeselect` 默认均为 true。`disabled` 禁用交互，祖先禁用仍优先。
-`TableResult.selectionChanged` 表示 Table 在本次调用中修改了选择。
+`TableResult.selectionChanged` 比较调用前后的最终选择数组，包括用户回调造成的改变。
 `rowActivated` 是行点击或键盘激活产生的自有 optional 稳定键；自定义单元格控件不会触发行激活。
 `scroll` 返回滚动指标。业务命令请求应在绘制外消费。
 
@@ -147,7 +157,7 @@ slots.footerEnd.measure = [&](float width) {
 配方中的筛选和页脚编辑在下一帧数据快照中生效；空范围传空跨度。
 Pagination 只修改调用方页码、条数，不获取数据。远程加载和刷新策略由应用负责。
 省略文本需要组合 Tooltip 才能查看完整值。自定义单元格示例按分配宽度测量文本，只有实际溢出时才启用 Tooltip。
-Table 不负责排序、虚拟化或远程数据获取，这些行为由调用方基于自己的数据状态实现。
+Table 负责基于确定行几何的可见行提交；排序、分页和远程数据获取由调用方基于自己的数据状态实现。
 
 搜索字段使用 `InputOptions.prefixIcon=IconName::Search`，在输入框内显示装饰前缀，与占位文字和清空操作
 独立，不自动完成筛选。`MeasureInput` 与 `Input` 应传同一份 InputOptions，见[输入与表单](Components.md#输入与表单)。

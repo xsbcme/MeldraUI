@@ -1,4 +1,4 @@
-# VioletUI 0.15.0 · Shared layout, containers and scrolling
+# VioletUI 0.16.0 · Shared layout, containers and scrolling
 
 [中文](api-mechanisms.md) | **English**
 
@@ -68,8 +68,8 @@ BoxRects ResolveBox(Rect marginBounds, const BoxModel &model);
 ```cpp
 #pragma once
 #include <functional>
-#include <meldra/layout/BoxModel.h>
 #include <limits>
+#include <meldra/layout/BoxModel.h>
 #include <optional>
 #include <vector>
 
@@ -137,6 +137,7 @@ struct Node
     bool visible = true;
     // Leaf-only pure measurement of CONTENT at the supplied content width, all in LU.
     // May run multiple times for flex/wrap; never submit controls or modify business state here.
+    // Identical content-width queries may be reused within one Measure/Arrange operation.
     std::function<Size(float)> measure;
     std::vector<Node> children;
     BoxRects box;
@@ -330,6 +331,8 @@ class ContainerRuntime
     void EndChild(ContainerId id);
     friend class WindowContainer;
     friend class ChildContainer;
+    friend class ScrollArea;
+    Runtime &Owner() const;
 };
 
 // The whole native container is movable, subject to child-item ownership. No drag handle is required.

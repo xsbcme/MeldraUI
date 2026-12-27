@@ -49,7 +49,7 @@ bool Checkbox(Context &ui, const char *id, std::string_view label, bool &value,
     const auto &s = ui.Scale();
     const float box = s.Px(theme.metrics.choiceBox);
     const meldra::Vec2 a{min.x, (min.y + max.y - box) / 2}, b{min.x + box, (min.y + max.y + box) / 2};
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     const bool marked = value || options.indeterminate;
     auto color = style::Mix(marked ? theme.colors.selected : theme.colors.element,
                             marked ? theme.colors.selectedHovered : theme.colors.hovered, feedback.hover);
@@ -71,7 +71,7 @@ bool Checkbox(Context &ui, const char *id, std::string_view label, bool &value,
                       {a.x + box * (14.f / 18), a.y + box * (5.f / 18)}, style::Color(theme.colors.onPrimary),
                       s.Px(theme.metrics.iconWidth));
     }
-    widgets::Caption(label, {b.x + s.Px(theme.metrics.choiceGap), min.y}, max, theme.colors.text, false);
+    widgets::Caption(ui, label, {b.x + s.Px(theme.metrics.choiceGap), min.y}, max, theme.colors.text, false);
     if (feedback.focusVisible)
         widgets::FocusOutline(ui, min, max, s.Px(theme.metrics.choiceRadius));
     return changed;

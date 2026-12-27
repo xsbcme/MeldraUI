@@ -76,12 +76,13 @@ struct ContainerRuntime::Impl
         DragPhase phase = DragPhase::Idle;
     } capture;
 
+    Runtime *runtime;
     detail::HookRegistration hooks;
     std::unordered_map<ContainerId, Record> records;
     std::vector<ContainerId> stack;
     std::vector<ContainerEvent> events;
 
-    Impl()
+    explicit Impl(Runtime &owner) : runtime(&owner)
     {
         if (!ImGui::GetCurrentContext())
             throw std::logic_error("Create the host ImGui context before ContainerRuntime");
@@ -199,9 +200,13 @@ struct ContainerRuntime::Impl
 ContainerRuntime::ContainerRuntime(Runtime &runtime)
 {
     meldra::detail::RuntimeAccess::Activate(runtime);
-    impl_ = std::make_unique<Impl>();
+    impl_ = std::make_unique<Impl>(runtime);
 }
 ContainerRuntime::~ContainerRuntime() = default;
+Runtime &ContainerRuntime::Owner() const
+{
+    return *impl_->runtime;
+}
 std::span<const ContainerEvent> ContainerRuntime::Events() const
 {
     return impl_->events;

@@ -34,7 +34,7 @@ meldra::Color ToneColor(Context &ui, TextTone tone)
 void DrawIcon(Context &ui, IconName name, meldra::Vec2 p, float sizePx, meldra::Color color)
 {
     ValidateIcon(name);
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     const float stroke = ui.Scale().Px(style::Get(ui).metrics.iconWidth);
     if (stroke == 0 || sizePx <= 0)
         return;

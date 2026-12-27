@@ -15,9 +15,8 @@ ControlSize MeasureButton(Context &ui, std::string_view text)
     const auto &theme = style::Get(ui);
     text = widgets::FirstLine(text);
     const float textWidth =
-        text.empty()
-            ? 0
-            : ui.Scale().Lu(meldra::ui::flow::MeasureText(text.data(), text.data() + text.size()).x);
+        text.empty() ? 0
+                     : ui.Scale().Lu(meldra::ui::flow::MeasureText(text.data(), text.data() + text.size()).x);
     const float height = std::max(theme.metrics.buttonHeight, ui.Scale().Lu(meldra::ui::flow::FontSize()) +
                                                                   2 * theme.metrics.buttonPaddingY);
     return {
@@ -44,7 +43,7 @@ bool Button(Context &ui, const char *id, std::string_view text, const ButtonOpti
         color = primary ? theme.colors.primaryPressed : theme.colors.pressed;
     const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
     const auto &s = ui.Scale();
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     draw->AddRectFilled(min, max, style::Color(color), s.Px(theme.metrics.buttonRadius));
     if (theme.metrics.borderWidth > 0)
         draw->AddRect(
@@ -53,7 +52,7 @@ bool Button(Context &ui, const char *id, std::string_view text, const ButtonOpti
             style::Color(options.selected ? theme.colors.selectedBorder : theme.colors.border),
             s.Px(theme.metrics.buttonRadius), s.Px(theme.metrics.borderWidth));
     const float padding = s.Px(theme.metrics.buttonPaddingX);
-    widgets::Caption(text, {min.x + padding, min.y}, {max.x - padding, max.y},
+    widgets::Caption(ui, text, {min.x + padding, min.y}, {max.x - padding, max.y},
                      primary ? theme.colors.onPrimary : theme.colors.text);
     if (feedback.focusVisible)
         widgets::FocusOutline(ui, min, max, s.Px(theme.metrics.buttonRadius));

@@ -17,6 +17,7 @@ struct FrameSession
 {
     std::unique_ptr<Engine> engine;
     input::InputQueue input;
+    std::vector<input::Event> events;
     FrameInfo info;
     double frameRate = 0, sampleSeconds = 0;
     std::uint64_t sampleFrames = 0;
@@ -108,7 +109,8 @@ FrameScope Runtime::BeginFrame(const FrameInfo &info)
     Validate(info);
     if (s.drawing)
         throw std::logic_error("Cannot nest frames on a Runtime");
-    s.engine->Begin(info, s.input.Take());
+    s.input.Take(s.events);
+    s.engine->Begin(info, s.events);
     s.info = info;
     s.sampleSeconds += info.deltaSeconds;
     ++s.sampleFrames;
@@ -154,34 +156,38 @@ PlatformBinding Runtime::BindPlatformServices(PlatformServices services)
     auto binding = std::make_shared<detail::PlatformServiceBinding>();
     binding->services = std::move(services);
     std::weak_ptr<detail::PlatformServiceBinding> weak = binding;
-    SetPlatformServices({
-        [weak] {
-            if (auto state = weak.lock())
-            {
-                std::lock_guard lock(state->mutex);
-                auto callback = state->services.readClipboard;
-                if (callback) return callback();
-            }
-            return std::string{};
-        },
-        [weak](std::string_view text) {
-            if (auto state = weak.lock())
-            {
-                std::lock_guard lock(state->mutex);
-                auto callback = state->services.writeClipboard;
-                if (callback) callback(text);
-            }
-        }});
+    SetPlatformServices({[weak] {
+                             if (auto state = weak.lock())
+                             {
+                                 std::lock_guard lock(state->mutex);
+                                 auto callback = state->services.readClipboard;
+                                 if (callback)
+                                     return callback();
+                             }
+                             return std::string{};
+                         },
+                         [weak](std::string_view text) {
+                             if (auto state = weak.lock())
+                             {
+                                 std::lock_guard lock(state->mutex);
+                                 auto callback = state->services.writeClipboard;
+                                 if (callback)
+                                     callback(text);
+                             }
+                         }});
     return PlatformBinding(std::move(binding));
 }
 PlatformBinding::PlatformBinding(std::shared_ptr<detail::PlatformServiceBinding> services)
-    : services_(std::move(services)) {}
+    : services_(std::move(services))
+{
+}
 PlatformBinding::~PlatformBinding()
 {
     Reset();
 }
-PlatformBinding::PlatformBinding(PlatformBinding &&other) noexcept
-    : services_(std::move(other.services_)) {}
+PlatformBinding::PlatformBinding(PlatformBinding &&other) noexcept : services_(std::move(other.services_))
+{
+}
 PlatformBinding &PlatformBinding::operator=(PlatformBinding &&other) noexcept
 {
     if (this != &other)

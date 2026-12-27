@@ -43,6 +43,8 @@ DisplayMetrics 必须来自宿主当前窗口系统数据：dpi、客户区像�
 
 输入在 BeginFrame 前送入 Runtime.Input()。文字为 UTF-8，队列拥有载荷；平台负责焦点、按键、修饰键、滚轮、文字与输入法接入。End 后应用 RenderFrame.hostEffects 中的捕获意图、鼠标形状和 IME 位置，不能把想捕获输入等同于已经阻止宿主处理。
 
+InputQueue 的 Take() 返回独立拥有事件的数组；Take(destination) 与调用方可复用数组交换存储并丢弃 destination 原事件，保持顺序与文字所有权。Runtime 内部自动使用可复用路径，客户宿主仍只需排队输入并调用 BeginFrame。
+
 ## 绘制与所有权
 
 Runtime.Painter()/Draw() 提供当前帧的 Canvas/Drawing；它们以及 ItemRef 不能跨帧使用。Canvas 的位置、裁剪、线宽等使用绘制像素，带 Px 的 Drawing API 也使用绘制像素；布局和组件尺寸通常是 LU。framebufferScale 用于实际帧缓冲映射，不再次修改菜单逻辑尺寸。

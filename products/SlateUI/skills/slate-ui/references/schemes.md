@@ -1,4 +1,4 @@
-# SlateUI 0.4.0 · 宿主接入方案
+# SlateUI 0.5.0 · 宿主接入方案
 
 **中文** | [English](schemes.en.md)
 

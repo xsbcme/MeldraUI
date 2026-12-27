@@ -43,6 +43,8 @@ DisplayMetrics must come from the host's current system window data: DPI, client
 
 Forward input through Runtime.Input() before BeginFrame. Text is UTF-8 and its payload is owned by the queue. The platform handles focus, keys, modifiers, wheel, text and IME integration. After End, apply the capture intent, cursor and IME information from RenderFrame.hostEffects. Capture intent does not itself prevent the host from processing input.
 
+InputQueue::Take() returns independently owned events. Take(destination) exchanges storage with a reusable caller buffer and discards its previous events while preserving event order and owned text. Runtime uses the reusable path internally; hosts continue to enqueue input before BeginFrame.
+
 ## Drawing and ownership
 
 Runtime.Painter()/Draw() return current-frame Canvas/Drawing interfaces. Neither these nor ItemRef may be used across frames. Canvas positions, clipping and line widths use drawing pixels; Drawing APIs with Px suffixes also use drawing pixels. Layout/component dimensions normally use LU. framebufferScale maps to the physical framebuffer without changing menu logical dimensions a second time.

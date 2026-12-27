@@ -45,7 +45,7 @@ void DrawMenu(Context &ui, const char *instanceId, std::span<const Page> pages, 
                                              spec, surface);
     if (menu)
     {
-        style::DrawSurface(menu.Snapshot(), theme.colors.shell, s.Px(theme.metrics.shellRadius));
+        style::DrawSurface(ui, menu.Snapshot(), theme.colors.shell, s.Px(theme.metrics.shellRadius));
         const auto logicalSize = menu.Snapshot().geometry.size;
         const auto origin = menu.Snapshot().geometry.localToScreen.origin;
         detail::MenuSurfaceScope menuSurface(
@@ -115,7 +115,7 @@ void DrawMenu(Context &ui, const char *instanceId, std::span<const Page> pages, 
             meldra::containers::ChildContainer body(detail::UiAccess::Containers(ui), "body",
                                                     {s.Lu(size.x - rail), logicalSize.height},
                                                     {false, false, false, true});
-            style::DrawSurface(body.Snapshot(), theme.colors.body, s.Px(theme.metrics.cardRadius));
+            style::DrawSurface(ui, body.Snapshot(), theme.colors.body, s.Px(theme.metrics.cardRadius));
             meldra::ui::flow::LocalCursor(s.Px(theme.metrics.headingX, theme.metrics.headingY));
             meldra::ui::appearance::PushFont(ui.Runtime(), detail::UiAccess::Font(ui),
                                              s.Px(theme.metrics.titleFont));
@@ -152,7 +152,7 @@ void DrawMenu(Context &ui, const char *instanceId, std::span<const Page> pages, 
                 const auto extent = meldra::ui::flow::SurfaceSize();
                 const meldra::Vec2 corner{p.x + extent.x - s.Px(4), p.y + extent.y - s.Px(4)};
                 for (float length : {4.f, 8.f})
-                    meldra::ui::paint::Current()->AddLine(
+                    ui.Runtime().Painter()->AddLine(
                         {corner.x - s.Px(length), corner.y}, {corner.x, corner.y - s.Px(length)},
                         style::Color(theme.colors.muted), s.Px(theme.metrics.borderWidth));
             }

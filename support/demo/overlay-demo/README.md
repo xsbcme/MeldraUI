@@ -46,6 +46,8 @@ $bin = "build\overlay-demo\bin\Release"
 
 当 `VioletUI.Overlay.Target.exe` 正在运行时，直启/DLL 演示会自动绑定该目标窗口：叠加层覆盖目标客户区并跟随目标移动、缩放、最大化、最小化与隐藏。绑定时两个叠加层都使用 `topMost=false`，以目标为 Win32 owner 紧贴目标上方，不会全局置顶；目标被其他窗口遮挡时叠加层一起被遮挡。演示由两个同进程层次组成：底层 `- HUD` 是零接触 Canvas 叠加层，绘制旋转雷达圆、十字线、文字以及逐帧运动的骨骼/关节点；上层是交互式菜单层，只有 VioletUI 菜单矩形接收点击，HUD 与菜单外的透明区域点击直接透传到目标窗口。目标窗口自带 `Target Button A/B`、`Reset clicks` 与点击计数，用于实测透传。
 
+菜单还显示缓存的目标覆盖几何与前台归属；覆盖完整显示器时明确提示显示模式未知，不将几何判断当作独占全屏探测。状态直接读取 `TargetState()`，不会为状态文字重复查询系统。宿主 `detectTargetState` 默认开启，性能敏感的客户可在构造选项中关闭额外探测，详见[接入说明](../../../integration/hosting/Win32Overlay/README.md)。
+
 菜单中的 `exclude-capture` 开关可在运行时切换反截图/反录屏：默认开启，修改后由 `Win32OverlayCaptureGroup` 同时应用到 HUD 与菜单两层；任一层失败会回滚并恢复开关显示，HUD 底部同步显示实际 Capture exclusion 状态。
 
 菜单默认 `INSERT` 显示/隐藏，与组件/Canvas 演示一致；隐藏时 HUD 继续绘制，菜单层窗口隐藏，点击全部透传。目标绑定的菜单使用 `activateOnClick=false`，点击菜单不会抢走目标激活状态，目标标题栏拖拽、最小化与关闭按钮保持正常外观。可见性由业务持有（`menuVisible`），`SceneOptions::toggleVirtualKey` 可改成其他 virtual-key，`VioletUI.Overlay.DirectDemo.exe --toggle-key=0x70` 可覆盖。目标绑定模式不能拖整个 HWND，拖动的是菜单在叠加层内的位置；没有目标窗口时回退成独立浮动窗口，`Alt + 左键拖动` 移动整个窗口。

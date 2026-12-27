@@ -1,4 +1,5 @@
 #include "detail/Caption.h"
+#include "detail/TextLine.h"
 #include "state/ContextState.h"
 #include "style/Style.h"
 #include <algorithm>
@@ -52,7 +53,7 @@ class TextFontScope
 };
 struct TextRun
 {
-    std::string text;
+    widgets::TextLine line;
     meldra::Vec2 size;
     float wrapWidth = 0;
 };
@@ -68,45 +69,16 @@ float TextWidthPx(Context &ui, const TextOptions &options)
         throw std::invalid_argument("Text width must be finite and nonnegative");
     return width;
 }
-meldra::Vec2 TextExtent(std::string_view text, float wrapWidth = 0)
-{
-    const char *begin = text.empty() ? "" : text.data();
-    return meldra::ui::flow::MeasureText(begin, begin + text.size(), false, wrapWidth);
-}
 TextRun LayoutText(std::string_view text, TextLayout layout, float width, bool bounded)
 {
     if (layout == TextLayout::SingleLine || layout == TextLayout::Ellipsis)
         text = widgets::FirstLine(text);
-    TextRun run{std::string(text), {}};
-    if (bounded && layout == TextLayout::Ellipsis && TextExtent(text).x > width)
-    {
-        constexpr std::string_view dots = "...";
-        run.text.clear();
-        if (TextExtent(dots).x <= width)
-        {
-            size_t lower = 0, upper = text.size(), fitting = 0;
-            while (lower < upper)
-            {
-                const size_t probe = lower + (upper - lower + 1) / 2;
-                size_t length = probe;
-                while (length > 0 && length < text.size() &&
-                       (static_cast<unsigned char>(text[length]) & 0xc0) == 0x80)
-                    --length;
-                const std::string candidate = std::string(text.substr(0, length)) + std::string(dots);
-                if (TextExtent(candidate).x <= width)
-                {
-                    lower = probe;
-                    fitting = length;
-                }
-                else
-                    upper = probe - 1;
-            }
-            run.text = std::string(text.substr(0, fitting)) + std::string(dots);
-        }
-    }
+    TextRun run;
+    run.line =
+        bounded && layout == TextLayout::Ellipsis ? widgets::Ellipsize(text, width) : widgets::TextLine{text};
     if (bounded && layout == TextLayout::Wrap && width > 0)
         run.wrapWidth = width;
-    run.size = TextExtent(run.text, run.wrapWidth);
+    run.size = widgets::TextExtent(run.line.Content(), run.wrapWidth);
     if (bounded)
         run.size.x = width;
     // No horizontal space still reserves one readable line, without submitting invisible glyphs.
@@ -151,23 +123,24 @@ void Text(Context &ui, std::string_view text, const TextOptions &options)
     if (options.widthMode == TextWidthMode::Auto && options.width == 0 && bounded)
         width = std::max(0.f, meldra::ui::flow::Available().x);
     const auto run = LayoutText(text, options.layout, width, bounded);
+    const auto content = run.line.Content();
     meldra::ui::flow::Reserve(run.size);
-    if (!meldra::ui::interaction::Visible() || run.text.empty() || run.size.x <= 0)
+    if (!meldra::ui::interaction::Visible() || content.empty() || run.size.x <= 0)
         return;
     const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     draw->PushClipRect(min, max, true);
     const auto color = style::Color(TextColor(ui, options.tone));
     const float fontSize = meldra::ui::flow::FontSize();
     if (options.align == TextAlign::Left)
-        draw->AddText(meldra::FontHandle{}, fontSize, min, color, run.text.data(),
-                      run.text.data() + run.text.size(), run.wrapWidth);
+        draw->AddText(meldra::FontHandle{}, fontSize, min, color, content.data(),
+                      content.data() + content.size(), run.wrapWidth);
     else
     {
         float y = min.y;
-        for (const auto line : meldra::ui::flow::TextLines(run.text, run.wrapWidth))
+        for (const auto line : meldra::ui::flow::TextLines(content, run.wrapWidth))
         {
-            const float lineWidth = TextExtent(line).x;
+            const float lineWidth = widgets::TextExtent(line).x;
             const float offset =
                 std::max(0.f, run.size.x - lineWidth) * (options.align == TextAlign::Center ? .5f : 1.f);
             draw->AddText(meldra::FontHandle{}, fontSize, {min.x + offset, y}, color, line.data(),

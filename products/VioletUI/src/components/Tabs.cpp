@@ -36,7 +36,7 @@ bool Arrow(Context &ui, const char *id, IconName icon, float width, float height
     {
         const auto a = meldra::ui::flow::ItemMin(), b = meldra::ui::flow::ItemMax();
         const auto feedback = widgets::LastFeedback(ui);
-        meldra::ui::paint::Current()->AddRectFilled(
+        ui.Runtime().Painter()->AddRectFilled(
             a, b,
             style::Color(feedback.held ? t.colors.pressed
                                        : style::Mix(t.colors.card, t.colors.hovered, feedback.hover)),
@@ -123,11 +123,11 @@ bool Header(Context &ui, std::span<const TabPane> panes, int &selected, float wi
                 const auto feedback = widgets::LastFeedback(ui);
                 const auto a = meldra::ui::flow::ItemMin(), b = meldra::ui::flow::ItemMax();
                 const bool selectedTab = selected == pane.value;
-                auto draw = meldra::ui::paint::Current();
+                auto draw = ui.Runtime().Painter();
                 draw->AddRectFilled(a, b,
                                     style::Color(style::Mix(t.colors.card, t.colors.hovered, feedback.hover)),
                                     s.Px(t.metrics.tabRadius));
-                widgets::Caption(pane.label, {a.x + s.Px(t.metrics.tabPadding), a.y},
+                widgets::Caption(ui, pane.label, {a.x + s.Px(t.metrics.tabPadding), a.y},
                                  {b.x - s.Px(t.metrics.tabPadding), b.y},
                                  selectedTab ? t.colors.text : t.colors.muted);
                 const float line = selectedTab ? t.metrics.tabIndicatorWidth : t.metrics.borderWidth;

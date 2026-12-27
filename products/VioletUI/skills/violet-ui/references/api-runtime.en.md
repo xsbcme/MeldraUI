@@ -1,4 +1,4 @@
-# VioletUI 0.15.0 · Neutral runtime, input and drawing
+# VioletUI 0.16.0 · Neutral runtime, input and drawing
 
 [中文](api-runtime.md) | **English**
 
@@ -530,6 +530,9 @@ class InputQueue
         events_.push_back(e);
     }
     std::vector<Event> Take();
+    // Consume in order, exchanging storage with a caller-owned reusable buffer.
+    // Previous destination events are discarded; their capacity returns to this queue.
+    void Take(std::vector<Event> &destination);
 
   private:
     std::vector<Event> events_;

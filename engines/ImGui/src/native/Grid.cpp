@@ -1,8 +1,10 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <initializer_list>
+#include <limits>
 #include <meldra/detail/Grid.h>
 #include <meldra/engine/NativeAccess.h>
 #include <stdexcept>
@@ -121,6 +123,114 @@ bool Column(int index)
         throw std::invalid_argument("Grid column index is out of range");
     return ImGui::TableSetColumnIndex(index);
 }
+void VisitRows(std::size_t count, float heightPx, const std::function<void(std::size_t)> &row)
+{
+    (void)CurrentGrid();
+    if (!std::isfinite(heightPx) || heightPx < 0 || !row ||
+        count > static_cast<std::size_t>((std::numeric_limits<int>::max)()))
+        throw std::invalid_argument("Grid row iteration requires a callback, valid count and height");
+    if (heightPx == 0)
+    {
+        for (std::size_t i = 0; i < count; ++i)
+            row(i);
+        return;
+    }
+    ImGuiListClipper clipper;
+    clipper.Begin(static_cast<int>(count), heightPx);
+    while (clipper.Step())
+        for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i)
+            row(static_cast<std::size_t>(i));
+}
+void VisitRows(std::span<const float> offsets, const std::function<void(std::size_t)> &row)
+{
+    auto &initialTable = CurrentGrid();
+    if (!row || offsets.empty() || offsets.front() != 0 ||
+        offsets.size() - 1 > static_cast<std::size_t>((std::numeric_limits<int>::max)()))
+        throw std::invalid_argument("Grid variable rows require a callback and zero-based offsets");
+    for (std::size_t i = 1; i < offsets.size(); ++i)
+        if (!std::isfinite(offsets[i]) || offsets[i] <= offsets[i - 1])
+            throw std::invalid_argument("Grid variable row offsets must be finite and strictly increasing");
+    const auto count = static_cast<int>(offsets.size() - 1);
+    if (count == 0)
+        return;
+    if (initialTable.IsInsideRow)
+        ImGui::TableEndRow(&initialTable);
+    auto &g = *GImGui;
+    auto *window = initialTable.InnerWindow;
+    const float origin = window->DC.CursorPos.y;
+    // Variable-height counterpart of the native clipper's visible, focused and scoring ranges.
+    // This adapter is deliberately engine-private and pinned to the native version.
+    std::array<std::pair<int, int>, 7> ranges;
+    std::size_t rangeCount = 0;
+    const bool navigating =
+        g.NavMoveScoringItems && g.NavWindow && g.NavWindow->RootWindowForNav == window->RootWindowForNav;
+    const auto include = [&](float low, float high, bool expand) {
+        if (low > high)
+            return;
+        int first = static_cast<int>(std::upper_bound(offsets.begin(), offsets.end(), low - origin) -
+                                     offsets.begin()) -
+                    1;
+        int last = static_cast<int>(std::lower_bound(offsets.begin(), offsets.end(), high - origin) -
+                                    offsets.begin());
+        first = std::clamp(first - (expand && g.NavMoveClipDir == ImGuiDir_Up), 0, count - 1);
+        last = std::clamp(last + (expand && g.NavMoveClipDir == ImGuiDir_Down), first + 1, count);
+        ranges[rangeCount++] = {first, last};
+    };
+    if (g.LogEnabled)
+        ranges[rangeCount++] = {0, count};
+    else
+    {
+        include(window->ClipRect.Min.y, window->ClipRect.Max.y, navigating);
+        if (navigating)
+        {
+            include(g.NavScoringRect.Min.y, g.NavScoringRect.Max.y, true);
+            include(g.NavScoringNoClipRect.Min.y, g.NavScoringNoClipRect.Max.y, true);
+            if ((g.NavMoveFlags & ImGuiNavMoveFlags_IsTabbing) && g.NavTabbingDir == -1)
+                ranges[rangeCount++] = {count - 1, count};
+        }
+        if (g.NavId != 0 && window->NavLastIds[0] == g.NavId)
+        {
+            const auto focus = ImGui::WindowRectRelToAbs(window, window->NavRectRel[0]);
+            include(focus.Min.y, focus.Max.y, false);
+        }
+        const auto &box = g.BoxSelectState;
+        if (box.IsActive && box.Window == window && box.UnclipMode)
+            include(box.UnclipRect.Min.y, box.UnclipRect.Max.y, false);
+    }
+    std::sort(ranges.begin(), ranges.begin() + rangeCount);
+    int next = 0;
+    const auto seek = [&](int index) {
+        auto &table = CurrentGrid();
+        if (table.IsInsideRow)
+            ImGui::TableEndRow(&table);
+        const float y = origin + offsets[index];
+        const float previousHeight = index ? offsets[index] - offsets[index - 1] : 0;
+        table.CurrentRow += index - next;
+        table.RowBgColorCounter += index - next;
+        window->DC.CursorPos.y = table.RowPosY2 = y;
+        window->DC.CursorMaxPos.y = std::max(window->DC.CursorMaxPos.y, y - g.Style.ItemSpacing.y);
+        window->DC.CursorPosPrevLine.y = y - previousHeight;
+        window->DC.PrevLineSize.y = previousHeight - g.Style.ItemSpacing.y;
+    };
+    for (std::size_t range = 0; range < rangeCount; ++range)
+    {
+        const auto [first, last] = ranges[range];
+        if (last <= next)
+            continue;
+        seek(std::max(first, next));
+        next = std::max(first, next);
+        for (; next < last; ++next)
+        {
+            row(static_cast<std::size_t>(next));
+            auto &table = CurrentGrid();
+            if (table.IsInsideRow)
+                ImGui::TableEndRow(&table);
+            if (table.RowPosY2 > origin + offsets[next + 1] + .5f)
+                throw std::invalid_argument("Grid row content exceeds its pure measured height");
+        }
+    }
+    seek(count);
+}
 void RowBackground(Color color)
 {
     if (!CurrentGrid().IsInsideRow)
@@ -137,14 +247,14 @@ geometry::Rect RowBounds()
         bottom = std::max(bottom, table.InnerWindow->DC.CursorMaxPos.y + table.RowCellPaddingY);
     return {table.WorkRect.Min.x, table.RowPosY1, table.WorkRect.GetWidth(), bottom - table.RowPosY1};
 }
-void PaintRow(const std::function<void(graphics::Canvas &)> &paint)
+void PaintRow(Runtime &runtime, const std::function<void(graphics::Canvas &)> &paint)
 {
     const auto &table = CurrentGrid();
     if (!table.IsInsideRow)
         throw std::logic_error("Grid PaintRow requires NextRow first");
     if (!paint)
         return;
-    auto canvas = engine::NativeCanvas(*table.InnerWindow->DrawList);
+    auto canvas = runtime.Painter();
     canvas.PushClipRect(table.InnerClipRect.Min, table.InnerClipRect.Max, false);
     struct RestoreClip
     {

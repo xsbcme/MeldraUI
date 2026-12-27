@@ -1,3 +1,4 @@
+#include "LayoutOperation.h"
 #include <algorithm>
 #include <cmath>
 #include <meldra/layout/Grid.h>
@@ -21,6 +22,7 @@ GridLayout Grid(std::vector<Node> items, float availableWidth, const GridOptions
         {}, {.width = Dimension::Fixed(std::max(0.f, availableWidth - options.box.margin.Horizontal())),
              .box = options.box,
              .gap = options.gap});
+    detail::MeasurementContext context{result.root};
     if (count != 0)
     {
         // Bound by the item count before converting to an integer, including extreme finite widths.
@@ -60,8 +62,8 @@ GridLayout Grid(std::vector<Node> items, float availableWidth, const GridOptions
             {
                 group = static_cast<std::size_t>(std::min_element(heights.begin(), heights.end()) -
                                                  heights.begin());
-                heights[group] +=
-                    (result.indices[group].empty() ? 0 : options.gap) + Measure(item, width).height;
+                heights[group] += (result.indices[group].empty() ? 0 : options.gap) +
+                                  detail::Measure(item, width, context).height;
             }
             else if (visible % result.columns == 0)
             {
@@ -71,12 +73,21 @@ GridLayout Grid(std::vector<Node> items, float availableWidth, const GridOptions
                 result.indices.emplace_back();
             }
             result.indices[group].push_back(index);
-            result.root.children[group].children.push_back(std::move(item));
             ++visible;
         }
     }
-    const auto size = Measure(result.root, availableWidth);
-    Arrange(result.root, {0, 0, availableWidth, size.height});
+    // Assign once after grouping: exact reservations keep every measured node identity stable.
+    for (std::size_t group = 0; group < result.indices.size(); ++group)
+    {
+        auto &children = result.root.children[group].children;
+        children.reserve(result.indices[group].size());
+        for (auto index : result.indices[group])
+        {
+            children.push_back(std::move(items[index]));
+            detail::RelocateFixedRoot(items[index], children.back(), context);
+        }
+    }
+    detail::ArrangeNaturalHeight(result.root, availableWidth, context);
     return result;
 }
 } // namespace meldra::layout

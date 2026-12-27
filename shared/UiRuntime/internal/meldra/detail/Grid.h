@@ -3,6 +3,7 @@
 #include <meldra/core/Types.h>
 #include <meldra/geometry/Geometry.h>
 #include <meldra/graphics/Canvas.h>
+#include <meldra/runtime/Runtime.h>
 #include <span>
 
 namespace meldra::ui::grid
@@ -21,6 +22,13 @@ void End();
 // Call before cells. Zero cell padding; minHeightPx is finite and nonnegative.
 // This is a minimum, not a vertical cell clip: taller controls grow the row.
 void NextRow(float minHeightPx);
+// heightPx > 0 is an exact-height guarantee from the caller; zero visits every row.
+// Native clipping preserves extent and navigation ranges. The callback calls NextRow.
+void VisitRows(std::size_t count, float heightPx, const std::function<void(std::size_t)> &row);
+// Exact variable-height geometry, computed without submitting cells. offsetsPx starts at zero,
+// has count+1 strictly increasing finite entries and is borrowed only during this call.
+// Includes native navigation/scoring ranges; every visited callback runs once in row order.
+void VisitRows(std::span<const float> offsetsPx, const std::function<void(std::size_t)> &row);
 // Enters a cell and establishes its available width and drawing/input clip.
 // False allows skipping output, but not a cell needed to determine row height.
 bool Column(int index);
@@ -35,7 +43,7 @@ geometry::Rect RowBounds();
 // table's visible inner clip, so full-row focus/separators are not clipped to a cell.
 // Input clipping, layout and last-item feedback remain unchanged. The callback runs
 // synchronously at most once, is not retained, and must not submit items/containers.
-void PaintRow(const std::function<void(graphics::Canvas &)> &paint);
+void PaintRow(Runtime &runtime, const std::function<void(graphics::Canvas &)> &paint);
 // Once after NextRow and before cell controls, even if Column(0) would return false.
 // Enters column zero, submits an invisible full-row native selectable, then restores
 // the cell cursor. Subsequent controls may overlap; inherited disabled policy applies.

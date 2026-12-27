@@ -201,7 +201,7 @@ void Opacity(Context &ui, ColorRgba &value, float width, bool readOnly)
     if (!u::interaction::Visible())
         return;
     const auto a = u::flow::ItemMin(), b = u::flow::ItemMax();
-    auto draw = u::paint::Current();
+    auto draw = ui.Runtime().Painter();
     widgets::PaintOpacityRamp(ui, value, a, b, true);
     const float x = interaction.start + value.a * (interaction.end - interaction.start);
     const meldra::Vec2 p{x, (a.y + b.y) / 2};
@@ -221,7 +221,7 @@ void DrawPlanes(Context &ui, ColorRgba &value, meldra::Vec2 size, const ColorPic
     const auto origin = u::flow::Cursor();
     const float bar = scale.Px(BarWidth(ui)), gap = scale.Px(theme.metrics.colorGap);
     const float square = std::max(bar, size.x - (bar + gap) * (options.alpha ? 2 : 1));
-    auto draw = u::paint::Current();
+    auto draw = ui.Runtime().Painter();
     const auto tint = [&](ColorRgba c) { return style::Color(meldra::Pack({c.r, c.g, c.b, c.a})); };
     const auto marker = [&](meldra::Vec2 p) {
         draw.AddCircleFilled(p, scale.Px(3), style::Color(theme.colors.knob));

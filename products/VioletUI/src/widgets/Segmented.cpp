@@ -18,7 +18,7 @@ namespace violet_ui
 namespace
 {
 meldra::layout::Node Layout(Context &ui, std::span<const SegmentedItem> items, float width,
-                              const SegmentedOptions &options)
+                            const SegmentedOptions &options)
 {
     const auto &theme = style::Get(ui);
     detail::ValidateSelectionItems(items);
@@ -84,9 +84,9 @@ bool Segmented(Context &ui, const char *id, std::span<const SegmentedItem> items
         return false;
     const auto origin = meldra::ui::flow::Cursor();
     const auto extent = ui.Scale().Px(width, root.box.border.height);
-    meldra::ui::paint::Current()->AddRectFilled(origin, {origin.x + extent.x, origin.y + extent.y},
-                                                  style::Color(theme.colors.shell),
-                                                  ui.Scale().Px(theme.metrics.selectionRadius));
+    ui.Runtime().Painter()->AddRectFilled(origin, {origin.x + extent.x, origin.y + extent.y},
+                                          style::Color(theme.colors.shell),
+                                          ui.Scale().Px(theme.metrics.selectionRadius));
     bool changed = false;
     DrawLayout(ui, root, [&](size_t i, const meldra::layout::Rect &, meldra::Vec2 size) {
         const auto &item = items[i];
@@ -106,10 +106,10 @@ bool Segmented(Context &ui, const char *id, std::span<const SegmentedItem> items
                                 active ? theme.colors.selectedHovered : theme.colors.hovered, feedback.hover);
         if (feedback.held)
             color = active ? theme.colors.selectedPressed : theme.colors.pressed;
-        auto draw = meldra::ui::paint::Current();
+        auto draw = ui.Runtime().Painter();
         draw->AddRectFilled(min, max, style::Color(color), ui.Scale().Px(theme.metrics.selectionItemRadius));
         const float padding = ui.Scale().Px(theme.metrics.selectionItemPadding);
-        widgets::Caption(item.label, {min.x + padding, min.y}, {max.x - padding, max.y},
+        widgets::Caption(ui, item.label, {min.x + padding, min.y}, {max.x - padding, max.y},
                          active ? theme.colors.onPrimary : theme.colors.muted);
         if (feedback.focusVisible)
             widgets::FocusOutline(ui, min, max, ui.Scale().Px(theme.metrics.selectionItemRadius));

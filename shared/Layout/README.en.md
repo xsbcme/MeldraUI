@@ -56,7 +56,7 @@ Measure accepts available external width and returns the required footprint incl
 
 The application chooses how nodes map to content. A product DrawLayout adapter passes allocated rectangles to drawing callbacks. Use the allocated width without subtracting the same padding again. A root normally uses the Margin anchor; an already positioned subtree uses Border when submitted recursively. See the [box model](../../docs/Box-Model.en.md). Compose UiRuntime for scrolling/clipping rather than putting input in Layout.
 
-Nodes may be rebuilt each frame or reused by the caller; do not retain addresses into temporary children across frames. A leaf measure(width) callback is pure and may execute repeatedly. It must not draw controls, mutate business state or send requests. Submit actual interactive slots once.
+Nodes may be rebuilt each frame or reused by the caller; do not retain addresses into temporary children across frames. Within one Measure or Arrange operation, pure results for the same node and effective content width are reused; different widths remain distinct. The cache ends with the operation, never enters Node or persists across frames, and the next operation reads content and constraints again. A leaf measure(width) callback is pure and may execute repeatedly. It must not draw controls, mutate business state or send requests. Submit actual interactive slots once.
 
 ## Responsive grids
 
@@ -65,6 +65,7 @@ Options include minimumColumnWidth, maximumColumns (zero means unlimited), gap, 
 Rows stretches automatic-height items within each row and left-aligns a partial row, preserving explicit heights and min/max constraints. Masonry assigns source items to the shortest column, leftmost on ties. Hidden items do not measure or reserve space.
 `root.children` are rows or columns; `indices[group][cell]` maps to the original item. Recursively submit DrawLayout with the Border anchor.
 Grid controls cell width while preserving boxes and min/max constraints. Rebuild for width/content changes; measurements remain pure without UI or business state.
+Shortest-column placement, natural-height measurement and final arrangement share one operation-local context. Moving a subtree transfers its root measurement identity while descendant addresses stay stable. Each node is measured once per effective content width, without cross-frame caching. Different widths remain separate measurements.
 
 ## Overflow and validation
 

@@ -83,6 +83,8 @@ MeldraUI.Hosting.Win32Overlay 是独立于产品 UI 和内部演示的可选静�
 
 透明表面的公共交换链参数、DirectComposition target/visual 绑定、Resize 与 Present 集中于模块私有 CompositionSurface；设备、队列、渲染目标与 GPU 同步保留在后端。隐藏/最小化仍通过同一 Runtime 推进空帧并取消输入，跳过产品回调与提交，按本实例调用间隔补足最多 10 ms 的消息等待；不改变已呈现帧索引。交互区域先通过 Win32 应用，成功后提交缓存；区域与 Fence 事件均有明确的 RAII 所有权。
 
+目标探测集中于宿主私有 TargetState：绑定时在构造与每次 Draw 的 provider 前各采集一次，默认放置、显隐及公开 TargetState() getter 共用值快照；浮动模式不探测目标。detectTargetState 默认开启，关闭后跳过额外的前台/显示器探测，仍保留基础跟随和显隐；WindowFrame 绑定也跳过额外客户区测量。可选 foregroundOnly 按根 owner 归属处理前台，仅按需保留该查询，外部显式状态仍优先。客户区相对显示器的 PartialMonitor/CoversMonitor 只描述几何，不报告独占或独立翻转；未知查询保留未知。采集本身不分配堆内存；实现没有进程内接入、ETW、后台线程、抓屏或全局目标缓存，两个图形后端复用同一采集/策略实现。
+
 ## 设计方式
 
 - Runtime 是窄门面，FrameScope 使用 RAII，Context/StyleScope 使用 PImpl 隐藏实现；普通控件保持类型明确的函数和值对象。
@@ -111,9 +113,13 @@ Theme 留在产品内：基础值 → 语义/组件覆盖 → 显式实例 Optio
 
 Canvas/Drawing 只在所属帧有效，ItemRef 在所属帧结束后过期。RenderFrame 拥有顶点、32 位索引、批次、裁剪、图片句柄和纹理版本字节，可以跨后续帧和 Runtime 销毁后保留。当前尚无公开的原生 GPU 图片导入、异步字体更新或文本塑形扩展接口。
 
+产品绘制、表格行装饰与滚动条局部层均通过所属 Runtime 的 Painter 复用本帧 DrawList 目标；显式原生互操作保留独立入口，不建立当前 Runtime 注册表。旧 Canvas 不会在新帧重新绑定。ItemRef 通过本帧连续发放区间验证，保留 owner/frame 检查并拒绝编号溢出。
+
 可选提交器借用设备与命令对象，负责自己的 GPU 纹理缓存，不创建客户窗口或交换链。DX12 的描述符分配释放由客户提供。缓存重置/销毁前，宿主必须等待该设备上的相关 UI 提交完成；运行中不自动释放仍可能被 GPU 使用的旧图片版本。长时间动态创建/移除大量图片的应用应在安全同步点重置资源。
 
-提交器目前私有复用锁定的官方提交代码，使用独立的仅供提交会话。它们消费中立 RenderFrame，不读取产品会话；未来其他 UI 引擎也可生成同一格式。完全去除 ImGui 链接时还需替换这些私有提交实现。
+提交器目前私有复用锁定的官方提交代码，使用独立的仅供提交会话。它们消费中立 RenderFrame，不读取产品会话；未来其他 UI 引擎也可生成同一格式。完全去除 ImGui 链接时还需替换这些私有提交实现。共享的 NativeFrame 按提交器实例保留 CPU 绘制列表及缓冲容量，每次只提交当前活动列表，ResetResources 时释放列表；这不改变 GPU 资源的等待和释放约定。Runtime 结束帧时从实际绘制批次收集、排序并去重图片槽位，只保留被引用的不可变纹理版本，不遍历全部注册历史。
+
+Layout 的纯测量复用仅属于一次 Measure/Arrange 操作，按节点和实际内容宽度区分；递归排布共享本次结果，操作结束即销毁，不增加公开状态或跨帧缓存。
 
 ## 构建与交付
 
@@ -126,3 +132,9 @@ ExportProduct.py 按 product.json 复制单产品、共享模块、引擎、锁�
 include/meldra 是公共基础库的引用前缀，不表示 ImGui 原生接口。Layout、UiCore、UiRuntime 通过各自目标的 include 搜索根共同提供这些路径；产品公开头使用自己的前缀。internal 的可见性由实现目标的编译依赖控制，不靠目录名自动隔离。
 
 容器与滚动回归位于 shared/UiRuntime/tests，相应说明位于 shared/UiRuntime/README.md。UiCore/README.md 只说明基础类型、输入与绘制数据。产品 Context 公开头不承载其 PImpl 的容器机制依赖；Menu、Dialog、Popover 各自声明实际需要的公开机制依赖。
+
+## 本次操作的性能边界
+
+Grid 的最短列选择、自然测量和排布共享操作内测量上下文，按节点及有效内容宽度复用，移动子树只转移根的测量身份，不在 Node 保存缓存。Table 以调用入口选择快照建立行成员索引；自身选择交互刷新索引，用户内容回调写入调用方选择值于下一次调用呈现。
+内置文字行或所有自定义列提供纯高度测量时，产品计算一份行高/偏移，私有 Grid 负责可见和原生导航范围、游标与滚动范围，正文/固定列共用。无测量的自定义内容继续完整提交，不猜测高度或重复执行绘制。
+Runtime 与 InputQueue 交换可复用的拥有事件缓冲，引擎只在 Begin 同步借用事件。字体图集更新直接填充新拥有的 RGBA 快照，转移到纹理记录；每个 RenderFrame 继续保留不可变像素版本，不因复用而覆盖旧帧。

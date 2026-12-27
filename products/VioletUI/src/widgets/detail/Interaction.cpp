@@ -31,7 +31,7 @@ void FocusOutline(Context &ui, meldra::Vec2 min, meldra::Vec2 max, float radius)
     if (thickness == 0)
         return;
     const float inset = thickness / 2;
-    meldra::ui::paint::Current()->AddRect({min.x + inset, min.y + inset}, {max.x - inset, max.y - inset},
-                                            style::Color(theme.colors.focus), radius, thickness);
+    ui.Runtime().Painter()->AddRect({min.x + inset, min.y + inset}, {max.x - inset, max.y - inset},
+                                    style::Color(theme.colors.focus), radius, thickness);
 }
 } // namespace violet_ui::widgets

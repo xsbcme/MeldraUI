@@ -1,4 +1,4 @@
-# VioletUI 0.15.0 · Data presentation and tables
+# VioletUI 0.16.0 · Data presentation and tables
 
 [中文](data.md) | **English**
 
@@ -13,9 +13,10 @@ Generated from public headers. Declarations, parameter types, default values and
 - Callers own stable keys in TableSelection. None/Single/Multiple control interaction; header select-all modifies selectable rows in the supplied span only, preserving keys on other pages and hidden by filtering.
 - cell overrides text and can compose Tag/Button using allocated content width/height. Row activation and cell actions are separate; consume business requests outside drawing.
 - filters/toolbar/footerStart/footerEnd prefer explicit height, otherwise pure measure. With neither, natural height may converge one frame later. Slots run at most once per frame without replay for measurement or business work.
-- Applications filter and slice records. Pagination changes page/size only; Table does not own sorting, virtualization or automatic fetching.
+- Applications filter and slice records; Table does not sort or fetch. Built-in text, or pure cellMeasure on every custom column, provides known row geometry shared by the body and pins; only viewport and native navigation rows are submitted. Each custom row/column is measured once at its allocated width. Row height is the maximum natural content height plus padding and the rowHeight minimum; underestimates are rejected. Any unmeasured custom column retains complete layout and may grow rows. All keys and eligibility are checked; text/cell must not perform offscreen business work.
 - Default header labels use TextSize::Small and default body text uses TextSize::Body; every column defaults to vertical center, including custom header/cell content. Set verticalAlign to Top/Center/Bottom. Content is never replayed: alignment uses cached actual height after the first frame or a width change. Pure cellMeasure/headerMeasure callbacks provide natural height for exact first-frame placement. Applications still arrange the internals of complex content.
 - footerStart presents left-side information and footerEnd right-side Pagination; footerStartWidth optionally controls the left allocation. The original full-width footer is an exclusive alternative. Measure split slots independently at their allocated widths.
+- Selection presentation uses the Table entry snapshot with constant-time membership after expected O(N+S) construction. Table row/checkbox/select-all interactions refresh it immediately. Direct keys edits or selection methods in user content callbacks are preserved and presented next invocation. selectionChanged compares entry and final vectors.
 
 ## violet_ui/components/Table.h
 
@@ -54,6 +55,8 @@ enum class TableVerticalAlign
 };
 
 // Caller-owned, owning stable keys. Off-page keys are preserved by current-page select-all.
+// Presentation reads one snapshot per Table call; table interactions refresh it immediately.
+// Writes from user callbacks are preserved and displayed by the next Table invocation.
 struct TableSelection
 {
     std::vector<std::string> keys;
@@ -102,9 +105,13 @@ template <class Entry> struct TableColumn
     TableColumnPin pin = TableColumnPin::None; // Pinned columns require an explicit width.
     std::optional<TextAlign> align; // Defaults to Center for fixed widths and Left for automatic widths.
     TextTone tone = TextTone::Normal;
+    // Display only. With exclusively built-in text cells, offscreen rows may be skipped.
+    // Stable keys and eligibility are still checked across all rows; no data is fetched here.
     std::function<std::string(const Entry &)> text;
     // cell/header replace the default label, not the surrounding cell. Both receive content LU
     // after padding and inherit caller item spacing. Arrange controls within that allocation.
+    // With pure cellMeasure on every custom column, offscreen cells may be skipped.
+    // A supplied measure must cover the drawn natural height at the allocated width.
     std::function<void(const Entry &, const TableCellContext &)> cell;
     std::function<void(float width, float height)> header;
     // Applies to text, custom cells and headings. Custom content runs once; without a pure

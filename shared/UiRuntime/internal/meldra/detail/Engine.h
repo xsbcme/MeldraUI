@@ -1,6 +1,6 @@
 #pragma once
-#include <meldra/runtime/Runtime.h>
 #include "BindingCapture.h"
+#include <meldra/runtime/Runtime.h>
 namespace meldra::detail
 {
 // Implementation protocol; not installed by product aggregate headers.
@@ -11,7 +11,8 @@ class Engine
     virtual void Activate() = 0;
     virtual bool IsCurrent() const = 0;
     virtual bool InFrame() const = 0;
-    virtual void Begin(const FrameInfo &, std::vector<input::Event>) = 0;
+    // Events are borrowed only for this synchronous call.
+    virtual void Begin(const FrameInfo &, std::span<const input::Event>) = 0;
     virtual graphics::RenderFrame End() = 0;
     virtual void Cancel() noexcept = 0;
     virtual FontHandle AddFont(std::span<const std::byte>, float) = 0;

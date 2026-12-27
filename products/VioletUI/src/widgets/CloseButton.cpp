@@ -22,7 +22,7 @@ bool CloseButton(Context &ui, const char *id)
         return pressed;
     const auto feedback = widgets::LastFeedback(ui);
     const auto min = meldra::ui::flow::ItemMin(), max = meldra::ui::flow::ItemMax();
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     const float radius = s.Px(t.metrics.closeButtonRadius);
     if (feedback.held || feedback.hover > 0)
         draw->AddRectFilled(

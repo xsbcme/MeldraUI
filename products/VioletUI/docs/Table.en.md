@@ -60,10 +60,10 @@ Default text alignment distinguishes fixed-width and automatic columns.
 `align` controls default text horizontally; `verticalAlign` controls the overall vertical placement of all content,
 including custom `header`/`cell` callbacks. Callers arrange multi-control internals without adding another whole-cell centering offset.
 
-Custom content runs once per frame. `cellMeasure`/`headerMeasure` use matching font, width and layout and return natural height
+Custom content runs at most once per frame. `cellMeasure`/`headerMeasure` use matching font, width and layout and return natural height
 without cell padding; never draw controls or mutate business data there. Without measurement, the first frame or a width/DPI
 cache invalidation frame draws at the top; later frames align from actual measured height. Content-height changes can also lag
-one frame. Provide pure measurements for exact first-frame placement. Increase minimum row height for taller controls.
+one frame. Provide pure measurements for exact first-frame placement. Measured rows grow to fit the maximum natural cell height.
 With no custom empty slot, Table reuses Empty and centers it vertically in the body.
 
 Automatic columns divide the **remaining width by weight**, after explicit columns and selection space,
@@ -99,10 +99,23 @@ Column descriptors, spans, views and callbacks are borrowed only during the sync
 backing rows and strings alive until it returns. `rowKey` must return a borrowed, nonempty key unique
 within the supplied rows; return a view of a stored record key, never a temporary string or page index.
 
+When all displayed columns use built-in single-line text, only viewport and native navigation rows are submitted.
+When every custom column supplies cellMeasure, Table measures each row/column once at its allocated content width,
+then takes the maximum content height plus padding and the rowHeight minimum. The body and both pinned sides
+share these variable row heights, clipping and full scroll extent. Visible cells reuse the pure measurement;
+offscreen cell/text callbacks may be skipped. Measurements must cover the drawn natural height; underestimates
+are rejected. If any custom column has no pure measure, all rows are submitted and controls may grow them.
+Keys and eligibility are always checked for all rows. Width, DPI and content changes are measured in this invocation.
+
 ## Selection and results
 
 `TableSelection` owns a `vector<string> keys` in caller state, with `Contains`, `SelectOnly`, `SetSelected`
 and `Clear`. Keys continue to identify records across filtering, paging and reordering.
+
+Each Table invocation presents an entry selection snapshot, with constant-time membership queries after expected
+O(N+S) index construction. Row, checkbox and select-all interactions refresh this snapshot immediately.
+Writes to keys or selection methods from user content callbacks remain in caller state and appear in the next
+Table invocation. Subsequent cells must not rely on observing those direct mutations during the current call.
 
 | `selectionMode` | Interaction |
 |---|---|
@@ -117,7 +130,7 @@ The application decides when deleted records or a mode change should remove keys
 keeps one key when switching from multiple to single selection and provides a separate clear-all action.
 
 `selectOnRowClick` and `allowDeselect` default to true. `disabled` blocks interaction; ancestor disabling
-still applies. `TableResult.selectionChanged` reports a selection change performed by Table in this call.
+still applies. `TableResult.selectionChanged` compares entry and final key vectors, including changes made by user callbacks.
 `rowActivated` is an owning optional stable key from row click/keyboard activation; custom cell controls
 do not activate the row. `scroll` reports scrolling metrics. Consume command requests outside drawing.
 
@@ -167,8 +180,7 @@ The caller filters records, obtains a clamped range with `GetPaginationInfo`, an
 to Table. Filter and footer edits in the recipe affect the next frame's snapshot; empty ranges produce an
 empty span. Pagination changes caller page/size values without fetching anything. Remote loading and
 refresh policies belong to the application. Compose Tooltip with ellipsis text when users need to inspect a truncated value. The recipe measures the text
-against its allocated width and enables Tooltip only when it overflows. Table does not own sorting,
-virtualization or remote fetching. Callers implement those behaviors against their own data state.
+against its allocated width and enables Tooltip only when it overflows. Table submits visible rows from known geometry. Callers own sorting, pagination and remote fetching against their own data state.
 
 The search field uses `InputOptions.prefixIcon=IconName::Search`. This is a decorative prefix inside the
 field, separate from its placeholder and clear action; it does not implement filtering. Pass the same

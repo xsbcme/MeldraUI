@@ -1,4 +1,4 @@
-# SlateUI 0.4.0 · 中立运行、输入与绘制
+# SlateUI 0.5.0 · 中立运行、输入与绘制
 
 **中文** | [English](api-runtime.en.md)
 
@@ -530,6 +530,9 @@ class InputQueue
         events_.push_back(e);
     }
     std::vector<Event> Take();
+    // Consume in order, exchanging storage with a caller-owned reusable buffer.
+    // Previous destination events are discarded; their capacity returns to this queue.
+    void Take(std::vector<Event> &destination);
 
   private:
     std::vector<Event> events_;

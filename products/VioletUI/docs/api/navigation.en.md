@@ -1,4 +1,4 @@
-# VioletUI 0.15.0 · Navigation and pagination
+# VioletUI 0.16.0 · Navigation and pagination
 
 [中文](navigation.md) | **English**
 

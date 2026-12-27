@@ -192,5 +192,6 @@ inline meldra::Color Color(meldra::Color color)
     value.w *= meldra::ui::appearance::Current().Alpha;
     return meldra::ui::Pack(value);
 }
-void DrawSurface(const meldra::containers::ContainerSnapshot &container, meldra::Color color, float radiusPx);
+void DrawSurface(Context &ui, const meldra::containers::ContainerSnapshot &container, meldra::Color color,
+                 float radiusPx);
 } // namespace violet_ui::style

@@ -76,9 +76,9 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 
 | 项目 | 当前范围 |
 |---|---|
-| VioletUI `0.15.0` | 完整的当前组件实现；16 页组件、布局与组合演示 |
-| SlateUI `0.4.0` | Button、Input、Select、Card、Menu 的独立风格架构验证 |
-| 工作区 `0.8.0` | 多产品构建、公共机制、可选接入、D3D11/D3D12 透明叠加层和单产品源码导出 |
+| VioletUI `0.16.0` | 完整的当前组件实现；16 页组件、布局与组合演示 |
+| SlateUI `0.5.0` | Button、Input、Select、Card、Menu 的独立风格架构验证 |
+| 工作区 `0.9.0` | 多产品构建、公共机制、可选接入、D3D11/D3D12 透明叠加层和单产品源码导出 |
 | UI 引擎 | 已实现 Dear ImGui `1.92.5-docking`；未实现第二套 UI 引擎 |
 | 演示后端 | Windows x64：Direct3D 9 / 11 / 12、Vulkan |
 | 客户接口 | C++20，`Runtime` / `FrameScope` / 产品组件 / `RenderFrame` |
@@ -239,9 +239,9 @@ cmake/ tools/        构建、版本生成、源码导出与检查
 ## 单产品源码导出
 
 ```powershell
-python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.15.0-source
-python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.15.0-integrations
-python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.15.0-demos
+python -B tools/ExportProduct.py VioletUI --output dist/VioletUI-0.16.0-source
+python -B tools/ExportProduct.py VioletUI --with-integrations --output dist/VioletUI-0.16.0-integrations
+python -B tools/ExportProduct.py VioletUI --with-demos --output dist/VioletUI-0.16.0-demos
 ```
 
 每个输出路径必须尚不存在。结果为独立源码目录、同名 ZIP 和目录内的 SHA-256 清单；不是预编译 SDK。默认仅带本产品、公共层、当前引擎和必要依赖；可选加入正式接入和演示，不复制另一套产品或内部测试。源码包保留项目与依赖的许可证。

@@ -20,7 +20,7 @@ StyleScope::StyleScope(Context &ui, const meldra::display::DisplayMetrics &displ
     current.Alpha = impl_->previous.Alpha;
     meldra::ui::appearance::Apply(current);
     meldra::ui::appearance::PushFont(ui.Runtime(), detail::UiAccess::Font(ui),
-                                       ui.Scale().Px(theme.metrics.font));
+                                     ui.Scale().Px(theme.metrics.font));
     // ImGui rounds some font sizes. Keep native field height consistent with our logical geometry.
     current.FramePadding.y = std::max(
         ui.GetTheme().components.control.paddingY ? ui.Scale().Px(theme.metrics.verticalPadding) : 0.f,
@@ -46,14 +46,14 @@ meldra::Color Mix(meldra::Color from, meldra::Color to, float amount)
     return meldra::ui::Pack(
         {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t});
 }
-void DrawSurface(const meldra::containers::ContainerSnapshot &container, meldra::Color color,
+void DrawSurface(Context &ui, const meldra::containers::ContainerSnapshot &container, meldra::Color color,
                  float radiusPx)
 {
     const auto origin = container.geometry.localToScreen.origin;
     const float scale = container.geometry.localToScreen.scale;
     const auto size = container.geometry.size;
     const auto clip = container.geometry.visibleScreen;
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     draw->PushClipRect({clip.x, clip.y}, {clip.x + clip.width, clip.y + clip.height}, false);
     draw->AddRectFilled({origin.x, origin.y}, {origin.x + size.width * scale, origin.y + size.height * scale},
                         Color(color), radiusPx);

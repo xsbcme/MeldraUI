@@ -129,7 +129,7 @@ struct Fixture
                     const auto item = GImGui->LastItemData.ID;
                     const auto drawClip = window->DrawList->_ClipRectStack.back();
                     int calls = 0;
-                    grid::PaintRow([&](graphics::Canvas &canvas) {
+                    grid::PaintRow(*runtime, [&](graphics::Canvas &canvas) {
                         ++calls;
                         const auto clip = window->DrawList->_ClipRectStack.back();
                         Require(Near(clip.x, GImGui->CurrentTable->InnerClipRect.Min.x) &&
@@ -276,7 +276,7 @@ int main()
                 int calls = 0;
                 try
                 {
-                    grid::PaintRow([&](graphics::Canvas &) {
+                    grid::PaintRow(*f.runtime, [&](graphics::Canvas &) {
                         ++calls;
                         throw ExpectedException{};
                     });
@@ -330,6 +330,61 @@ int main()
                 rejected = true;
             }
             Require(rejected && !GImGui->CurrentTable, "512 columns rejected before native assertion");
+            {
+                grid::Scope variable("variable-boundaries", 125, widths);
+                for (const auto offsets :
+                     {std::array<float, 3>{1, 20, 40}, std::array<float, 3>{0, 20, 20},
+                      std::array<float, 3>{0, 20, std::numeric_limits<float>::infinity()}})
+                {
+                    rejected = false;
+                    try
+                    {
+                        grid::VisitRows(offsets, [](std::size_t) {});
+                    }
+                    catch (const std::invalid_argument &)
+                    {
+                        rejected = true;
+                    }
+                    Require(rejected, "Invalid measured offsets are rejected before row submission");
+                }
+                rejected = false;
+                try
+                {
+                    const std::array<float, 2> offsets{0, 20};
+                    grid::VisitRows(offsets, [](std::size_t) {
+                        grid::NextRow(20);
+                        grid::Column(0);
+                        ImGui::Dummy({1, 40});
+                    });
+                }
+                catch (const std::invalid_argument &)
+                {
+                    rejected = true;
+                }
+                Require(rejected, "Underestimated row geometry cannot silently corrupt following rows");
+            }
+            {
+                grid::Scope outer("nested-variable", 125, widths);
+                const std::array<float, 2> offsets{0, 10000};
+                const auto capacity = GImGui->Tables.Buf.Capacity;
+                grid::VisitRows(offsets, [&](std::size_t) {
+                    grid::NextRow(10000);
+                    grid::Column(0);
+                    for (int i = 0; i < capacity + 32; ++i)
+                    {
+                        const auto id = "nested-reallocate-" + std::to_string(i);
+                        grid::Scope nested(id.c_str(), 125, widths);
+                        if (nested)
+                        {
+                            grid::NextRow(1);
+                            grid::Column(0);
+                            ImGui::Dummy({1, 1});
+                        }
+                    }
+                });
+                Require(GImGui->Tables.Buf.Capacity > capacity,
+                        "Variable row traversal survives nested tables reallocating the native table pool");
+            }
         };
         f.Frame();
         std::cout

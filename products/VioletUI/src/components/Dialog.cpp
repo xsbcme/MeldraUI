@@ -47,15 +47,15 @@ bool Dialog(Context &ui, const char *id, std::string_view title, DialogState &st
         }
     } paddingScope;
     meldra::overlays::DialogContainer container(detail::UiAccess::Dialogs(ui), "dialog", state.open,
-                                                  state.placement, bounds, s,
-                                                  {{o.width, o.height}, o.movable, o.closeOnEscape});
+                                                state.placement, bounds, s,
+                                                {{o.width, o.height}, o.movable, o.closeOnEscape});
     if (!container || !state.open)
         return state.open;
     meldra::ui::flow::ScrollX(0);
     meldra::ui::flow::ScrollY(0);
     if (o.backdrop)
     {
-        auto draw = meldra::ui::paint::Current();
+        auto draw = ui.Runtime().Painter();
         draw->PushClipRect({bounds.x, bounds.y}, {bounds.x + bounds.width, bounds.y + bounds.height}, false);
         draw->AddRectFilled({bounds.x, bounds.y}, {bounds.x + bounds.width, bounds.y + bounds.height},
                             style::Color(t.colors.dialogBackdrop), s.Px(t.metrics.shellRadius));
@@ -63,12 +63,12 @@ bool Dialog(Context &ui, const char *id, std::string_view title, DialogState &st
     }
     if (o.surface)
     {
-        style::DrawSurface(container.Snapshot(), t.colors.dialogSurface, s.Px(t.metrics.dialogRadius));
+        style::DrawSurface(ui, container.Snapshot(), t.colors.dialogSurface, s.Px(t.metrics.dialogRadius));
         if (t.metrics.borderWidth > 0)
         {
             const auto p = meldra::ui::flow::SurfaceOrigin(), extent = meldra::ui::flow::SurfaceSize();
             const float half = s.Px(t.metrics.borderWidth) / 2;
-            meldra::ui::paint::Current()->AddRect(
+            ui.Runtime().Painter()->AddRect(
                 {p.x + half, p.y + half}, {p.x + extent.x - half, p.y + extent.y - half},
                 style::Color(t.colors.border), s.Px(t.metrics.dialogRadius), s.Px(t.metrics.borderWidth));
         }
@@ -102,8 +102,8 @@ bool Dialog(Context &ui, const char *id, std::string_view title, DialogState &st
         }
         meldra::ui::flow::NextScroll({0, 0});
         meldra::containers::ChildContainer slot(detail::UiAccess::Containers(ui),
-                                                  index == 0 ? "header" : "footer", {rect.width, rect.height},
-                                                  s, {false, false, false, false});
+                                                index == 0 ? "header" : "footer", {rect.width, rect.height},
+                                                s, {false, false, false, false});
         if (!slot)
             return;
         if (index == 2)
@@ -134,8 +134,8 @@ bool Dialog(Context &ui, const char *id, std::string_view title, DialogState &st
             {
                 meldra::ui::flow::NextScroll({0, 0});
                 meldra::containers::ChildContainer customHeader(detail::UiAccess::Containers(ui), "slot",
-                                                                  {area.width, area.height}, s,
-                                                                  {false, false, false, false});
+                                                                {area.width, area.height}, s,
+                                                                {false, false, false, false});
                 if (customHeader)
                     slots.header(scope);
             }

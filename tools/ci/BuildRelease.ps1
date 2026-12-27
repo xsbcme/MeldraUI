@@ -50,7 +50,7 @@ try {
         if (-not $IncludeHardwareTests) {
             # Compile every renderer, but do not assume a desktop GPU or Vulkan driver on hosted runners.
             # Explicit DX11/DX12 WARP and shader-compatibility tests remain mandatory.
-            $tests += @('-E', '(^VioletUI[.]Demo[.](Dx9|Dx11|Dx12|Vulkan)[.]Smoke$|^VioletUI[.]Canvas[.]Dx11[.]Smoke$|^SlateUI[.]Demo[.]Dx11[.]Smoke$|^Renderer[.]VulkanSources$|^Hosting[.]Win32Overlay([.]|$))')
+            $tests += @('-E', '(^VioletUI[.]Demo[.](Dx9|Dx11|Dx12|Vulkan)[.]Smoke$|^VioletUI[.]Canvas[.]Dx11[.]Smoke$|^SlateUI[.]Demo[.]Dx11[.]Smoke$|^Renderer[.]VulkanSources$|^Hosting[.]Win32Overlay([.]D3D12)?([.]VioletE2E)?$)')
         }
         Invoke-Checked 'ctest' $tests
     }

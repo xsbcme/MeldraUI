@@ -46,7 +46,7 @@ bool Radio(Context &ui, const char *id, std::string_view label, bool selected, c
     const auto &s = ui.Scale();
     const float radius = s.Px(theme.metrics.choiceBox) / 2;
     const meldra::Vec2 center{min.x + radius, (min.y + max.y) / 2};
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     auto color = style::Mix(selected ? theme.colors.selected : theme.colors.element,
                             (selected ? theme.colors.selectedHovered : theme.colors.hovered), feedback.hover);
     if (feedback.held)
@@ -58,7 +58,7 @@ bool Radio(Context &ui, const char *id, std::string_view label, bool selected, c
                         s.Px(theme.metrics.borderWidth));
     if (selected)
         draw->AddCircleFilled(center, radius * (4.f / 9), style::Color(theme.colors.accent));
-    widgets::Caption(label, {min.x + radius * 2 + s.Px(theme.metrics.choiceGap), min.y}, max,
+    widgets::Caption(ui, label, {min.x + radius * 2 + s.Px(theme.metrics.choiceGap), min.y}, max,
                      theme.colors.text, false);
     if (feedback.focusVisible)
         widgets::FocusOutline(ui, min, max, s.Px(theme.metrics.choiceRadius));

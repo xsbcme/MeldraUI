@@ -11,7 +11,7 @@ inline void PaintOpacityRamp(Context &ui, const ColorRgba &value, meldra::Vec2 a
                              bool horizontal)
 {
     const auto &t = style::Get(ui);
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     const float cell = ui.Scale().Px(t.metrics.colorChecker);
     const auto rgb = meldra::Pack({value.r, value.g, value.b, 1});
     for (int row = 0; a.y + row * cell < b.y; ++row)
@@ -33,7 +33,7 @@ inline void PaintColorSwatch(Context &ui, const ColorRgba &value, meldra::Vec2 a
                              ColorSwatchMode mode)
 {
     const auto &theme = style::Get(ui);
-    auto draw = meldra::ui::paint::Current();
+    auto draw = ui.Runtime().Painter();
     const float cell = ui.Scale().Px(theme.metrics.colorChecker);
     const float split = mode == ColorSwatchMode::Opaque  ? b.x
                         : mode == ColorSwatchMode::Alpha ? a.x

@@ -228,8 +228,4 @@ namespace overlay
 bool BeginHint();
 void EndHint();
 } // namespace overlay
-namespace paint
-{
-graphics::Canvas Current();
-}
 } // namespace meldra::ui

@@ -1,10 +1,12 @@
-# VioletUI 0.15.0
+# VioletUI 0.16.0
 
 [中文](README.md) | **English**
 
 VioletUI is MeldraUI's complete independent dark menu product, with violet emphasis, instance themes, primitive controls, compositions, menus and overlays. Normal consumers use public C++20 APIs without including `imgui.h` or managing native UI frames. The host owns windows, devices, submission, GPU synchronization and Present.
 
 0.15.0 adds custom logos, brand rows and navigation icons, plus collapsible sidebars with an application-specified expanded width. Narrow windows temporarily collapse the sidebar and hide the unavailable toggle while preserving the caller's manual preference. The default brand-to-navigation gap is 24 LU. See [menu branding and collapse](#menu-branding-and-collapse).
+
+0.16.0 optimizes table selection and measured custom-row clipping, unifies regular drawing, and reuses text, layout, input and submission buffers. Migration: selection changes made directly in Table content callbacks appear on the next invocation. Variable-height clipping requires pure cellMeasure callbacks for every custom column; missing measurements retain full submission. See the [Table guide](docs/Table.en.md).
 
 ## Start here
 
