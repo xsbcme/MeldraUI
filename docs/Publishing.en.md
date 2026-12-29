@@ -44,6 +44,14 @@ Use the matching executable for SlateUI. Sample and Recipes generate neutral dra
 
 ## Version releases
 
+### 0.9.1 capture-exclusion call-path patch
+
+Relative to `v0.9.0`, this patch moves Win32Overlay's screenshot/recording exclusion from user32's `SetWindowDisplayAffinity` / `GetWindowDisplayAffinity` to the native win32u system calls. On x64, the first use in a process reads the service numbers from the running build's `win32u.dll` stubs and builds the module's own syscall gate; no version number is hard-coded. A failed resolution blocks with a named reason and does not fall back to user32 or to the win32u exports. The path is x64-only, enforced at compile time. Public APIs, default option semantics and the capture boundary (still only capture paths honoring `WDA_EXCLUDEFROMCAPTURE`) are unchanged, so only the workspace patch version advances; VioletUI `0.16.0` and SlateUI `0.5.0` stay the same.
+
+On this Windows 10 22H2 (19045) machine the six `Hosting.Win32Overlay*` tests pass 6/6 in each of Debug and Release, covering D3D11/D3D12 overlay set, readback, clear and multi-layer coordination. Other Windows versions and the blocked-stub branch were not exercised on real machines; the matching-tag workflow reruns regressions in its supported build environment.
+
+The release tag is `v0.9.1`; the asset scope matches `v0.9.0`.
+
 ### 0.9.0 performance release
 
 Compared with `v0.8.0`, the workspace advances to `0.9.0`, VioletUI to `0.16.0`, and SlateUI to `0.5.0`. This release consolidates table selection and clipping, pure layout measurement, Runtime drawing, input buffers, font-atlas snapshots and CPU conversion in all four renderers. Optional overlay target-state detection is enabled by default. Pinned third-party dependencies are unchanged.

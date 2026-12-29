@@ -1,4 +1,5 @@
 #include "InteractiveRegions.h"
+#include "NativeDisplayAffinity.h"
 #include "OverlayGraphicsBackend.h"
 #include "TargetState.h"
 #include "Win32Support.h"
@@ -138,7 +139,13 @@ struct Win32Overlay::Impl
                 ThrowLastError("SetLayeredWindowAttributes");
         }
         if (options_.excludeFromCapture && !SetCaptureExclusion(true))
-            ThrowLastError("SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)");
+        {
+            const detail::NativeAffinityStatus status = detail::NativeDisplayAffinityStatus();
+            if (status == detail::NativeAffinityStatus::Ready)
+                ThrowLastError("SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)");
+            throw std::runtime_error(std::string("SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE): ") +
+                                     detail::NativeDisplayAffinityStatusName(status));
+        }
         width_ = static_cast<unsigned>(bounds_.right - bounds_.left);
         height_ = static_cast<unsigned>(bounds_.bottom - bounds_.top);
         closeHandle_.store(window_, std::memory_order_release);
@@ -208,7 +215,9 @@ struct Win32Overlay::Impl
     {
         if (!window_ || !IsWindow(window_))
             return false;
-        return SetWindowDisplayAffinity(window_, exclude ? CaptureExclusionAffinity : WDA_NONE) != FALSE;
+        // win32u native entry point resolved at runtime; WDA_EXCLUDEFROMCAPTURE is still the state
+        // that DWM and capture paths consult, only the user32 wrapper is bypassed.
+        return detail::SetWindowDisplayAffinityNative(window_, exclude ? CaptureExclusionAffinity : WDA_NONE);
     }
     bool BeginWindowDrag() noexcept
     {
@@ -443,7 +452,7 @@ std::optional<bool> Win32Overlay::CaptureExclusion() const noexcept
     if (!impl_->window_ || !IsWindow(impl_->window_))
         return std::nullopt;
     DWORD affinity = 0;
-    if (!GetWindowDisplayAffinity(impl_->window_, &affinity))
+    if (!detail::GetWindowDisplayAffinityNative(impl_->window_, &affinity))
         return std::nullopt;
     if (affinity == CaptureExclusionAffinity)
         return true;

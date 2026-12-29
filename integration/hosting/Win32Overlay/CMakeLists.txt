@@ -8,7 +8,7 @@ endif()
 if(NOT TARGET MeldraUI.Renderer.Dx11)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../renderers" "${CMAKE_CURRENT_BINARY_DIR}/renderers")
 endif()
-set(overlaySources src/Win32Overlay.cpp src/CompositionSurface.cpp src/InteractiveRegions.cpp src/TargetState.cpp)
+set(overlaySources src/Win32Overlay.cpp src/CompositionSurface.cpp src/InteractiveRegions.cpp src/NativeDisplayAffinity.cpp src/TargetState.cpp)
 add_library(MeldraUI.Hosting.Win32Overlay STATIC ${overlaySources}
     src/backends/D3D11/D3D11OverlayBackend.cpp)
 add_library(MeldraUI::Hosting::Win32Overlay ALIAS MeldraUI.Hosting.Win32Overlay)

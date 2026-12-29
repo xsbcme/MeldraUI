@@ -4,6 +4,10 @@
 
 This page records workspace validation baselines and reproduction steps. Results depend on source version, build options and environment. Consult the matching commit's Actions run for automated build results.
 
+## 0.9.1 patch validation (December 29, 2026)
+
+This patch changes only the call path used for Win32Overlay display affinity (see [publishing](Publishing.en.md)). On this Windows 10 22H2 (19045) machine the six `Hosting.Win32Overlay*` tests pass 6/6 in each of Debug and Release. The full 59-test baseline remains the 0.9.0 record below and was not rerun for this patch. Windows 11, older Windows 10 builds and the blocked-stub failure branch were not exercised on real machines.
+
 ## 0.9.0 release baseline (December 27, 2026)
 
 The final performance record below describes this implementation: workspace 0.9.0, VioletUI 0.16.0 and SlateUI 0.5.0. Later sections retain historical versions, test counts and publication status at the time of each stage; they do not describe current publication status. Final source validation includes 59/59 CTests in each Debug / Release configuration, independent offline source consumers and exact geometry comparisons; required checks are repeated after version changes. See [publishing](Publishing.en.md) for scope and migration. The tag workflow separately validates versioned SDK, source and demo assets; consult its Actions result for execution status.

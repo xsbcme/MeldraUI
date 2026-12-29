@@ -78,7 +78,7 @@ MeldraUI 是面向独立风格菜单的 C++20 组件工作区。每套产品拥�
 |---|---|
 | VioletUI `0.16.0` | 完整的当前组件实现；16 页组件、布局与组合演示 |
 | SlateUI `0.5.0` | Button、Input、Select、Card、Menu 的独立风格架构验证 |
-| 工作区 `0.9.0` | 多产品构建、公共机制、可选接入、D3D11/D3D12 透明叠加层和单产品源码导出 |
+| 工作区 `0.9.1` | 多产品构建、公共机制、可选接入、D3D11/D3D12 透明叠加层和单产品源码导出 |
 | UI 引擎 | 已实现 Dear ImGui `1.92.5-docking`；未实现第二套 UI 引擎 |
 | 演示后端 | Windows x64：Direct3D 9 / 11 / 12、Vulkan |
 | 客户接口 | C++20，`Runtime` / `FrameScope` / 产品组件 / `RenderFrame` |
