@@ -152,7 +152,7 @@ options.detectTargetState = false;
 
 ## 截图与录屏排除
 
-`options.excludeFromCapture = true` 在窗口创建后调用 `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)`；也可在 UI 线程调用 `SetCaptureExclusion(true/false)` 动态切换。`WDA_EXCLUDEFROMCAPTURE` 不会把窗口区域涂黑：物理屏幕照常显示叠加层，遵循 Windows 显示亲和性的截图与录屏会把该窗口排除，透明区域露出下方目标窗口的正常像素。
+`options.excludeFromCapture = true` 在窗口创建后设置显示亲和性 `WDA_EXCLUDEFROMCAPTURE`；也可在 UI 线程调用 `SetCaptureExclusion(true/false)` 动态切换。设置与读回不经过 user32 的 `SetWindowDisplayAffinity` / `GetWindowDisplayAffinity`：x64 下运行时从当前系统的 `win32u.dll` 桩读取 `NtUserSetWindowDisplayAffinity` / `NtUserGetWindowDisplayAffinity` 的服务号（不写死），由模块自有的 syscall 闸门发起调用。该路径仅支持 x64（其他架构在编译期报错）；运行时若 `win32u.dll` 缺失、导出缺失、桩形状不认识（被挂钩或版本变化）、服务号越出 win32k 区间或闸门页分配失败，`SetCaptureExclusion` 返回 `false` 且不静默回退；`excludeFromCapture=true` 的构造抛出带具体原因的异常。`WDA_EXCLUDEFROMCAPTURE` 不会把窗口区域涂黑：物理屏幕照常显示叠加层，遵循 Windows 显示亲和性的截图与录屏会把该窗口排除，透明区域露出下方目标窗口的正常像素。
 
 这里不使用旧式 `WDA_MONITOR`，因为它会让捕获结果中整个窗口区域变黑，无法得到“录屏和截图正常目标、但看不到叠加层”的效果。`excludeFromCapture=true` 但系统拒绝亲和性时，构造函数抛出带 `GetLastError` 文本的异常，不静默降级。
 
